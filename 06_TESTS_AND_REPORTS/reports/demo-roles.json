@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-24",
+  "roles": [
+    "administrator",
+    "operator"
+  ],
+  "bothEmailsConfirmed": true,
+  "allChecksPassed": true,
+  "checks": [
+    "operator_is_not_admin",
+    "operator_sees_only_own_profile",
+    "operator_role_matches",
+    "role_rpc_blocks_self_promotion",
+    "direct_profile_update_blocks_self_promotion",
+    "administrator_recognized",
+    "administrator_role_matches",
+    "administrator_can_inspect_operator_profile"
+  ],
+  "observedResult": "Supabase SQL Editor: real_account_authorization_checks_passed = true",
+  "testChanges": "Verification transaction rolled back",
+  "browserLoginWithBothPasswords": "Not performed by Codex; passwords remain private with user"
+}

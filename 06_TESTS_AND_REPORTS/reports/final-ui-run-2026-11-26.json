@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-26",
+  "target": "current production build served locally at http://127.0.0.1:5189/",
+  "suite": "Playwright authenticated UI suite",
+  "passed": 73,
+  "failed": 0,
+  "result": "passed",
+  "execution": "sequential; 1 worker",
+  "coverageIncludes": [
+    "boot appearance and profile themes",
+    "desktop and mobile UI",
+    "roles and navigation",
+    "training and first login",
+    "layout and grid editors",
+    "scenario simulation and summary",
+    "historical data tools",
+    "maintenance, passports, manuals and stock",
+    "motion and navigation overflow"
+  ],
+  "limitations": [
+    "Most authenticated flows mock Supabase Auth/API.",
+    "No successful login with the user's real passwords was attempted.",
+    "No deployment, load/concurrency test, industrial calibration, or hardware sensor integration was tested."
+  ]
+}

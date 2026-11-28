@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-25",
+  "project": "FactoryMind",
+  "migrationsApplied": [
+    "202611250007_assets.sql",
+    "202611250008_maintenance.sql",
+    "202611250009_maintenance_alerts.sql",
+    "202611250010_maintenance_details.sql",
+    "202611250011_maintenance_validation.sql"
+  ],
+  "liveRollbackIntegrationPassed": true,
+  "checks": [
+    "operator cannot edit passports or read finance",
+    "editor cannot write finance",
+    "hours cannot decrease",
+    "incident to work order",
+    "reserved stock protected",
+    "receipt idempotency",
+    "completion idempotency",
+    "parts 15 and labor 40 from entered test prices/rates",
+    "unknown external cost stays null",
+    "knowledge and private task PDF",
+    "notification deduplication",
+    "foreign company rows and attachments invisible"
+  ],
+  "temporaryDataRolledBack": true,
+  "passportsPreserved": 18,
+  "accountsPreserved": 11,
+  "scheduler": {
+    "jobId": 1,
+    "schedule": "*/30 * * * *",
+    "active": true,
+    "lastObservedRun": "succeeded"
+  },
+  "validationConstraintsObserved": 2,
+  "siteDeployed": false
+}

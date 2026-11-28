@@ -1,0 +1,9 @@
+{
+  "migration": "202611250005_deletion.sql",
+  "installed": true,
+  "accountsPreserved": 11,
+  "businessesPreserved": 3,
+  "anonymousExecute": false,
+  "realDataDeleted": false,
+  "destructiveBehaviorTested": "Isolated local PostgreSQL only"
+}

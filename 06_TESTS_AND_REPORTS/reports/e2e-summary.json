@@ -1,0 +1,231 @@
+{
+  "date": "2026-11-25",
+  "full_run": {
+    "passed": 16,
+    "failed": 0,
+    "projects": [
+      "desktop Chromium",
+      "mobile Chromium iPhone 13 emulation"
+    ]
+  },
+  "production_smoke": {
+    "passed": 2,
+    "failed": 0
+  },
+  "live_database_tests": {
+    "run": true,
+    "rlsChecksPassed": 12,
+    "anonymousApiChecksPassed": 14,
+    "authenticatedDemoFlowComplete": false,
+    "editorRoleChecksPassed": 41,
+    "brandingChecksPassed": 9
+  },
+  "configured_login_negative_test": {
+    "passed": 1,
+    "failed": 0
+  },
+  "password_forms": {
+    "passed": 7,
+    "failed": 0,
+    "mockedFlows": 6,
+    "realInvalidLoginCheck": 1
+  },
+  "auth_suite": {
+    "passed": 38,
+    "failed": 0,
+    "mockedFlows": 37,
+    "realInvalidLoginCheck": 1
+  },
+  "factory_profiles": {
+    "syntheticShifts": 40,
+    "syntheticDowntimeEvents": 160,
+    "desktopMobileVerified": true,
+    "localJsonImportMockSessionVerified": true,
+    "realCompanyCalibration": false
+  },
+  "layout_editor": {
+    "layouts": [
+      "linear",
+      "u-shaped",
+      "vertical"
+    ],
+    "stationRange": [
+      2,
+      20
+    ],
+    "desktopMobileVerified": true,
+    "dragDropVerified": true,
+    "reloadResetVerified": true,
+    "storage": "Supabase per business; local fallback for reference profiles",
+    "cloudPersistence": true
+  },
+  "business_onboarding": {
+    "guidedDesktopMobile": true,
+    "ownCsvActivation": true,
+    "cloudRevisionRestoreMocked": true,
+    "accountSwitchClearsPreviousWorkspace": true,
+    "reducedMotion": true,
+    "pendingRegistrations": 0,
+    "liveAdminReadObserved": true,
+    "confirmedAccounts": 11
+  },
+  "editor_portfolio": {
+    "localPostgresAssertions": 48,
+    "localAssignmentsVerified": 11,
+    "liveAssertions": 41,
+    "singleFactoryAccounts": 9,
+    "portfolioAccounts": 2
+  },
+  "shared_branding": {
+    "presets": 6,
+    "normalizedPngUpload": true,
+    "operatorReadOnly": true,
+    "focusRefreshVerified": true,
+    "pollSeconds": 15,
+    "liveMigrationApplied": true
+  },
+  "training": {
+    "operatorLessons": 7,
+    "editorLessons": 9,
+    "adminLessons": 11,
+    "desktopMobileVerified": true,
+    "localProgress": true,
+    "availableOnCsvFailure": true
+  },
+  "deletion": {
+    "migrationApplied": true,
+    "localPostgresAssertions": 54,
+    "liveAccountsPreserved": 11,
+    "liveBusinessesPreserved": 3,
+    "anonymousExecute": false,
+    "realDeletionPerformed": false
+  },
+  "machine_manuals": {
+    "migrationApplied": true,
+    "liveAssertions": 8,
+    "rolledBack": true,
+    "externalPaidSearch": false,
+    "unitTestsTotal": 58,
+    "localPostgresAssertions": 63,
+    "genericAcknowledgmentVerified": true,
+    "uploadDownloadMockVerified": true,
+    "maxFileBytes": 2097152
+  },
+  "maintenance_expansion": {
+    "unitPassed": 69,
+    "unitFailed": 0,
+    "localMaintenanceSqlPassed": 36,
+    "existingBusinessSqlPassed": 63,
+    "accountAssignmentChecksPassed": 11,
+    "authenticatedUiPassed": 42,
+    "referenceUiPassed": 16,
+    "finalTargetedMaintenanceAndPdfPassed": 6,
+    "liveRollbackIntegrationPassed": true,
+    "note": "Authenticated UI flows use mock API; real Supabase checks are recorded separately in maintenance-live.json. No concurrency stress test."
+  },
+  "latest_expansion": {
+    "date": "2026-11-25",
+    "unitPassed": 76,
+    "unitFailed": 0,
+    "maintenanceSqlPassed": 38,
+    "businessSqlPassed": 63,
+    "accountAssignmentChecksPassed": 11,
+    "authenticatedUiPassed": 49,
+    "referenceUiPassed": 16,
+    "productionExpansionPassed": 7,
+    "staticTranslationPhrases": 1306,
+    "missingStaticTranslations": 0,
+    "buildPassed": true,
+    "note": "Successful UI sessions use mock API; live changes and PDF preview recorded separately. Production checks repeat seven expansion flows. No industrial calibration or concurrency stress test."
+  },
+  "personal_themes_and_end_analysis": {
+    "date": "2026-11-25",
+    "unitPassed": 82,
+    "unitFailed": 0,
+    "expansionUiPassed": 12,
+    "newUiFlows": 3,
+    "staticTranslationPhrases": 1372,
+    "missingStaticTranslations": 0,
+    "buildPassed": true,
+    "realUserUsabilityStudy": false,
+    "note": "UI checks use mocked Auth/API. No new SQL migration, no deployment. Account themes are local to the browser. Baseline summary runs in a worker.",
+    "productionUiPassed": 3
+  },
+  "grid_and_workspace_appearance": {
+    "date": "2026-11-25",
+    "engineVersion": "1.1-transport",
+    "unitPassed": 89,
+    "unitFailed": 0,
+    "authenticatedUiPassed": 58,
+    "authenticatedUiFailed": 0,
+    "productionGridUiPassed": 4,
+    "maintenanceSqlPassed": 43,
+    "businessSqlPassed": 63,
+    "accountAssignmentChecksPassed": 11,
+    "staticTranslationPhrases": 1405,
+    "missingStaticTranslations": 0,
+    "buildPassed": true,
+    "newMigrationsRequired": false,
+    "liveCloudGridWritePerformed": false,
+    "bootMinimumMs": 400,
+    "machineVisualChoices": 20,
+    "grid": {
+      "columns": 12,
+      "rows": 8,
+      "metersPerCell": [
+        0.1,
+        25
+      ],
+      "maximumConveyorLengthMeters": 1000,
+      "conveyorSpeedRangeMetersPerMinute": [
+        1,
+        600
+      ]
+    },
+    "note": "UI success flows use mocked Auth/API. Existing PostgreSQL migrations were executed in PGlite to verify Editor grid persistence and Operator/foreign-admin denial. This is not industrial calibration or concurrency/load validation. A mobile overflow found in the first full run was fixed; the final complete run passed."
+  },
+  "camera_folders_and_first_login": {
+    "date": "2026-11-25",
+    "unitPassed": 89,
+    "authenticatedUiPassed": 64,
+    "authenticatedUiFailed": 0,
+    "productionUiPassed": 6,
+    "bootMinimumMs": 800,
+    "staticTranslationPhrases": 1410,
+    "missingStaticTranslations": 0,
+    "buildPassed": true,
+    "newMigrations": false,
+    "liveMetadataWritePerformed": false,
+    "note": "New-account flows for Operator/Editor/Admin and metadata payload are mocked; drag, wheel and keyboard are exercised in Chromium. No physical trackpad or touch-device validation. Expanded/collapsed sections preserve drafts. Custom theme is always last."
+  },
+  "boot_palette": {
+    "date": "2026-11-25",
+    "unitPassed": 89,
+    "authUiPassed": 66,
+    "authUiFailed": 0,
+    "productionUiPassed": 2,
+    "buildPassed": true,
+    "checks": [
+      "Cached theme applied to initial HTML before React",
+      "Theme retained while authenticated profile is delayed",
+      "Existing workspace-specific preferences preserved"
+    ],
+    "cachedContent": "Validated color variables and visual mode only; no account/session content",
+    "note": "First visit without remembered palette uses the default. Auth success flows are mocked."
+  },
+  "input_examples": {
+    "date": "2026-11-25",
+    "namedFieldExamples": 101,
+    "unitPassed": 89,
+    "targetedAuthUiPassed": 10,
+    "newFlows": 4,
+    "productionNewFlowsPassed": 4,
+    "staticUiPhrases": 1413,
+    "missingStaticTranslations": 0,
+    "missingNamedExampleTranslations": 0,
+    "buildPassed": true,
+    "permissionsChanged": false,
+    "liveExampleRecordsCreated": false,
+    "note": "Targeted UI includes four examples checks, four existing maintenance flows and two PDF checks. Successful Auth/API flows are mocked. An initial workflow scroll/stability timeout did not reproduce in the isolated rerun or the repeated eight-test suite."
+  }
+}

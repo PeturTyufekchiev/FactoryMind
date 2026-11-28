@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-25",
+  "migrationApplied": true,
+  "legacyWriteTighteningApplied": true,
+  "businessTablesWithRls": 3,
+  "workspaces": [
+    {
+      "slug": "heavy-clay",
+      "activeMembers": 2,
+      "pendingMembers": 0
+    },
+    {
+      "slug": "lumos-led",
+      "activeMembers": 0,
+      "pendingMembers": 2
+    },
+    {
+      "slug": "verde-pack",
+      "activeMembers": 0,
+      "pendingMembers": 2
+    }
+  ],
+  "newAuthUsersCreated": 0,
+  "passwordsSetByAgent": false,
+  "liveSqlIsolationAssertionsPassed": 6,
+  "localPostgresAssertionsPassed": 19,
+  "anonymousApiChecksPassed": 12,
+  "realAdminReadAndWizardObserved": true,
+  "observedLiveResult": "Supabase SQL Editor: business_isolation_checks_passed = true"
+}

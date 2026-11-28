@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-26",
+  "suite": "Vitest unit suite",
+  "testFilesPassed": 16,
+  "testFilesFailed": 0,
+  "testsPassed": 89,
+  "testsFailed": 0,
+  "result": "passed",
+  "durationMs": 422,
+  "scope": "Current FactoryMind source workspace"
+}

@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-25",
+  "project": "FactoryMind",
+  "workspaceLayouts": {
+    "heavy-clay": "linear",
+    "lumos-led": "u-shaped",
+    "verde-pack": "vertical"
+  },
+  "simulationSeeds": [
+    42,
+    137,
+    829
+  ],
+  "demoPassports": 18,
+  "researchDocumentsAdded": 6,
+  "accountsPreserved": 11,
+  "sourceMeasurementsModified": false,
+  "newPermissionsOrMigrations": false,
+  "fanucReferenceCorrected": true,
+  "liveSiplacePrivatePdfPreviewObserved": true,
+  "deploymentPerformed": false,
+  "note": "Live SQL results and existing authenticated admin PDF preview were observed. Optional final readback was not repeated because the computer was locked. Manufacturer references are not full service manuals."
+}

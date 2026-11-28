@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-24",
+  "projectRef": "idlrxntzoposgxkbuknl",
+  "migration": "202611240001_factorymind.sql",
+  "tableCount": 11,
+  "tablesWithRlsEnabled": 11,
+  "rlsTests": {
+    "planned": 12,
+    "allTestsPassed": true,
+    "observedResult": "Supabase SQL Editor: all_tests_passed = true",
+    "fixtures": "Uncommitted test data rolled back at transaction end"
+  },
+  "demoAccountsCreated": true,
+  "demoEmailsConfirmed": true,
+  "demoRolesVerified": true
+}

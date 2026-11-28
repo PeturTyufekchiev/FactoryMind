@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-25",
+  "liveSupabase": true,
+  "migration": "202611250004_business_branding.sql",
+  "assertionsPassed": 9,
+  "rolledBack": true,
+  "roleChanges": false,
+  "productionDataChanged": false,
+  "passwordsUsed": false,
+  "checks": [
+    "editor_write",
+    "operator_read",
+    "operator_write_denied",
+    "direct_write_denied",
+    "foreign_read_denied",
+    "foreign_write_denied",
+    "admin_write",
+    "external_url_denied",
+    "RLS_enabled"
+  ]
+}

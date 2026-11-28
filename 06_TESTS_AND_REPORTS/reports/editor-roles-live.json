@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-25",
+  "project": "FactoryMind",
+  "liveSupabase": true,
+  "migration": "202611250003_editor_portfolio.sql",
+  "assignments": "supabase/setup/demo_accounts.sql",
+  "confirmedAccounts": 11,
+  "singleFactoryAccounts": 9,
+  "portfolioAccounts": 2,
+  "displayNamesVerified": true,
+  "authMetadataVerified": true,
+  "assertionsPassed": 41,
+  "checksRolledBack": true,
+  "passwordsUsed": false,
+  "passwordsChanged": false,
+  "successfulAccountLoginTested": false
+}

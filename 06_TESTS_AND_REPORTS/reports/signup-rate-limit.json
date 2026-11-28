@@ -1,0 +1,10 @@
+{
+  "date": "2026-11-25",
+  "observedEmailLimitPerHour": 2,
+  "emailLimitFieldDisabled": true,
+  "providerSettingsChanged": false,
+  "emailConfirmationDisabled": false,
+  "exactCountdownSource": "HTTP Retry-After only",
+  "unknownRemainingTimeIsExplicit": true,
+  "alternative": "Supabase Dashboard Authentication Users Add user Create a new user; password entered by owner"
+}

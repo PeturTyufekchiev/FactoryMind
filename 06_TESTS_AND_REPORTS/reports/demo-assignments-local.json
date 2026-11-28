@@ -1,0 +1,9 @@
+{
+  "date": "2026-11-25",
+  "engine": "PGlite PostgreSQL WASM (local)",
+  "liveSupabase": false,
+  "accountsVerified": 11,
+  "overviewAccounts": 2,
+  "singleFactoryAccounts": 9,
+  "passwordsUsed": false
+}

@@ -1,0 +1,98 @@
+{
+  "checkedAt": "2026-11-25T07:41:18.898Z",
+  "projectUrl": "https://idlrxntzoposgxkbuknl.supabase.co",
+  "authHealth": 200,
+  "results": [
+    {
+      "table": "profiles",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "factories",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "datasets",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "production_shifts",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "downtime_events",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "simulation_scenarios",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "simulation_results",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "financial_parameters",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "audit_events",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "business_workspaces",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "business_members",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "business_invites",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "business_portfolio_access",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "business_branding",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    },
+    {
+      "table": "machine_manuals",
+      "status": 401,
+      "code": "42501",
+      "passed": true
+    }
+  ],
+  "allPassed": true
+}

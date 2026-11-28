@@ -1,0 +1,10 @@
+{
+  "date": "2026-11-25",
+  "migration": "202611250006_machine_manuals.sql",
+  "applied": true,
+  "liveAssertionsPassed": 8,
+  "checksRolledBack": true,
+  "temporaryDocumentRetained": false,
+  "passwordsUsed": false,
+  "externalPaidAPI": false
+}

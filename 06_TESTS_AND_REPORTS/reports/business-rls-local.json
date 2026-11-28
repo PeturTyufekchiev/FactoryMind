@@ -1,0 +1,293 @@
+{
+  "date": "2026-11-25",
+  "engine": "PGlite PostgreSQL WASM (local)",
+  "liveSupabase": false,
+  "passed": 63,
+  "checks": [
+    {
+      "name": "admin_b_sees_only_own_workspace",
+      "passed": true
+    },
+    {
+      "name": "cross_business_update",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "cross_business_invite",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "direct_membership_self_assignment",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "admin_b_cannot_list_a_members",
+      "passed": true
+    },
+    {
+      "name": "operator_reads_assigned_workspace",
+      "passed": true
+    },
+    {
+      "name": "operator_cannot_create_business",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "operator_cannot_save_business",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "operator_cannot_self_promote",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "legacy_global_role_rpc_closed",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "stale_revision_rejected",
+      "passed": true,
+      "code": "40001"
+    },
+    {
+      "name": "unconfirmed_email_gets_no_membership",
+      "passed": true
+    },
+    {
+      "name": "verified_invited_email_joins_correct_business",
+      "passed": true
+    },
+    {
+      "name": "invited_admin_role_applied",
+      "passed": true
+    },
+    {
+      "name": "profiles_not_globally_visible",
+      "passed": true
+    },
+    {
+      "name": "legacy_scenarios_policy_is_owner_only",
+      "passed": true
+    },
+    {
+      "name": "editor_reads_own_factory",
+      "passed": true
+    },
+    {
+      "name": "editor_does_not_read_foreign_factory",
+      "passed": true
+    },
+    {
+      "name": "editor_saves_layout",
+      "passed": true
+    },
+    {
+      "name": "editor_cannot_replace_csv",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "editor_cannot_reassign_source",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "editor_cannot_rename_business",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "editor_cannot_add_people",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "editor_cannot_create_business",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "editor_cannot_read_team_directory",
+      "passed": true
+    },
+    {
+      "name": "editor_cannot_change_own_global_role",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "single_company_admin_cannot_create_second_company",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "portfolio_admin_reads_new_owned_business",
+      "passed": true
+    },
+    {
+      "name": "portfolio_admin_does_not_read_unrelated_owner",
+      "passed": true
+    },
+    {
+      "name": "portfolio_operator_reads_new_owned_business",
+      "passed": true
+    },
+    {
+      "name": "portfolio_operator_does_not_read_unrelated_owner",
+      "passed": true
+    },
+    {
+      "name": "portfolio_operator_cannot_save_layout",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "portfolio_cannot_be_self_assigned",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "editor_updates_shared_logo",
+      "passed": true
+    },
+    {
+      "name": "operator_reads_shared_logo",
+      "passed": true
+    },
+    {
+      "name": "operator_cannot_change_logo",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "operator_cannot_update_logo_directly",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "unrelated_company_cannot_read_logo",
+      "passed": true
+    },
+    {
+      "name": "unrelated_admin_cannot_change_logo",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "admin_updates_shared_logo",
+      "passed": true
+    },
+    {
+      "name": "logo_rejects_external_url",
+      "passed": true,
+      "code": "22023"
+    },
+    {
+      "name": "logo_rejects_svg",
+      "passed": true,
+      "code": "22023"
+    },
+    {
+      "name": "logo_rejects_unknown_preset",
+      "passed": true,
+      "code": "22023"
+    },
+    {
+      "name": "logo_rejects_oversize",
+      "passed": true,
+      "code": "22023"
+    },
+    {
+      "name": "logo_audit_recorded",
+      "passed": true
+    },
+    {
+      "name": "demoted_owner_keeps_read_access",
+      "passed": true
+    },
+    {
+      "name": "demoted_owner_cannot_delete_legacy_factory",
+      "passed": true
+    },
+    {
+      "name": "anonymous_business_access_denied",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "editor_uploads_manual",
+      "passed": true
+    },
+    {
+      "name": "operator_reads_manual",
+      "passed": true
+    },
+    {
+      "name": "operator_cannot_upload_manual",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "operator_cannot_remove_manual",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "foreign_admin_cannot_read_manual",
+      "passed": true
+    },
+    {
+      "name": "foreign_admin_cannot_remove_manual",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "manual_requires_saved_machine",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "manual_rejects_non_pdf",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "editor_removes_manual",
+      "passed": true
+    },
+    {
+      "name": "editor_cannot_delete_company",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "delete_requires_exact_confirmation",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "company_deleted",
+      "passed": true
+    },
+    {
+      "name": "account_delete_wrong_confirmation",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "account_deleted",
+      "passed": true
+    },
+    {
+      "name": "other_company_survives_account_delete",
+      "passed": true
+    }
+  ]
+}

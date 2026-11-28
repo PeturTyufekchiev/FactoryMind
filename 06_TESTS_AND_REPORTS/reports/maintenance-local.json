@@ -1,0 +1,196 @@
+{
+  "liveSupabase": false,
+  "engine": "PGlite",
+  "passed": 43,
+  "checks": [
+    {
+      "name": "layout_automatically_creates_passports",
+      "passed": true
+    },
+    {
+      "name": "operator_reads_passports",
+      "passed": true
+    },
+    {
+      "name": "operator_cannot_read_finance",
+      "passed": true
+    },
+    {
+      "name": "operator_cannot_edit_passport",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "operator_registers_real_incident",
+      "passed": true
+    },
+    {
+      "name": "hours_cannot_decrease",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "editor_cannot_set_financial_data",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "cannot_forge_completed_status",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "stock_receipt_is_idempotent",
+      "passed": true
+    },
+    {
+      "name": "reserved_stock_cannot_be_issued",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "reservation_cannot_overcommit",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "invalid_completion_rolls_back",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "failed_repair_keeps_stock",
+      "passed": true
+    },
+    {
+      "name": "repair_consumes_parts_once",
+      "passed": true
+    },
+    {
+      "name": "repair_releases_reservations",
+      "passed": true
+    },
+    {
+      "name": "editor_cannot_read_costs",
+      "passed": true
+    },
+    {
+      "name": "confirmed_repair_becomes_knowledge",
+      "passed": true
+    },
+    {
+      "name": "knowledge_not_duplicated",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "repair_costs_use_actual_parts_and_rate",
+      "passed": true
+    },
+    {
+      "name": "unentered_external_cost_stays_unknown",
+      "passed": true
+    },
+    {
+      "name": "notifications_are_deduplicated",
+      "passed": true
+    },
+    {
+      "name": "notifications_cover_service_warranty_stock",
+      "passed": true
+    },
+    {
+      "name": "receipt_requires_approval",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "purchase_receipt_is_atomic_and_once",
+      "passed": true
+    },
+    {
+      "name": "job_attachment_saved",
+      "passed": true
+    },
+    {
+      "name": "completed_currency_cannot_change",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "stock_nan_rejected",
+      "passed": true,
+      "code": "P0001"
+    },
+    {
+      "name": "technical_team_directory_is_scoped",
+      "passed": true
+    },
+    {
+      "name": "operator_cannot_attach_job_file",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "foreign_attachments_invisible",
+      "passed": true
+    },
+    {
+      "name": "foreign_assets_invisible",
+      "passed": true
+    },
+    {
+      "name": "foreign_incidents_invisible",
+      "passed": true
+    },
+    {
+      "name": "foreign_stock_invisible",
+      "passed": true
+    },
+    {
+      "name": "foreign_asset_update_denied",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "foreign_stock_movement_denied",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "anonymous_assets_denied",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "researched_demo_layouts_are_distinct",
+      "passed": true
+    },
+    {
+      "name": "demo_passports_are_explicitly_marked",
+      "passed": true
+    },
+    {
+      "name": "editor_can_save_grid_and_transport",
+      "passed": true
+    },
+    {
+      "name": "grid_transport_roundtrips_without_new_permissions",
+      "passed": true
+    },
+    {
+      "name": "grid_save_preserves_passport_identity",
+      "passed": true
+    },
+    {
+      "name": "operator_cannot_save_grid_transport",
+      "passed": true,
+      "code": "42501"
+    },
+    {
+      "name": "foreign_admin_cannot_save_grid_transport",
+      "passed": true,
+      "code": "42501"
+    }
+  ]
+}
