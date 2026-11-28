@@ -1,22 +1,235 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {X,TrendingUp,TrendingDown,CheckCircle2,Activity} from 'lucide-react';
-import type {SimConfig,SimState} from '../domain/simulation';
-import type {summarizeSimulation} from '../domain/simulation-summary';
-import {number,percent,Note,Kpi,DownloadButton} from './ui';
-interface Analysis{base:SimState;summary:ReturnType<typeof summarizeSimulation>}
-export function SimulationSummary({config,baseline,state,onClose}:{config:SimConfig;baseline:SimConfig;state:SimState;onClose:()=>void}){
- const dialog=useRef<HTMLDialogElement>(null);const close=useRef<HTMLButtonElement>(null);
- const [analysis,setAnalysis]=useState<Analysis|null>(null),[error,setError]=useState('');
- useLayoutEffect(()=>{const opener=document.activeElement as HTMLElement;dialog.current?.showModal();close.current?.focus();return()=>{dialog.current?.close();if(opener?.isConnected)opener.focus();};},[]);
- useEffect(()=>{setAnalysis(null);setError('');const worker=new Worker(new URL('../lib/summary.worker.ts',import.meta.url),{type:'module'});worker.onmessage=event=>{if(event.data.error)setError(event.data.error);else setAnalysis(event.data as Analysis);worker.terminate();};worker.onerror=()=>{setError('Анализът не се зареди. Затворете и отворете отново отчета.');worker.terminate();};worker.postMessage({config,baseline,actual:state});return()=>worker.terminate();},[config,baseline,state]);
- const s=analysis?.summary;
- return <dialog ref={dialog} className="simulation-summary" aria-labelledby="simulation-summary-title" onCancel={e=>{e.preventDefault();onClose();}}><header className="summary-header"><div><span className="eyebrow">SIMULATION REPORT</span><h2 id="simulation-summary-title">Анализ на завършената симулация</h2><p>{number(state.seconds/60,1)} мин. · seed {config.seed}</p></div><button ref={close} className="icon-button" aria-label="Затвори анализа" onClick={onClose}><X size={21}/></button></header>
- {!analysis&&!error&&<div className="summary-loading" role="status"><Activity className="spin"/><p>Изчисляваме сравнението с базовия сценарий…</p></div>}{error&&<Note tone="error">{error}</Note>}{s&&analysis&&<>
- <div className={`summary-verdict ${s.deltaGood>=0?'success-text':'warning-text'}`}>{s.deltaGood>0?<TrendingUp size={30}/>:s.deltaGood<0?<TrendingDown size={30}/>:<CheckCircle2 size={30}/>}<div><strong>{s.deltaGood>0?'Повече годна продукция':s.deltaGood<0?'По-малко годна продукция':'Без промяна в годната продукция'}</strong><span>{s.deltaGood>0?'+':''}{number(s.deltaGood)} бр. · {percent(s.deltaPercent)} <small>спрямо базовия сценарий</small></span></div></div>
- <div className="kpi-grid"><Kpi label="Годни изделия" value={number(s.good)} unit="бр."/><Kpi label="Брак" value={number(s.scrap)} unit="бр."/><Kpi label="Дял годни от завършените" value={percent(s.yield)}/><Kpi label="Засегнато време" value={number(s.affectedMinutes,1)} unit="мин."/></div>
- <div className="table-wrap"><table><thead><tr><th>Показател</th><th>Базов сценарий</th><th>Тази симулация</th><th>Разлика</th></tr></thead><tbody><tr><td>Годни изделия</td><td>{number(analysis.base.good)}</td><td>{number(s.good)}</td><td>{number(s.deltaGood)}</td></tr><tr><td>Брак</td><td>{number(analysis.base.scrap)}</td><td>{number(s.scrap)}</td><td>{number(s.deltaScrap)}</td></tr><tr><td>Засегнато време · мин.</td><td>{number(analysis.base.affectedSeconds/60,1)}</td><td>{number(s.affectedMinutes,1)}</td><td>{number(s.deltaDowntimeMinutes,1)}</td></tr></tbody></table></div>
- <div className="summary-observations"><h3>Какво се случи</h3><p>Регистрирани откази: <strong>{s.failures}</strong>. Незавършени изделия в буферите и по лентите: <strong>{number(s.inventory)}</strong>.</p><p>{s.deltaScrap>0?'Бракът е повече от базата. Сравнете и дела на годните изделия, защото произведеното количество може да е различно.':s.deltaScrap<0?'Бракът е по-малко от базата. Това само по себе си не доказва по-добро качество при различен произведен обем.':'Броят бракувани изделия съвпада с базовия сценарий.'}</p><p>{s.deltaDowntimeMinutes>0?'Засегнатото време е повече от базата. Проверете отказите и въведените инциденти.':s.deltaDowntimeMinutes<0?'Засегнатото време е по-малко от базата.':'Засегнатото време съвпада с базата.'}</p><p>{s.balanced?'Материалният баланс е спазен.':'Материалният баланс е нарушен — резултатът изисква проверка.'} {number(s.introduced)} = {number(s.good)} + {number(s.scrap)} + {number(s.inventory)}</p></div>
- <p className="micro muted">В движение по лентите: {number(s.inTransit)} бр.</p><h3>Престои по машини</h3><div className="summary-machine-list">{s.ranked.map(m=><div key={m.id}><span>{m.name}</span><strong>{number(m.downMinutes,1)} мин.</strong><small>{m.failures} <span>откази</span></small></div>)}</div>
- <Note>Базата използва началните допускания на фабриката със същите период и seed, без ръчно добавените инциденти. Престоите по машини може да се застъпват и не се сумират като загубено време на линията. Най-дългият престой не доказва тесен участък. Това е хипотетично сравнение, не отчет за реално производство. Финансова печалба или загуба не се изчислява без въведени цени и разходи.</Note><DownloadButton filename="factorymind-completed-simulation.json" label="Изтегли анализа" data={{config,state,baseline:analysis.base,analysis:s,assumptions:true}}/></>}
- <footer><button className="button primary" onClick={onClose}>Към симулатора</button></footer></dialog>;
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  X,
+  TrendingUp,
+  TrendingDown,
+  CheckCircle2,
+  Activity,
+} from "lucide-react";
+import type { SimConfig, SimState } from "../domain/simulation";
+import type { summarizeSimulation } from "../domain/simulation-summary";
+import { number, percent, Note, Kpi, DownloadButton } from "./ui";
+interface Analysis {
+  base: SimState;
+  summary: ReturnType<typeof summarizeSimulation>;
+}
+export function SimulationSummary({
+  config,
+  baseline,
+  state,
+  onClose,
+}: {
+  config: SimConfig;
+  baseline: SimConfig;
+  state: SimState;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const [analysis, setAnalysis] = useState<Analysis | null>(null),
+    [error, setError] = useState("");
+  useLayoutEffect(() => {
+    const opener = document.activeElement as HTMLElement;
+    dialog.current?.showModal();
+    close.current?.focus();
+    return () => {
+      dialog.current?.close();
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+  useEffect(() => {
+    setAnalysis(null);
+    setError("");
+    const worker = new Worker(
+      new URL("../lib/summary.worker.ts", import.meta.url),
+      { type: "module" },
+    );
+    worker.onmessage = (event) => {
+      if (event.data.error) setError(event.data.error);
+      else setAnalysis(event.data as Analysis);
+      worker.terminate();
+    };
+    worker.onerror = () => {
+      setError("Анализът не се зареди. Затворете и отворете отново отчета.");
+      worker.terminate();
+    };
+    worker.postMessage({ config, baseline, actual: state });
+    return () => worker.terminate();
+  }, [config, baseline, state]);
+  const s = analysis?.summary;
+  return (
+    <dialog
+      ref={dialog}
+      className="simulation-summary"
+      aria-labelledby="simulation-summary-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+    >
+      <header className="summary-header">
+        <div>
+          <span className="eyebrow">SIMULATION REPORT</span>
+          <h2 id="simulation-summary-title">Анализ на завършената симулация</h2>
+          <p>
+            {number(state.seconds / 60, 1)} мин. · seed {config.seed}
+          </p>
+        </div>
+        <button
+          ref={close}
+          className="icon-button"
+          aria-label="Затвори анализа"
+          onClick={onClose}
+        >
+          <X size={21} />
+        </button>
+      </header>
+      {!analysis && !error && (
+        <div className="summary-loading" role="status">
+          <Activity className="spin" />
+          <p>Изчисляваме сравнението с базовия сценарий…</p>
+        </div>
+      )}
+      {error && <Note tone="error">{error}</Note>}
+      {s && analysis && (
+        <>
+          <div
+            className={`summary-verdict ${s.deltaGood >= 0 ? "success-text" : "warning-text"}`}
+          >
+            {s.deltaGood > 0 ? (
+              <TrendingUp size={30} />
+            ) : s.deltaGood < 0 ? (
+              <TrendingDown size={30} />
+            ) : (
+              <CheckCircle2 size={30} />
+            )}
+            <div>
+              <strong>
+                {s.deltaGood > 0
+                  ? "Повече годна продукция"
+                  : s.deltaGood < 0
+                    ? "По-малко годна продукция"
+                    : "Без промяна в годната продукция"}
+              </strong>
+              <span>
+                {s.deltaGood > 0 ? "+" : ""}
+                {number(s.deltaGood)} бр. · {percent(s.deltaPercent)}{" "}
+                <small>спрямо базовия сценарий</small>
+              </span>
+            </div>
+          </div>
+          <div className="kpi-grid">
+            <Kpi label="Годни изделия" value={number(s.good)} unit="бр." />
+            <Kpi label="Брак" value={number(s.scrap)} unit="бр." />
+            <Kpi label="Дял годни от завършените" value={percent(s.yield)} />
+            <Kpi
+              label="Засегнато време"
+              value={number(s.affectedMinutes, 1)}
+              unit="мин."
+            />
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Показател</th>
+                  <th>Базов сценарий</th>
+                  <th>Тази симулация</th>
+                  <th>Разлика</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Годни изделия</td>
+                  <td>{number(analysis.base.good)}</td>
+                  <td>{number(s.good)}</td>
+                  <td>{number(s.deltaGood)}</td>
+                </tr>
+                <tr>
+                  <td>Брак</td>
+                  <td>{number(analysis.base.scrap)}</td>
+                  <td>{number(s.scrap)}</td>
+                  <td>{number(s.deltaScrap)}</td>
+                </tr>
+                <tr>
+                  <td>Засегнато време · мин.</td>
+                  <td>{number(analysis.base.affectedSeconds / 60, 1)}</td>
+                  <td>{number(s.affectedMinutes, 1)}</td>
+                  <td>{number(s.deltaDowntimeMinutes, 1)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="summary-observations">
+            <h3>Какво се случи</h3>
+            <p>
+              Регистрирани откази: <strong>{s.failures}</strong>. Незавършени
+              изделия в буферите и по лентите:{" "}
+              <strong>{number(s.inventory)}</strong>.
+            </p>
+            <p>
+              {s.deltaScrap > 0
+                ? "Бракът е повече от базата. Сравнете и дела на годните изделия, защото произведеното количество може да е различно."
+                : s.deltaScrap < 0
+                  ? "Бракът е по-малко от базата. Това само по себе си не доказва по-добро качество при различен произведен обем."
+                  : "Броят бракувани изделия съвпада с базовия сценарий."}
+            </p>
+            <p>
+              {s.deltaDowntimeMinutes > 0
+                ? "Засегнатото време е повече от базата. Проверете отказите и въведените инциденти."
+                : s.deltaDowntimeMinutes < 0
+                  ? "Засегнатото време е по-малко от базата."
+                  : "Засегнатото време съвпада с базата."}
+            </p>
+            <p>
+              {s.balanced
+                ? "Материалният баланс е спазен."
+                : "Материалният баланс е нарушен — резултатът изисква проверка."}{" "}
+              {number(s.introduced)} = {number(s.good)} + {number(s.scrap)} +{" "}
+              {number(s.inventory)}
+            </p>
+          </div>
+          <p className="micro muted">
+            В движение по лентите: {number(s.inTransit)} бр.
+          </p>
+          <h3>Престои по машини</h3>
+          <div className="summary-machine-list">
+            {s.ranked.map((m) => (
+              <div key={m.id}>
+                <span>{m.name}</span>
+                <strong>{number(m.downMinutes, 1)} мин.</strong>
+                <small>
+                  {m.failures} <span>откази</span>
+                </small>
+              </div>
+            ))}
+          </div>
+          <Note>
+            Базата използва началните допускания на фабриката със същите период
+            и seed, без ръчно добавените инциденти. Престоите по машини може да
+            се застъпват и не се сумират като загубено време на линията.
+            Най-дългият престой не доказва тесен участък. Това е хипотетично
+            сравнение, не отчет за реално производство. Финансова печалба или
+            загуба не се изчислява без въведени цени и разходи.
+          </Note>
+          <DownloadButton
+            filename="factorymind-completed-simulation.json"
+            label="Изтегли анализа"
+            data={{
+              config,
+              state,
+              baseline: analysis.base,
+              analysis: s,
+              assumptions: true,
+            }}
+          />
+        </>
+      )}
+      <footer>
+        <button className="button primary" onClick={onClose}>
+          Към симулатора
+        </button>
+      </footer>
+    </dialog>
+  );
 }

@@ -1,26 +1,210 @@
 /* Whole-application palettes, including inherited component accents. */
-:root[data-design=studio]{--bg:#120f1d;--surface:#211b30;--surface2:#2a223c;--surface3:#3a2e50;--sidebar:#191323;--border:#49375e;--text:#f3ecff;--muted:#beaccf;--faint:#a18cb7;--cyan:#c7a4ff;--green:#8ce3b7;--amber:#ffc799;--theme-wash:#b28afa22;--theme-button:#25133d}
-:root[data-design=precision]{--bg:#091522;--surface:#12263a;--surface2:#193249;--surface3:#24445f;--sidebar:#0c1d2d;--border:#335572;--text:#e8f5ff;--muted:#a0bed5;--faint:#83a6c1;--cyan:#83caff;--green:#70e0d0;--amber:#ffcf88;--theme-wash:#59abff22;--theme-button:#102b42}
-:root[data-design=studio][data-theme=light]{--bg:#f3eef9;--surface:#fffaff;--surface2:#eee5f6;--surface3:#e3d6ef;--sidebar:#f5edf9;--border:#d5c1e4;--text:#30203f;--muted:#6b527e;--faint:#816792;--cyan:#7541ac;--green:#22754e;--amber:#955b16;--theme-wash:#ac7bde20;--theme-button:#fff}
-:root[data-design=precision][data-theme=light]{--bg:#eaf2f9;--surface:#fff;--surface2:#e7f0f8;--surface3:#d5e6f4;--sidebar:#edf5fc;--border:#bdd2e3;--text:#18374f;--muted:#486b84;--faint:#5e7f98;--cyan:#1468ac;--green:#08766a;--amber:#965a07;--theme-wash:#559dda18;--theme-button:#fff}
-:root[data-design]:not([data-design=command]) body{background:radial-gradient(ellipse at 90% 0,var(--theme-wash),transparent 60%),var(--bg)}
-:root[data-design]:not([data-design=command]) :is(.sidebar,.wizard-sidebar,.login-art){background:linear-gradient(155deg,var(--surface2),var(--sidebar));border-color:var(--border)}
-:root[data-design]:not([data-design=command]) :is(.topbar,.login-form){background:var(--bg);border-color:var(--border)}
-:root[data-design]:not([data-design=command]) :is(.panel,.kpi,.workspace,.portfolio-card,.training-lesson,.training-coach,.profile-dropdown,.business-wizard,.generic-equipment-dialog){background:linear-gradient(145deg,var(--surface2),var(--surface));color:var(--text);border-color:var(--border)}
-:root[data-design]:not([data-design=command]) :is(.overview-hero,.training-hero){background:radial-gradient(ellipse at 100% 0,var(--theme-wash),transparent 70%),var(--surface);border-color:var(--border)}
-:root[data-design]:not([data-design=command]) :is(.filterbar,.segmented,.logo-choice,.machine-manuals,.machine-resources,.production-summary,.demo-source-card,.setup-summary){background:var(--surface);border-color:var(--border)}
-:root[data-design]:not([data-design=command]) :is(input,select,.factory-select select){background:var(--bg);color:var(--text);border-color:var(--border)}
-:root[data-design]:not([data-design=command]) :is(.nav-item,.workspace small,.brand small,.user-card small,.hero-process-caption small,.hero-process-caption>span,.kpi-label,.kpi-foot,.panel-head .eyebrow){color:var(--muted)}
-:root[data-design]:not([data-design=command]) :is(.nav-item.active,.segmented button.active,.business-template.selected,.logo-choice.selected){background:var(--surface3);color:var(--cyan);border-color:var(--cyan);box-shadow:inset 3px 0 var(--cyan)}
-:root[data-design]:not([data-design=command]) .nav-item:hover{background:var(--surface3);color:var(--text)}
-:root[data-design]:not([data-design=command]) :is(.button.primary,.kpi-accent,.brand-mark){background:var(--cyan);color:var(--theme-button);border-color:var(--cyan);box-shadow:none}
-:root[data-design]:not([data-design=command]) .kpi-accent :is(.kpi-label,.kpi-value,.kpi-foot,.trend-up){color:var(--theme-button)}
-:root[data-design]:not([data-design=command]) :is(.button.subtle,.user-card){background:var(--surface2);color:var(--text);border-color:var(--border)}
-:root[data-design]:not([data-design=command]) :is(.hero-process-core,.blueprint-core,.blueprint-chip,.training-symbol,.wizard-symbol){background:var(--surface3);color:var(--cyan);border-color:var(--cyan);box-shadow:none}
-:root[data-design]:not([data-design=command]) .hero-process-track i{background:var(--cyan)}
-:root[data-design]:not([data-design=command]) .login-aurora{background:radial-gradient(ellipse at 40% 40%,var(--theme-wash),transparent 65%)}
-:root[data-design]:not([data-design=command]) .recharts-cartesian-grid line{stroke:var(--border)}
-:root[data-design]:not([data-design=command]) .recharts-text{fill:var(--muted)}
-:root[data-design]:not([data-design=command]) .recharts-area-curve{stroke:var(--cyan)}
-:root[data-design]:not([data-design=command]) .recharts-default-tooltip{background:var(--surface)!important;border-color:var(--border)!important;color:var(--text)!important}
-:root[data-design]:not([data-design=command]) .recharts-tooltip-item{color:var(--text)!important}
+:root[data-design="studio"] {
+  --bg: #120f1d;
+  --surface: #211b30;
+  --surface2: #2a223c;
+  --surface3: #3a2e50;
+  --sidebar: #191323;
+  --border: #49375e;
+  --text: #f3ecff;
+  --muted: #beaccf;
+  --faint: #a18cb7;
+  --cyan: #c7a4ff;
+  --green: #8ce3b7;
+  --amber: #ffc799;
+  --theme-wash: #b28afa22;
+  --theme-button: #25133d;
+}
+:root[data-design="precision"] {
+  --bg: #091522;
+  --surface: #12263a;
+  --surface2: #193249;
+  --surface3: #24445f;
+  --sidebar: #0c1d2d;
+  --border: #335572;
+  --text: #e8f5ff;
+  --muted: #a0bed5;
+  --faint: #83a6c1;
+  --cyan: #83caff;
+  --green: #70e0d0;
+  --amber: #ffcf88;
+  --theme-wash: #59abff22;
+  --theme-button: #102b42;
+}
+:root[data-design="studio"][data-theme="light"] {
+  --bg: #f3eef9;
+  --surface: #fffaff;
+  --surface2: #eee5f6;
+  --surface3: #e3d6ef;
+  --sidebar: #f5edf9;
+  --border: #d5c1e4;
+  --text: #30203f;
+  --muted: #6b527e;
+  --faint: #816792;
+  --cyan: #7541ac;
+  --green: #22754e;
+  --amber: #955b16;
+  --theme-wash: #ac7bde20;
+  --theme-button: #fff;
+}
+:root[data-design="precision"][data-theme="light"] {
+  --bg: #eaf2f9;
+  --surface: #fff;
+  --surface2: #e7f0f8;
+  --surface3: #d5e6f4;
+  --sidebar: #edf5fc;
+  --border: #bdd2e3;
+  --text: #18374f;
+  --muted: #486b84;
+  --faint: #5e7f98;
+  --cyan: #1468ac;
+  --green: #08766a;
+  --amber: #965a07;
+  --theme-wash: #559dda18;
+  --theme-button: #fff;
+}
+:root[data-design]:not([data-design="command"]) body {
+  background:
+    radial-gradient(ellipse at 90% 0, var(--theme-wash), transparent 60%),
+    var(--bg);
+}
+:root[data-design]:not([data-design="command"])
+  :is(.sidebar, .wizard-sidebar, .login-art) {
+  background: linear-gradient(155deg, var(--surface2), var(--sidebar));
+  border-color: var(--border);
+}
+:root[data-design]:not([data-design="command"]) :is(.topbar, .login-form) {
+  background: var(--bg);
+  border-color: var(--border);
+}
+:root[data-design]:not([data-design="command"])
+  :is(
+    .panel,
+    .kpi,
+    .workspace,
+    .portfolio-card,
+    .training-lesson,
+    .training-coach,
+    .profile-dropdown,
+    .business-wizard,
+    .generic-equipment-dialog
+  ) {
+  background: linear-gradient(145deg, var(--surface2), var(--surface));
+  color: var(--text);
+  border-color: var(--border);
+}
+:root[data-design]:not([data-design="command"])
+  :is(.overview-hero, .training-hero) {
+  background:
+    radial-gradient(ellipse at 100% 0, var(--theme-wash), transparent 70%),
+    var(--surface);
+  border-color: var(--border);
+}
+:root[data-design]:not([data-design="command"])
+  :is(
+    .filterbar,
+    .segmented,
+    .logo-choice,
+    .machine-manuals,
+    .machine-resources,
+    .production-summary,
+    .demo-source-card,
+    .setup-summary
+  ) {
+  background: var(--surface);
+  border-color: var(--border);
+}
+:root[data-design]:not([data-design="command"])
+  :is(input, select, .factory-select select) {
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+:root[data-design]:not([data-design="command"])
+  :is(
+    .nav-item,
+    .workspace small,
+    .brand small,
+    .user-card small,
+    .hero-process-caption small,
+    .hero-process-caption > span,
+    .kpi-label,
+    .kpi-foot,
+    .panel-head .eyebrow
+  ) {
+  color: var(--muted);
+}
+:root[data-design]:not([data-design="command"])
+  :is(
+    .nav-item.active,
+    .segmented button.active,
+    .business-template.selected,
+    .logo-choice.selected
+  ) {
+  background: var(--surface3);
+  color: var(--cyan);
+  border-color: var(--cyan);
+  box-shadow: inset 3px 0 var(--cyan);
+}
+:root[data-design]:not([data-design="command"]) .nav-item:hover {
+  background: var(--surface3);
+  color: var(--text);
+}
+:root[data-design]:not([data-design="command"])
+  :is(.button.primary, .kpi-accent, .brand-mark) {
+  background: var(--cyan);
+  color: var(--theme-button);
+  border-color: var(--cyan);
+  box-shadow: none;
+}
+:root[data-design]:not([data-design="command"])
+  .kpi-accent
+  :is(.kpi-label, .kpi-value, .kpi-foot, .trend-up) {
+  color: var(--theme-button);
+}
+:root[data-design]:not([data-design="command"])
+  :is(.button.subtle, .user-card) {
+  background: var(--surface2);
+  color: var(--text);
+  border-color: var(--border);
+}
+:root[data-design]:not([data-design="command"])
+  :is(
+    .hero-process-core,
+    .blueprint-core,
+    .blueprint-chip,
+    .training-symbol,
+    .wizard-symbol
+  ) {
+  background: var(--surface3);
+  color: var(--cyan);
+  border-color: var(--cyan);
+  box-shadow: none;
+}
+:root[data-design]:not([data-design="command"]) .hero-process-track i {
+  background: var(--cyan);
+}
+:root[data-design]:not([data-design="command"]) .login-aurora {
+  background: radial-gradient(
+    ellipse at 40% 40%,
+    var(--theme-wash),
+    transparent 65%
+  );
+}
+:root[data-design]:not([data-design="command"]) .recharts-cartesian-grid line {
+  stroke: var(--border);
+}
+:root[data-design]:not([data-design="command"]) .recharts-text {
+  fill: var(--muted);
+}
+:root[data-design]:not([data-design="command"]) .recharts-area-curve {
+  stroke: var(--cyan);
+}
+:root[data-design]:not([data-design="command"]) .recharts-default-tooltip {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+:root[data-design]:not([data-design="command"]) .recharts-tooltip-item {
+  color: var(--text) !important;
+}

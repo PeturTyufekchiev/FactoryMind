@@ -1,83 +1,284 @@
-import {useEffect,useState,type FormEvent} from 'react';
-import type {FactoryProfile} from '../domain/factories';
-import {supabase} from '../lib/auth';
-import type {Business} from '../lib/businesses';
-import {Field,Note,Panel} from './ui';
+import { useEffect, useState, type FormEvent } from "react";
+import type { FactoryProfile } from "../domain/factories";
+import { supabase } from "../lib/auth";
+import type { Business } from "../lib/businesses";
+import { Field, Note, Panel } from "./ui";
 
-export type About=NonNullable<FactoryProfile['about']>;
-export type Details=Pick<FactoryProfile,'name'|'product'|'sector'|'lineName'>&{about:About};
-const examples={
- name:['Име на фирмата','Пример: VercelOOD',200],
- sector:['Отрасъл','Пример: Производство на пластмасови изделия',100],
- product:['Основен продукт','Пример: Пластмасови корпуси',100],
- lineName:['Име на линията','Пример: Линия за формоване',100],
- unit:['Мерна единица','Пример: бр.',40],
- description:['Кратко описание','Пример: Произвеждаме корпуси за електронни изделия.',800],
- goal:['Какво искаме да подобрим?','Пример: По-малко престои при смяна на матрица.',300],
- quality:['Как разпознаваме годно изделие?','Пример: Без пукнатини и с размери в зададения допуск.',300],
- notes:['Производствени бележки','Пример: Проверяваме размерите след охлаждане.',800],
+export type About = NonNullable<FactoryProfile["about"]>;
+export type Details = Pick<
+  FactoryProfile,
+  "name" | "product" | "sector" | "lineName"
+> & { about: About };
+const examples = {
+  name: ["Име на фирмата", "Пример: VercelOOD", 200],
+  sector: ["Отрасъл", "Пример: Производство на пластмасови изделия", 100],
+  product: ["Основен продукт", "Пример: Пластмасови корпуси", 100],
+  lineName: ["Име на линията", "Пример: Линия за формоване", 100],
+  unit: ["Мерна единица", "Пример: бр.", 40],
+  description: [
+    "Кратко описание",
+    "Пример: Произвеждаме корпуси за електронни изделия.",
+    800,
+  ],
+  goal: [
+    "Какво искаме да подобрим?",
+    "Пример: По-малко престои при смяна на матрица.",
+    300,
+  ],
+  quality: [
+    "Как разпознаваме годно изделие?",
+    "Пример: Без пукнатини и с размери в зададения допуск.",
+    300,
+  ],
+  notes: [
+    "Производствени бележки",
+    "Пример: Проверяваме размерите след охлаждане.",
+    800,
+  ],
 } as const;
-type Key=keyof typeof examples;
-const primary=['name','sector','product','lineName'] as const;
-const required=new Set<Key>(['name','sector','product','lineName','description','unit']);
-export const emptyDetails:Details={name:'',product:'',sector:'',lineName:'',about:{description:'',unit:'',goal:'',quality:'',notes:''}};
-function value(d:Details,key:Key){return key in d?d[key as keyof Omit<Details,'about'>]:d.about[key as keyof About];}
-export function FactoryAboutFields({draft,onChange,lockName=false}:{draft:Details;onChange:(d:Details)=>void;lockName?:boolean}){
- return <div className="factory-about-fields">{(Object.keys(examples) as Key[]).map(key=>{
-  const [label,placeholder,maxLength]=examples[key];
-  const props={placeholder,maxLength,required:required.has(key),value:value(draft,key),onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>{
-   const input=e.target.value;onChange(primary.some(item=>item===key)?{...draft,[key]:input}:{...draft,about:{...draft.about,[key]:input}});
-  }};
-  return <Field key={key} label={label}>{['description','goal','quality','notes'].includes(key)?<textarea {...props} rows={3}/>:<input {...props} readOnly={key==='name'&&lockName}/>}</Field>;
- })}</div>;
+type Key = keyof typeof examples;
+const primary = ["name", "sector", "product", "lineName"] as const;
+const required = new Set<Key>([
+  "name",
+  "sector",
+  "product",
+  "lineName",
+  "description",
+  "unit",
+]);
+export const emptyDetails: Details = {
+  name: "",
+  product: "",
+  sector: "",
+  lineName: "",
+  about: { description: "", unit: "", goal: "", quality: "", notes: "" },
+};
+function value(d: Details, key: Key) {
+  return key in d
+    ? d[key as keyof Omit<Details, "about">]
+    : d.about[key as keyof About];
 }
-export function detailsFromProfile(p:FactoryProfile):Details{
- return {name:p.name,product:p.product==='Неуточнен продукт'?'':p.product,sector:p.sector==='Производство'&&!p.about?'':p.sector,lineName:p.lineName,about:{...emptyDetails.about,...p.about}};
+export function FactoryAboutFields({
+  draft,
+  onChange,
+  lockName = false,
+}: {
+  draft: Details;
+  onChange: (d: Details) => void;
+  lockName?: boolean;
+}) {
+  return (
+    <div className="factory-about-fields">
+      {(Object.keys(examples) as Key[]).map((key) => {
+        const [label, placeholder, maxLength] = examples[key];
+        const props = {
+          placeholder,
+          maxLength,
+          required: required.has(key),
+          value: value(draft, key),
+          onChange: (
+            e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+          ) => {
+            const input = e.target.value;
+            onChange(
+              primary.some((item) => item === key)
+                ? { ...draft, [key]: input }
+                : { ...draft, about: { ...draft.about, [key]: input } },
+            );
+          },
+        };
+        return (
+          <Field key={key} label={label}>
+            {["description", "goal", "quality", "notes"].includes(key) ? (
+              <textarea {...props} rows={3} />
+            ) : (
+              <input {...props} readOnly={key === "name" && lockName} />
+            )}
+          </Field>
+        );
+      })}
+    </div>
+  );
 }
-export function trimDetails(d:Details):Details{
- return {name:d.name.trim(),product:d.product.trim(),sector:d.sector.trim(),lineName:d.lineName.trim(),about:{description:d.about.description.trim(),unit:d.about.unit.trim(),goal:d.about.goal.trim(),quality:d.about.quality.trim(),notes:d.about.notes.trim()}};
+export function detailsFromProfile(p: FactoryProfile): Details {
+  return {
+    name: p.name,
+    product: p.product === "Неуточнен продукт" ? "" : p.product,
+    sector: p.sector === "Производство" && !p.about ? "" : p.sector,
+    lineName: p.lineName,
+    about: { ...emptyDetails.about, ...p.about },
+  };
 }
-type Proposal={id:string;status:'pending'|'approved'|'declined';proposed:Details};
-export function FactoryAbout({business,onReload}:{business:Business;onReload:()=>Promise<void>}){
- const [draft,setDraft]=useState(()=>detailsFromProfile(business.profile));
- const [rows,setRows]=useState<Proposal[]>([]),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
- const admin=business.role==='administrator',editor=business.role==='editor';
- async function load(){
-  if(!supabase||business.storage!=='cloud'||(!admin&&!editor))return;
-  const result=await supabase.from('factory_profile_proposals').select('id,status,proposed').eq('workspace_id',business.id).order('created_at',{ascending:false}).limit(30);
-  if(result.error)setError(result.error.message);else setRows(result.data as Proposal[]);
- }
- useEffect(()=>{void load();},[business.id,admin,editor]);
- async function save(e:FormEvent){
-  e.preventDefault();if(!supabase||busy)return;
-  const details=trimDetails(draft);
-  if([...required].some(key=>!value(details,key))){setError('Попълнете основните полета.');return;}
-  setBusy(true);setMessage('');setError('');
-  try{
-   const result=await supabase.rpc('submit_factory_profile',{p_workspace:business.id,p_details:details,p_revision:business.revision});
-   if(result.error)throw result.error;
-   if(result.data==='pending'){setMessage('Предложението чака одобрение от администратор.');await load();}
-   else await onReload();
-  }catch(e){setError((e as Error).message);}finally{setBusy(false);}
- }
- async function review(id:string,approve:boolean){
-  if(!supabase||busy)return;setBusy(true);setError('');setMessage('');
-  try{
-   const result=await supabase.rpc('review_factory_profile',{p_workspace:business.id,p_proposal:id,p_approve:approve});
-   if(result.error)throw result.error;
-   if(approve)await onReload();else await load();
-  }catch(e){setError((e as Error).message);}finally{setBusy(false);}
- }
- return <Panel title="За фабриката">
-  {business.storage==='cloud'&&(admin||editor)?<>
-   <form onSubmit={save}><FactoryAboutFields draft={draft} onChange={setDraft} lockName={!admin}/>
-   <button className="button primary" disabled={busy}>{admin?'Запази профила на фабриката':'Изпрати за одобрение'}</button></form>
-   <div className="factory-about-proposals"><h3>{admin?'Предложения за одобрение':'Моите предложения'}</h3>
-    <button type="button" className="button subtle" onClick={()=>void load()}>Обнови предложенията</button>
-    {rows.map(row=><details key={row.id}><summary>{row.status==='pending'?'Чака одобрение':row.status==='approved'?'Одобрено':'Отказано'} · {row.proposed.product}</summary>
-     <dl>{(Object.keys(examples) as Key[]).map(key=><div key={key}><dt>{examples[key][0]}</dt><dd>{value(row.proposed,key)||'—'}</dd></div>)}</dl>
-     {admin&&row.status==='pending'&&<div className="action-row"><button className="button primary" disabled={busy} onClick={()=>void review(row.id,true)}>Одобри</button><button className="button subtle" disabled={busy} onClick={()=>void review(row.id,false)}>Откажи</button></div>}
-    </details>)}</div></>:<p>{business.profile.about?.description||'Описание на фабриката още няма.'}</p>}
-  {message&&<p role="status">{message}</p>}{error&&<Note tone="error">{error}</Note>}
- </Panel>;
+export function trimDetails(d: Details): Details {
+  return {
+    name: d.name.trim(),
+    product: d.product.trim(),
+    sector: d.sector.trim(),
+    lineName: d.lineName.trim(),
+    about: {
+      description: d.about.description.trim(),
+      unit: d.about.unit.trim(),
+      goal: d.about.goal.trim(),
+      quality: d.about.quality.trim(),
+      notes: d.about.notes.trim(),
+    },
+  };
+}
+type Proposal = {
+  id: string;
+  status: "pending" | "approved" | "declined";
+  proposed: Details;
+};
+export function FactoryAbout({
+  business,
+  onReload,
+}: {
+  business: Business;
+  onReload: () => Promise<void>;
+}) {
+  const [draft, setDraft] = useState(() =>
+    detailsFromProfile(business.profile),
+  );
+  const [rows, setRows] = useState<Proposal[]>([]),
+    [error, setError] = useState(""),
+    [message, setMessage] = useState(""),
+    [busy, setBusy] = useState(false);
+  const admin = business.role === "administrator",
+    editor = business.role === "editor";
+  async function load() {
+    if (!supabase || business.storage !== "cloud" || (!admin && !editor))
+      return;
+    const result = await supabase
+      .from("factory_profile_proposals")
+      .select("id,status,proposed")
+      .eq("workspace_id", business.id)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (result.error) setError(result.error.message);
+    else setRows(result.data as Proposal[]);
+  }
+  useEffect(() => {
+    void load();
+  }, [business.id, admin, editor]);
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (!supabase || busy) return;
+    const details = trimDetails(draft);
+    if ([...required].some((key) => !value(details, key))) {
+      setError("Попълнете основните полета.");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    setError("");
+    try {
+      const result = await supabase.rpc("submit_factory_profile", {
+        p_workspace: business.id,
+        p_details: details,
+        p_revision: business.revision,
+      });
+      if (result.error) throw result.error;
+      if (result.data === "pending") {
+        setMessage("Предложението чака одобрение от администратор.");
+        await load();
+      } else await onReload();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function review(id: string, approve: boolean) {
+    if (!supabase || busy) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await supabase.rpc("review_factory_profile", {
+        p_workspace: business.id,
+        p_proposal: id,
+        p_approve: approve,
+      });
+      if (result.error) throw result.error;
+      if (approve) await onReload();
+      else await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Panel title="За фабриката">
+      {business.storage === "cloud" && (admin || editor) ? (
+        <>
+          <form onSubmit={save}>
+            <FactoryAboutFields
+              draft={draft}
+              onChange={setDraft}
+              lockName={!admin}
+            />
+            <button className="button primary" disabled={busy}>
+              {admin ? "Запази профила на фабриката" : "Изпрати за одобрение"}
+            </button>
+          </form>
+          <div className="factory-about-proposals">
+            <h3>{admin ? "Предложения за одобрение" : "Моите предложения"}</h3>
+            <button
+              type="button"
+              className="button subtle"
+              onClick={() => void load()}
+            >
+              Обнови предложенията
+            </button>
+            {rows.map((row) => (
+              <details key={row.id}>
+                <summary>
+                  {row.status === "pending"
+                    ? "Чака одобрение"
+                    : row.status === "approved"
+                      ? "Одобрено"
+                      : "Отказано"}{" "}
+                  · {row.proposed.product}
+                </summary>
+                <dl>
+                  {(Object.keys(examples) as Key[]).map((key) => (
+                    <div key={key}>
+                      <dt>{examples[key][0]}</dt>
+                      <dd>{value(row.proposed, key) || "—"}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {admin && row.status === "pending" && (
+                  <div className="action-row">
+                    <button
+                      className="button primary"
+                      disabled={busy}
+                      onClick={() => void review(row.id, true)}
+                    >
+                      Одобри
+                    </button>
+                    <button
+                      className="button subtle"
+                      disabled={busy}
+                      onClick={() => void review(row.id, false)}
+                    >
+                      Откажи
+                    </button>
+                  </div>
+                )}
+              </details>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p>
+          {business.profile.about?.description ||
+            "Описание на фабриката още няма."}
+        </p>
+      )}
+      {message && <p role="status">{message}</p>}
+      {error && <Note tone="error">{error}</Note>}
+    </Panel>
+  );
 }

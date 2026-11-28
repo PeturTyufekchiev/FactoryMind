@@ -1,86 +1,1686 @@
-import {fieldExample} from '../domain/field-examples';
-import {FieldExample} from './FieldExample';
-import {uiText} from '../i18n/translate';
-import {SimulationSummary} from './SimulationSummary';
-import {advanceToFailure,stateGuidance} from '../domain/simulation-guidance';
-import {randomScenario} from '../domain/random-scenario';
-import {ExperimentHistory} from './ExperimentHistory';
-import {AdvancedOptimization} from './AdvancedOptimization';
-import {Disclosure} from './Disclosure';
-import {FactoryScene3D} from './FactoryScene3D';
-import { useEffect, useRef, useState } from 'react';
-import { Play, Pause, RotateCcw, AlertTriangle, Wrench, CheckCircle2, Save, GitCompareArrows, ArrowRight, Sparkles, Trash2, LockKeyhole, Download, Upload } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { ENGINE_VERSION, inTransit, workInProgress, advanceSimulation, createSimulation, runSimulation, injectBreakdown, injectMaintenance, conservation, searchScenarios, validateConfig, type SimConfig, type SimState, type SearchOptions } from '../domain/simulation';
-import { finance, type FinanceInput } from '../domain/finance';
-import { FactoryLine, states } from './FactoryLine';
-import { Field, Numeric, Panel, Kpi, Note, Empty, number, percent, DownloadButton, chartTheme as c, tooltipStyle } from './ui';
-import { PageHeading } from './HistoricalPages';
-import { can, supabase, type Role } from '../lib/auth';
-import {useFactory} from '../lib/factory-context';
+import { fieldExample } from "../domain/field-examples";
+import { FieldExample } from "./FieldExample";
+import { uiText } from "../i18n/translate";
+import { SimulationSummary } from "./SimulationSummary";
+import { advanceToFailure, stateGuidance } from "../domain/simulation-guidance";
+import { randomScenario } from "../domain/random-scenario";
+import { ExperimentHistory } from "./ExperimentHistory";
+import { AdvancedOptimization } from "./AdvancedOptimization";
+import { Disclosure } from "./Disclosure";
+import { FactoryScene3D } from "./FactoryScene3D";
+import { useEffect, useRef, useState } from "react";
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  AlertTriangle,
+  Wrench,
+  CheckCircle2,
+  Save,
+  GitCompareArrows,
+  ArrowRight,
+  Sparkles,
+  Trash2,
+  LockKeyhole,
+  Download,
+  Upload,
+} from "lucide-react";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+import {
+  ENGINE_VERSION,
+  inTransit,
+  workInProgress,
+  advanceSimulation,
+  createSimulation,
+  runSimulation,
+  injectBreakdown,
+  injectMaintenance,
+  conservation,
+  searchScenarios,
+  validateConfig,
+  type SimConfig,
+  type SimState,
+  type SearchOptions,
+} from "../domain/simulation";
+import { finance, type FinanceInput } from "../domain/finance";
+import { FactoryLine, states } from "./FactoryLine";
+import {
+  Field,
+  Numeric,
+  Panel,
+  Kpi,
+  Note,
+  Empty,
+  number,
+  percent,
+  DownloadButton,
+  chartTheme as c,
+  tooltipStyle,
+} from "./ui";
+import { PageHeading } from "./HistoricalPages";
+import { can, supabase, type Role } from "../lib/auth";
+import { useFactory } from "../lib/factory-context";
 
-export interface SimProps {config:SimConfig;setConfig:(c:SimConfig)=>void;onNavigate:(p:string)=>void;role:Role|null}
-interface SavedScenario {id:string;name:string;config:SimConfig;created:string}
-function readSaved(factoryId:string):SavedScenario[]{try{const list=JSON.parse(localStorage.getItem(factoryId==='heavy-clay'?'factorymind.scenarios':`factorymind.scenarios.${factoryId}`)??'[]');if(!Array.isArray(list))return [];return list.filter((item:SavedScenario)=>{try{validateConfig(item.config);return typeof item.id==='string'&&typeof item.name==='string'&&(item.config.factoryId===factoryId||factoryId==='heavy-clay'&&!item.config.factoryId);}catch{return false;}}).slice(0,20);}catch{return [];}}
-export function Simulator({config,setConfig,onNavigate}:SimProps) {
-  const factory=useFactory();
-  const [summaryOpen,setSummaryOpen]=useState(false);const completionShown=useRef(false);
-  const [guidance,setGuidance]=useState<keyof typeof stateGuidance>('running');const [pauseOnFailure,setPauseOnFailure]=useState(true);const [failureNotice,setFailureNotice]=useState(false);const seenFailures=useRef(0);
-  const [view,setView]=useState('2d');const [state,setState]=useState(()=>createSimulation(config));const [running,setRunning]=useState(false);const [speed,setSpeed]=useState(60);const [selected,setSelected]=useState(Math.min(2,config.machines.length-1));const [repair,setRepair]=useState(5);const [error,setError]=useState('');const [incidents,setIncidents]=useState<{time:number;machine:string;type:string;minutes:number}[]>([]);
-  const fractional=useRef(0);const previousConfig=useRef(config);
-  useEffect(()=>{if(previousConfig.current!==config){previousConfig.current=config;setRunning(false);setState(createSimulation(config));setIncidents([]);seenFailures.current=0;setFailureNotice(false);fractional.current=0;}},[config]);
-  useEffect(()=>{if(!running)return;const timer=window.setInterval(()=>{fractional.current+=speed/10;const step=Math.floor(fractional.current);fractional.current-=step;if(step)setState(current=>pauseOnFailure?advanceToFailure(config,current,step):advanceSimulation(config,current,step));},100);return ()=>clearInterval(timer);},[running,speed,config,pauseOnFailure]);
-  useEffect(()=>{if(state.seconds>=Math.round(config.durationMinutes*60))setRunning(false);},[state.seconds,config.durationMinutes]);
-  useEffect(()=>{const count=state.machines.reduce((sum,m)=>sum+m.failures,0);if(count>seenFailures.current){if(pauseOnFailure)setRunning(false);setFailureNotice(true);const index=state.machines.findIndex((m)=>m.state==='breakdown');if(index>=0)setSelected(index);}seenFailures.current=count;},[state,pauseOnFailure]);
-  useEffect(()=>{if(state.seconds===0){completionShown.current=false;setSummaryOpen(false);}else if(state.seconds>=Math.round(config.durationMinutes*60)&&!completionShown.current){completionShown.current=true;setSummaryOpen(true);}},[state.seconds,config.durationMinutes]);
-  const machine=config.machines[selected],runtime=state.machines[selected],status=states[runtime.state];
-  function reset(){setRunning(false);setState(createSimulation(config));setIncidents([]);seenFailures.current=0;setFailureNotice(false);fractional.current=0;setError('');}
-  function incident(type:'breakdown'|'maintenance'){try{if(type==='breakdown'){if(pauseOnFailure)setRunning(false);setFailureNotice(true);}if(state.seconds>=Math.round(config.durationMinutes*60))throw Error('Симулацията е завършена. Нулирайте, за да добавите нов инцидент.');setState(type==='breakdown'?injectBreakdown(state,selected,repair):injectMaintenance(state,selected,repair));setIncidents(list=>[...list,{time:state.seconds,machine:machine.name,type:type==='breakdown'?'Авария':'Поддръжка',minutes:repair}]);setError('');}catch(e){setError((e as Error).message);}}
-  return <>{summaryOpen&&<SimulationSummary config={config} baseline={factory.baseline} state={state} onClose={()=>setSummaryOpen(false)}/>}<PageHeading eyebrow="SIMULATE · АНАЛИЗИРАЙТЕ ПОСЛЕДСТВИЯТА" title="Фабрика в движение" description="Променете условие. Наблюдавайте потока. Проследете всяка бройка." action={<span className="badge amber"><span className="small-dot"/> Хипотетичен модел</span>}/><div className="layout-entry">{state.seconds>=Math.round(config.durationMinutes*60)&&<button className="button primary" onClick={()=>setSummaryOpen(true)}>Анализ на симулацията</button>}<button className="button primary" disabled={running||state.seconds>0} onClick={()=>setConfig(randomScenario(factory.baseline))}><Sparkles size={16}/> Случайни начални стойности</button><span className="micro muted">Умерени отклонения около базата на фабриката; буферите и времето се запазват. Това не са измервания. След старт първо нулирайте.</span><button className="button subtle" onClick={()=>onNavigate(`maintenance?machine=${encodeURIComponent(config.machines[selected].id)}`)}>Дигитален паспорт на избраната машина</button><button className="button subtle" onClick={()=>onNavigate('settings')}>Настрой подредбата на линията <ArrowRight size={15}/></button></div><div className="sim-command"><div className="clock"><span className={running?'live-dot':'small-dot'}/><span>{running?'СИМУЛАЦИЯ В ХОД':state.seconds>=config.durationMinutes*60?'ЗАВЪРШЕНА':'ГОТОВНОСТ'}</span><strong>{String(Math.floor(state.seconds/60)).padStart(2,'0')}<em>:</em>{String(state.seconds%60).padStart(2,'0')}</strong><small>/ {config.durationMinutes} мин.</small></div><div className="button-group"><select aria-label="Скорост на симулацията" value={speed} onChange={e=>setSpeed(Number(e.target.value))}>{[1,10,60,300].map(v=><option key={v} value={v}>{v}× скорост</option>)}</select><button className="button subtle" onClick={reset} aria-label="Нулирай симулацията"><RotateCcw size={16}/></button><button className="button primary" disabled={state.seconds>=Math.round(config.durationMinutes*60)} onClick={()=>setRunning(!running)}>{running?<Pause size={16}/>:<Play size={16}/>} {running?'Пауза':'Старт'}</button></div></div>
-  <label className="micro"><input type="checkbox" checked={pauseOnFailure} onChange={e=>setPauseOnFailure(e.target.checked)}/> Автоматична пауза при нова авария</label>{failureNotice&&<Panel title="Симулирана авария" action={<button className="button subtle" onClick={()=>setFailureNotice(false)}>Разбрах</button>}><Note tone="warning">{pauseOnFailure?'Симулацията е поставена на пауза.':'Симулацията продължава с локален престой на машината.'} Пауза спира часовника и ремонта. За да изтече зададеното време за ремонт, натиснете Старт.</Note><p>{stateGuidance.breakdown.cause}</p><button className="button subtle" onClick={()=>onNavigate(`maintenance?machine=${encodeURIComponent(config.machines[selected].id)}`)}>Паспорт и сервизна история</button></Panel>}<div className="sim-progress"><span style={{width:`${state.seconds/(config.durationMinutes*60)*100}%`}}/></div><Panel className="factory-panel"><div className="factory-panel-top"><span className="eyebrow">{factory.name.toUpperCase()} / {factory.lineName}</span><span className="micro muted">Фиксирана стъпка 1 сек. · seed {config.seed}</span></div><div className="segmented" aria-label="Изглед на фабриката"><button aria-pressed={view==='2d'} className={view==='2d'?'active':''} onClick={()=>setView('2d')}>2D</button><button aria-pressed={view==='3d'} className={view==='3d'?'active':''} onClick={()=>setView('3d')}>3D</button></div>{view==='3d'?<FactoryScene3D config={config} state={state} selected={selected} onSelect={setSelected} animate={running}/>: <FactoryLine config={config} state={state} selected={selected} onSelect={setSelected} animate={running}/>}<div className="factory-legend">{Object.entries(states).map(([key,value])=><button className="text-button" key={key} title={stateGuidance[key as keyof typeof stateGuidance].cause} onClick={()=>setGuidance(key as keyof typeof stateGuidance)}><i style={{background:value.color}}/>{value.label}</button>)}</div><Note>{stateGuidance[guidance].cause} {stateGuidance[guidance].action}</Note></Panel>
-  <div className="kpi-grid"><Kpi accent label="Добра продукция" value={number(state.good)} unit="бр."/><Kpi label="Незавършено производство" value={number(workInProgress(state))} unit="бр."/><Kpi label="Брак · симулиран" value={number(state.scrap)} unit="бр."/><Kpi label="Засегнато време" value={number(state.affectedSeconds/60,1)} unit="мин."><span>Поне една спряна машина</span></Kpi></div>
-  <div className="sim-detail-grid"><Panel title={machine.name} eyebrow={`МАШИНА ${String(selected+1).padStart(2,'0')}`} action={<span className="badge" style={{color:status.color}}><span className="small-dot"/>{status.label}</span>}><div className="stat-row"><span>Капацитет · допускане</span><strong>{number(machine.rate,1)} бр./мин.</strong></div><div className="stat-row"><span>Обработени бройки</span><strong>{number(runtime.processed)}</strong></div><div className="stat-row"><span>Откази</span><strong>{runtime.failures}</strong></div><div className="stat-row"><span>Оставащ ремонт / поддръжка</span><strong>{number((runtime.repairRemaining+runtime.maintenanceRemaining)/60,1)} мин.</strong></div><Note>{stateGuidance[runtime.state].cause} {stateGuidance[runtime.state].action}</Note><Field label="Продължителност на инцидента · мин."><Numeric label="Продължителност на инцидента" value={repair} onChange={setRepair} min={.1} max={1440} step={.5}/></Field><div className="button-group"><button className="button danger" onClick={()=>incident('breakdown')}><AlertTriangle size={15}/> Авария</button><button className="button subtle" onClick={()=>incident('maintenance')}><Wrench size={15}/> Поддръжка</button></div>{error&&<Note tone="error">{error}</Note>}</Panel><Panel title="Материален баланс" action={<span className="badge success"><CheckCircle2 size={13}/>{conservation(state)?'БАЛАНСЪТ Е СПАЗЕН':'ГРЕШКА В БАЛАНСА'}</span>}><div className="balance-equation"><div><strong>{number(state.introduced)}</strong><span>въведени</span></div><b>=</b><div><strong>{number(state.good)}</strong><span>добри</span></div><b>+</b><div><strong>{number(state.scrap)}</strong><span>брак</span></div><b>+</b><div><strong>{number(workInProgress(state))}</strong><span>в буферите и по лентите</span></div></div><p className="micro muted">В движение по лентите: {number(inTransit(state))} бр.</p><div className="buffer-list">{state.buffers.map((value,i)=><div key={i}><span>{config.machines[i].name} → {config.machines[i+1].name}</span><div><i style={{width:`${(value+(state.transit?.[i]?.inFlight??0))/config.machines[i].buffer*100}%`}}/></div><strong>{value} + {state.transit?.[i]?.inFlight??0} / {config.machines[i].buffer}</strong></div>)}</div><button className="text-button" onClick={()=>onNavigate('scenarios')}>Промени капацитетите в Scenario Lab <ArrowRight size={15}/></button></Panel></div>
-  <Panel title="Дневник на симулираните инциденти" action={<DownloadButton filename="factorymind-simulation.json" label="Експорт на резултата" data={{factory:{id:factory.id,sourceKind:factory.source.kind},config,state,incidents,assumptions:true}}/>}>{incidents.length?<div className="table-wrap"><table><thead><tr><th>Симулационна минута</th><th>Машина</th><th>Тип</th><th>Продължителност</th></tr></thead><tbody>{incidents.map((r,i)=><tr key={i}><td>{number(r.time/60,2)}</td><td>{r.machine}</td><td>{r.type}</td><td>{r.minutes} мин.</td></tr>)}</tbody></table></div>:<Empty>Изберете машина и добавете инцидент. Историческите данни не се променят.</Empty>}</Panel><ExperimentHistory key={factory.id} config={config} state={state}/><Note>{factory.assumptions}</Note></>;
+export interface SimProps {
+  config: SimConfig;
+  setConfig: (c: SimConfig) => void;
+  onNavigate: (p: string) => void;
+  role: Role | null;
 }
-export function ScenarioLab({config,setConfig,onNavigate,role}:SimProps) {
-  const factory=useFactory(); const storageKey=factory.id==='heavy-clay'?'factorymind.scenarios':`factorymind.scenarios.${factory.id}`;
-  const [draft,setDraft]=useState<SimConfig>(()=>structuredClone(config)); const [result,setResult]=useState<{base:SimState;alternative:SimState;config:SimConfig}|null>(null);const comparisonRef=useRef<HTMLDivElement>(null);const [transportOpen,setTransportOpen]=useState(false);const [cloudRefresh,setCloudRefresh]=useState(0);const [error,setError]=useState('');const [message,setMessage]=useState('');const [name,setName]=useState('Моят сценарий');const [saved,setSaved]=useState(()=>readSaved(factory.id));const [busy,setBusy]=useState(false);const [search,setSearch]=useState<ReturnType<typeof searchScenarios>|null>(null);const [searchOptions,setSearchOptions]=useState<SearchOptions>({objective:'output',maxRateIncrease:.2,maxRepairReduction:.25,minGood:0});
-  useEffect(()=>{if(!result)return;requestAnimationFrame(()=>comparisonRef.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}));},[result]);
-  function updateMachine(index:number,key:'rate'|'buffer'|'mtbfMinutes'|'repairMinutes',value:number){setDraft(current=>({...current,machines:current.machines.map((m,i)=>i===index?{...m,[key]:value}:m)}));setResult(null);setSearch(null);}
-  function updateTransport(index:number,key:'lengthMeters'|'speedMetersPerMinute',value:number){setDraft(current=>({...current,machines:current.machines.map((m,i)=>i===index?{...m,transport:{lengthMeters:m.transport?.lengthMeters??0,speedMetersPerMinute:m.transport?.speedMetersPerMinute??30,...m.transport,[key]:value,distanceMode:'manual'}}:m)}));setResult(null);setSearch(null);}
-  function updateGlobal(key:'durationMinutes'|'scrapRate'|'seed',value:number){setDraft(current=>({...current,[key]:value}));setResult(null);setSearch(null);}
-  function compare(){try{validateConfig(draft);const base=runSimulation({...structuredClone(factory.baseline),durationMinutes:draft.durationMinutes,seed:draft.seed});const alternative=runSimulation(draft);setResult({base,alternative,config:structuredClone(draft)});setError('');setMessage('');}catch(e){setError((e as Error).message);}}
-  function apply(){try{validateConfig(draft);setConfig(structuredClone(draft));onNavigate('simulator');}catch(e){setError((e as Error).message);}}
-  async function importScenario(file:File){setError('');setMessage('');try{const parsed=JSON.parse(await file.text()) as {name?:unknown;configuration?:unknown};if(typeof parsed.name!=='string'||!parsed.configuration||typeof parsed.configuration!=='object')throw Error('Файлът трябва да съдържа име и configuration.');const imported=parsed.configuration as SimConfig;validateConfig(imported);if(imported.factoryId!==factory.id)throw Error('Файлът е за друга фабрика. Изберете съответния бизнес и опитайте отново.');setDraft(structuredClone(imported));setName(parsed.name.slice(0,120));setResult(null);setSearch(null);setMessage('Готовият сценарий е зареден. Натиснете „Сравни сценария“, после „Запази личен сценарий“, за да запишете конфигурацията и резултата в базата.');}catch(e){setError(`Сценарият не е зареден: ${(e as Error).message}`);}}
-  async function save(){setError('');setMessage('');setBusy(true);try{validateConfig(draft);if(!name.trim())throw Error('Въведете име на сценария.');const comparison=result&&JSON.stringify(result.config)===JSON.stringify(draft)?{state:structuredClone(result.alternative),baseline:structuredClone(result.base),factoryId:factory.id,kind:'scenario-comparison',assumptions:true}:null;if(supabase&&can(role,'save')){const {data:{user},error:userError}=await supabase.auth.getUser();if(userError)throw Error(`Проверка на входа неуспешна: ${userError.message}`);if(!user)throw Error('Няма активна сесия. Влезте отново и опитайте да запазите.');const inserted=await supabase.from('simulation_scenarios').insert({name:name.trim(),owner_id:user.id,configuration:draft}).select('id').single();if(inserted.error)throw Error(`RLS/записът на сценария отказа: ${inserted.error.message}`);if(comparison){const resultInsert=await supabase.from('simulation_results').insert({scenario_id:inserted.data.id,result:comparison,engine_version:ENGINE_VERSION});if(resultInsert.error){await supabase.from('simulation_scenarios').delete().eq('id',inserted.data.id);throw Error(`Сценарият не е запазен, защото резултатът не се записа: ${resultInsert.error.message}`);}}setCloudRefresh(value=>value+1);setMessage(comparison?'Сценарият и сравнителният резултат са записани в Supabase под вашия профил.':'Конфигурацията е записана в Supabase. За да запишете и резултат, първо сравнете сценария и запазете отново.');}else{const item:SavedScenario={id:crypto.randomUUID(),name:name.trim(),config:structuredClone(draft),created:new Date().toISOString()};const next=[item,...saved].slice(0,20);localStorage.setItem(storageKey,JSON.stringify(next));setSaved(next);setMessage('Сценарият е записан само в този браузър.');}}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
-  function optimize(){try{setSearch(searchScenarios(draft,searchOptions));setError('');}catch(e){setError((e as Error).message);}}
-  const changed=result&&JSON.stringify(result.config)!==JSON.stringify(draft);
-  const comparisonRows=result?[
-    {label:'Добра продукция',a:result.base.good,b:result.alternative.good,unit:'бр.',higher:true},
-    {label:'Брак',a:result.base.scrap,b:result.alternative.scrap,unit:'бр.',higher:false},
-    {label:'Засегнато време',a:result.base.affectedSeconds/60,b:result.alternative.affectedSeconds/60,unit:'мин.',higher:false},
-    {label:'Качество · завършени бройки',a:result.base.good/(result.base.good+result.base.scrap||1)*100,b:result.alternative.good/(result.alternative.good+result.alternative.scrap||1)*100,unit:'%',higher:true},
-  ]:[];
-  return <><PageHeading eyebrow="WHAT IF · ВЪЗПРОИЗВОДИМИ ЕКСПЕРИМЕНТИ" title="Scenario Lab" description="Изследвайте решенията преди инвестицията. Еднакъв seed и еднакъв период за сравнение." action={<button className="button subtle" onClick={()=>{setDraft(structuredClone(factory.baseline));setResult(null);setSearch(null);setError('');}}><RotateCcw size={15}/> Базови допускания</button>}/>
-  <Panel title="Параметри на експеримента" action={<span className="badge amber">Всички стойности са допускания</span>}><div className="form-grid"><Field label="Планирано време · минути"><Numeric label="Планирано време" value={draft.durationMinutes} onChange={v=>updateGlobal('durationMinutes',v)} min={1} max={1440}/></Field><Field label="Брак · %"><Numeric label="Процент брак" value={draft.scrapRate*100} onChange={v=>updateGlobal('scrapRate',v/100)} max={100} step={.1}/></Field><Field label="Seed · повторяемост"><Numeric label="Seed" value={draft.seed} onChange={v=>updateGlobal('seed',v)} max={4294967295}/></Field></div><div className="table-wrap"><table className="config-table"><thead><tr><th>Етап</th><th>Капацитет · бр./мин.</th><th>Буфер · бр.</th><th>Среден интервал между откази · мин.</th><th>Ремонт · мин.</th></tr></thead><tbody>{draft.machines.map((m,i)=><tr key={m.id}><td><span className="machine-number">{String(i+1).padStart(2,'0')}</span>{m.name}</td>{(['rate','buffer','mtbfMinutes','repairMinutes'] as const).map(key=><td key={key}>{key==='buffer'&&i===draft.machines.length-1?<span className="muted">Изход на линията</span>:<Numeric label={`${m.name} · ${key}`} value={m[key]} onChange={value=>updateMachine(i,key,value)} min={key==='buffer'?1:0} step={key==='repairMinutes'?.5:1}/>}</td>)}</tr>)}</tbody></table></div><div className="toolbar config-actions"><button className="button subtle" onClick={()=>{setDraft(randomScenario(factory.baseline));setResult(null);setSearch(null);setError('');setMessage('Генерирани са случайни симулационни допускания, а не измерени данни.');}}><Sparkles size={16}/> Случайни начални стойности</button><span className="micro muted">Интервал 0 изключва случайните откази. Буферите са крайни.</span><div className="button-group"><button className="button subtle" onClick={apply}><Play size={15}/> В симулатора</button><button className="button primary" onClick={compare}><GitCompareArrows size={16}/> Сравни сценария</button></div></div></Panel>
-  <Disclosure title="Транспорт в личния сценарий" open={transportOpen} onToggle={()=>setTransportOpen(value=>!value)}><p className="micro muted">Променете разстояние или скорост и сравнете с базата. Това не променя запазената фирмена подредба. Общият капацитет на лентата е буферът след машината.</p>{draft.machines.slice(0,-1).map((m,i)=><div key={m.id} className="transport-link-editor"><strong>{m.name} → {draft.machines[i+1].name}</strong><div className="form-grid two"><Field label="Дължина на лентата · м"><Numeric label={`Сценарий · дължина на лента ${i+1}`} value={m.transport?.lengthMeters??0} min={0} max={1000} step={.1} onChange={v=>updateTransport(i,'lengthMeters',v)}/></Field><Field label="Скорост на лентата · м/мин."><Numeric label={`Сценарий · скорост на лента ${i+1}`} value={m.transport?.speedMetersPerMinute??30} min={1} max={600} onChange={v=>updateTransport(i,'speedMetersPerMinute',v)}/></Field></div></div>)}</Disclosure>
-  {error&&<Note tone="error">{error}</Note>}{message&&<Note>{message}</Note>}{result&&!changed&&<div ref={comparisonRef} id="scenario-comparison" className="scenario-comparison-result"><Panel title="Базов срещу алтернативен сценарий" action={<DownloadButton filename="factorymind-comparison.json" label="Експорт" data={result}/>}><div className="table-wrap"><table><thead><tr><th>Показател</th><th>Базов модел</th><th>Вашият сценарий</th><th>Промяна</th></tr></thead><tbody>{comparisonRows.map(r=><tr key={r.label}><td>{r.label}</td><td>{number(r.a,2)} {r.unit}</td><td>{number(r.b,2)} {r.unit}</td><td className={(r.b-r.a)*(r.higher?1:-1)>=0?'success-text':'warning-text'}>{r.b-r.a>0?'+':''}{number(r.b-r.a,2)} {r.unit==='%'?'пр.п.':r.unit}</td></tr>)}</tbody></table></div><div className="chart-box"><ResponsiveContainer width="100%" height="100%"><AreaChart data={result.base.history.map((r,i)=>({minute:r.minute,base:r.good,alternative:result.alternative.history[i]?.good}))}><CartesianGrid stroke={c.grid} vertical={false}/><XAxis dataKey="minute" unit=" мин." tick={{fill:c.text,fontSize:11}}/><YAxis tick={{fill:c.text,fontSize:11}}/><Tooltip contentStyle={tooltipStyle}/><Area isAnimationActive={false} name="Базов" dataKey="base" stroke={c.text} fill="transparent" strokeDasharray="4 4"/><Area isAnimationActive={false} name="Алтернативен" dataKey="alternative" stroke={c.cyan} fill={c.cyan} fillOpacity={.12}/></AreaChart></ResponsiveContainer></div><Note>Базата използва началните хипотетични параметри със същите период и seed. Това е моделно сравнение; резултатът не е прогноза за действителната фабрика.</Note></Panel></div>}
-  <div className="two-columns"><Panel title="Запазете експеримента"><Field label="Име на сценария"><input maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></Field><p className="micro muted">Записва се конфигурацията на хипотетичната симулация. Историческите CSV измервания се свалят отделно по-долу.</p><div className="button-group"><button className="button subtle" onClick={save} disabled={busy}><Save size={15}/>{busy?'Записване…':role?'Запази личен сценарий':'Запази локално'}</button>{factory.id==='heavy-clay'&&<label className="button subtle file-button"><Upload size={15}/>Импортирай готовия JSON<input aria-label="Импортирай сценарий JSON" type="file" accept="application/json,.json" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void importScenario(file);}}/></label>}</div><p className="micro muted">{role?'След сравнение записът включва конфигурация и резултат в Supabase под вашия профил.':'Без вход: до 20 сценария само в този браузър.'}</p>{factory.id==='heavy-clay'?<><div className="source-data-download"><strong>Истински данни от Heavy Clay Manufacturing Line</strong><p>Оригиналните четири CSV файла и README за източника. Това са исторически измервания за анализ, а не настройки на симулатора.</p><a className="button subtle" href="/data/archives/HeavyClay-Original-Measured-Data.zip" download><Download size={15}/>Изтегли оригиналните данни · ZIP</a></div><div className="source-data-download"><strong>Готов хипотетичен Heavy Clay сценарий</strong><p>Импортирай JSON, сравни го и запази — конфигурацията и сравнителният резултат ще се запишат с текущия профил и RLS.</p><a className="button subtle" href="/data/scenarios/HeavyClay-demo-simulation.json" download><Download size={15}/>Изтегли готовия сценарий · JSON</a></div></>:factory.id==='lumos-led'?<div className="source-data-download"><strong>Синтетични демо данни · Lumos Auto</strong><p>Примерните CSV записи са генерирани за демонстрация; не са измервания на Lumos Auto или Bosch.</p><a className="button subtle" href="/data/archives/LumosAuto-Synthetic-Demo-Data.zip" download><Download size={15}/>Изтегли демо данните · ZIP</a></div>:factory.id==='verde-pack'?<div className="source-data-download"><strong>Синтетични демо данни · VerdePack</strong><p>Примерните CSV записи са генерирани за демонстрация; не са измервания на VerdePack или Bosch.</p><a className="button subtle" href="/data/archives/VerdePack-Synthetic-Demo-Data.zip" download><Download size={15}/>Изтегли демо данните · ZIP</a></div>:null}{saved.map(s=><div className="saved-scenario" key={s.id}><button className="text-button" onClick={()=>{setDraft(structuredClone(s.config));setResult(null);setSearch(null);}}>{s.name}</button><button aria-label={`Изтрий ${s.name}`} className="icon-button" onClick={()=>{const next=saved.filter(v=>v.id!==s.id);localStorage.setItem(storageKey,JSON.stringify(next));setSaved(next);}}><Trash2 size={14}/></button></div>)}{role&&<CloudScenarios refreshKey={cloudRefresh} onLoad={c=>{setDraft(c);setResult(null);setSearch(null);}}/>}</Panel>
-  <Panel title="Ограничено търсене на подобрения" action={<Sparkles size={18} className="cyan-text"/>}><div className="form-grid two"><Field label="Цел"><select value={searchOptions.objective} onChange={e=>setSearchOptions({...searchOptions,objective:e.target.value as SearchOptions['objective']})}><option value="output">Повече добра продукция</option><option value="downtime">По-малко засегнато време</option><option value="scrap">По-малко брак</option></select></Field><Field label="Минимум добра продукция"><Numeric label="Минимум добра продукция" value={searchOptions.minGood} onChange={v=>setSearchOptions({...searchOptions,minGood:v})}/></Field><Field label="Допустимо увеличение на капацитет · %"><Numeric value={searchOptions.maxRateIncrease*100} onChange={v=>setSearchOptions({...searchOptions,maxRateIncrease:v/100})} max={100}/></Field><Field label="Допустимо съкращаване на ремонт · %"><Numeric value={searchOptions.maxRepairReduction*100} onChange={v=>setSearchOptions({...searchOptions,maxRepairReduction:v/100})} max={100}/></Field></div><button className="button subtle" onClick={optimize}><Sparkles size={15}/> Оцени {1+draft.machines.length*2} варианта</button><p className="micro muted">Базата плюс една промяна на машина. Без твърдение за глобален оптимум.</p></Panel></div>
-  <AdvancedOptimization config={draft} onLoad={c=>{setDraft(c);setResult(null);setSearch(null);}}/>{search&&<Panel title={`Класация · ${search.ranked.length} допустими от ${search.evaluated}`}><div className="table-wrap"><table><thead><tr><th>Вариант</th><th>Добри бройки</th><th>Брак</th><th>Засегнати минути</th><th/></tr></thead><tbody>{search.ranked.map((r,i)=><tr key={r.name}><td><strong>{i+1}. {r.name}</strong><small className="block muted">{r.reason}</small></td><td>{number(r.result.good)}</td><td>{number(r.result.scrap)}</td><td>{number(r.result.affectedSeconds/60,1)}</td><td><button className="button subtle small" onClick={()=>{setDraft(structuredClone(r.config));setResult(null);setSearch(null);}}>Зареди</button></td></tr>)}</tbody></table></div>{!search.ranked.length&&<Empty>Няма изпробван вариант, който покрива минималната продукция. Променете ограниченията.</Empty>}</Panel>}</>;
+interface SavedScenario {
+  id: string;
+  name: string;
+  config: SimConfig;
+  created: string;
 }
-function CloudScenarios({onLoad,refreshKey}:{onLoad:(config:SimConfig)=>void;refreshKey:number}) {
- const factory=useFactory();const [items,setItems]=useState<{id:string;name:string;configuration:SimConfig}[]>([]);const [error,setError]=useState('');const [busy,setBusy]=useState(false);
- async function load(){if(!supabase){setError('Supabase не е конфигуриран; облачната история не е достъпна.');return;}setBusy(true);setError('');try{const {data,error}=await supabase.from('simulation_scenarios').select('id,name,configuration').order('created_at',{ascending:false}).limit(100);if(error)throw error;const filtered=(data??[]).filter(s=>s.configuration?.factoryId===factory.id||factory.id==='heavy-clay'&&!s.configuration?.factoryId);setItems(filtered);setError(filtered.length?'':'Няма сценарии за тази фабрика в базата.');}catch(e){setItems([]);const detail=e&&typeof e==='object'&&'message'in e&&typeof e.message==='string'?e.message:'неизвестна грешка';setError(`Базата не върна сценариите. Проверете входа и RLS: ${detail}`);}finally{setBusy(false);}}
- useEffect(()=>{void load();},[factory.id,refreshKey]);
- return <div className="cloud-scenarios"><div className="saved-scenario"><strong>Сценарии в Supabase · само вашият профил</strong><button className="text-button" disabled={busy} onClick={()=>void load()}>{busy?'Зареждане…':'Обнови'}</button></div><p className="micro muted">RLS не е файл със сценарии: това са правила на базата, които позволяват на профила да чете само собствените си записи.</p>{error&&<p role="status" className="micro">{error}</p>}{items.map(s=><div className="saved-scenario" key={s.id}><button className="text-button" onClick={()=>{try{validateConfig(s.configuration);if(s.configuration.factoryId&&s.configuration.factoryId!==factory.id)throw Error('Сценарият е за друга фабрика.');onLoad(s.configuration);}catch(e){setError((e as Error).message);}}}>{s.name}</button></div>)}</div>;
+function readSaved(factoryId: string): SavedScenario[] {
+  try {
+    const list = JSON.parse(
+      localStorage.getItem(
+        factoryId === "heavy-clay"
+          ? "factorymind.scenarios"
+          : `factorymind.scenarios.${factoryId}`,
+      ) ?? "[]",
+    );
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((item: SavedScenario) => {
+        try {
+          validateConfig(item.config);
+          return (
+            typeof item.id === "string" &&
+            typeof item.name === "string" &&
+            (item.config.factoryId === factoryId ||
+              (factoryId === "heavy-clay" && !item.config.factoryId))
+          );
+        } catch {
+          return false;
+        }
+      })
+      .slice(0, 20);
+  } catch {
+    return [];
+  }
 }
-export function FinancePage({config,role}:SimProps) {
-  const factory=useFactory();
-  const [input,setInput]=useState<FinanceInput>({marginPerUnit:NaN,fixedCostPerHour:NaN,variableCostPerUnit:NaN,investment:NaN,hoursPerMonth:NaN,months:NaN});
-  if(!can(role,'finance'))return <><PageHeading eyebrow="АДМИНИСТРАТОРСКИ ДОСТЪП" title="Финансов анализ" description="Преведете симулационните резултати в оценка на разходите и ползите."/><Panel><div className="locked"><LockKeyhole size={32}/><h2>Необходим е администраторски профил</h2><p>Финансовите параметри се защитават с RLS. {supabase?'Влезте с профил с необходимата роля.':'Supabase още не е конфигуриран. Интеграцията и миграциите са подготвени.'}</p></div></Panel></>;
-  const base=runSimulation({...factory.baseline,durationMinutes:config.durationMinutes,seed:config.seed}),alt=runSimulation(config);
-  let result:ReturnType<typeof finance>|null=null,error='';try{result=finance(input,{good:base.good,minutes:base.seconds/60,affectedMinutes:base.affectedSeconds/60,total:base.good+base.scrap},{good:alt.good,minutes:alt.seconds/60,affectedMinutes:alt.affectedSeconds/60,total:alt.good+alt.scrap});}catch(e){error=(e as Error).message;}
-  const labels:Record<keyof FinanceInput,string>={marginPerUnit:'Принос след променливи разходи · €/добра бр.',fixedCostPerHour:'Постоянен разход · €/час',variableCostPerUnit:'Променлив разход · €/произведена бр.',investment:'Инвестиция · €',hoursPerMonth:'Планирани работни часове/месец',months:'Период на оценката · месеци'};
-  return <><PageHeading eyebrow="ИКОНОМИЧЕСКИ ДОПУСКАНИЯ" title="Финансов анализ" description="Оценка за текущия сценарий спрямо базовия модел. Всички цени се въвеждат от вас."/><Panel title="Вашите допускания"><Note>Примерните стойности показват как се попълва формата. Те не са реални цени и не се използват в изчисленията, докато не въведете свои данни.</Note><div className="form-grid">{(Object.keys(labels) as (keyof FinanceInput)[]).map(key=><Field label={labels[key]} key={key}><Numeric label={labels[key]} value={input[key]} placeholder={uiText(fieldExample(labels[key],'number').sample)} describedBy={`finance-example-${key}`} onChange={value=>setInput({...input,[key]:value})} step={.01}/><FieldExample id={`finance-example-${key}`} example={fieldExample(labels[key],'number')}/></Field>)}</div></Panel>{result?<><div className="kpi-grid"><Kpi label="Месечна полза" value={number(result.monthlySavings,2)} unit="€"/><Kpi label="Нетна полза за периода" value={number(result.netBenefit,2)} unit="€"/><Kpi label="ROI за периода" value={percent(result.roi,1)}/><Kpi label="Срок на откупуване" value={number(result.paybackMonths,1)} unit="мес."/></div><Panel title="Разходи и възможности"><div className="stat-row"><span>Разход за добра бройка · алтернативен модел</span><strong>{number(result.costPerGood,3)} €</strong></div><div className="stat-row"><span>Възможностна загуба при засегнато време · базов модел</span><strong>{number(result.downtimeOpportunity,2)} €</strong></div><Note>Оценката на загубата е условна възможност, не счетоводно измерен разход. Не се добавя повторно към потенциалната полза. Валутата е евро; данни за цени от фабриката липсват.</Note><DownloadButton filename="factorymind-finance.json" data={{input,result,config,assumptions:true}}/></Panel></>:<Note>{error} Попълнете всички шест полета.</Note>}</>;
+export function Simulator({ config, setConfig, onNavigate }: SimProps) {
+  const factory = useFactory();
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const completionShown = useRef(false);
+  const [guidance, setGuidance] =
+    useState<keyof typeof stateGuidance>("running");
+  const [pauseOnFailure, setPauseOnFailure] = useState(true);
+  const [failureNotice, setFailureNotice] = useState(false);
+  const seenFailures = useRef(0);
+  const [view, setView] = useState("2d");
+  const [state, setState] = useState(() => createSimulation(config));
+  const [running, setRunning] = useState(false);
+  const [speed, setSpeed] = useState(60);
+  const [selected, setSelected] = useState(
+    Math.min(2, config.machines.length - 1),
+  );
+  const [repair, setRepair] = useState(5);
+  const [error, setError] = useState("");
+  const [incidents, setIncidents] = useState<
+    { time: number; machine: string; type: string; minutes: number }[]
+  >([]);
+  const fractional = useRef(0);
+  const previousConfig = useRef(config);
+  useEffect(() => {
+    if (previousConfig.current !== config) {
+      previousConfig.current = config;
+      setRunning(false);
+      setState(createSimulation(config));
+      setIncidents([]);
+      seenFailures.current = 0;
+      setFailureNotice(false);
+      fractional.current = 0;
+    }
+  }, [config]);
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(() => {
+      fractional.current += speed / 10;
+      const step = Math.floor(fractional.current);
+      fractional.current -= step;
+      if (step)
+        setState((current) =>
+          pauseOnFailure
+            ? advanceToFailure(config, current, step)
+            : advanceSimulation(config, current, step),
+        );
+    }, 100);
+    return () => clearInterval(timer);
+  }, [running, speed, config, pauseOnFailure]);
+  useEffect(() => {
+    if (state.seconds >= Math.round(config.durationMinutes * 60))
+      setRunning(false);
+  }, [state.seconds, config.durationMinutes]);
+  useEffect(() => {
+    const count = state.machines.reduce((sum, m) => sum + m.failures, 0);
+    if (count > seenFailures.current) {
+      if (pauseOnFailure) setRunning(false);
+      setFailureNotice(true);
+      const index = state.machines.findIndex((m) => m.state === "breakdown");
+      if (index >= 0) setSelected(index);
+    }
+    seenFailures.current = count;
+  }, [state, pauseOnFailure]);
+  useEffect(() => {
+    if (state.seconds === 0) {
+      completionShown.current = false;
+      setSummaryOpen(false);
+    } else if (
+      state.seconds >= Math.round(config.durationMinutes * 60) &&
+      !completionShown.current
+    ) {
+      completionShown.current = true;
+      setSummaryOpen(true);
+    }
+  }, [state.seconds, config.durationMinutes]);
+  const machine = config.machines[selected],
+    runtime = state.machines[selected],
+    status = states[runtime.state];
+  function reset() {
+    setRunning(false);
+    setState(createSimulation(config));
+    setIncidents([]);
+    seenFailures.current = 0;
+    setFailureNotice(false);
+    fractional.current = 0;
+    setError("");
+  }
+  function incident(type: "breakdown" | "maintenance") {
+    try {
+      if (type === "breakdown") {
+        if (pauseOnFailure) setRunning(false);
+        setFailureNotice(true);
+      }
+      if (state.seconds >= Math.round(config.durationMinutes * 60))
+        throw Error(
+          "Симулацията е завършена. Нулирайте, за да добавите нов инцидент.",
+        );
+      setState(
+        type === "breakdown"
+          ? injectBreakdown(state, selected, repair)
+          : injectMaintenance(state, selected, repair),
+      );
+      setIncidents((list) => [
+        ...list,
+        {
+          time: state.seconds,
+          machine: machine.name,
+          type: type === "breakdown" ? "Авария" : "Поддръжка",
+          minutes: repair,
+        },
+      ]);
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  return (
+    <>
+      {summaryOpen && (
+        <SimulationSummary
+          config={config}
+          baseline={factory.baseline}
+          state={state}
+          onClose={() => setSummaryOpen(false)}
+        />
+      )}
+      <PageHeading
+        eyebrow="SIMULATE · АНАЛИЗИРАЙТЕ ПОСЛЕДСТВИЯТА"
+        title="Фабрика в движение"
+        description="Променете условие. Наблюдавайте потока. Проследете всяка бройка."
+        action={
+          <span className="badge amber">
+            <span className="small-dot" /> Хипотетичен модел
+          </span>
+        }
+      />
+      <div className="layout-entry">
+        {state.seconds >= Math.round(config.durationMinutes * 60) && (
+          <button
+            className="button primary"
+            onClick={() => setSummaryOpen(true)}
+          >
+            Анализ на симулацията
+          </button>
+        )}
+        <button
+          className="button primary"
+          disabled={running || state.seconds > 0}
+          onClick={() => setConfig(randomScenario(factory.baseline))}
+        >
+          <Sparkles size={16} /> Случайни начални стойности
+        </button>
+        <span className="micro muted">
+          Умерени отклонения около базата на фабриката; буферите и времето се
+          запазват. Това не са измервания. След старт първо нулирайте.
+        </span>
+        <button
+          className="button subtle"
+          onClick={() =>
+            onNavigate(
+              `maintenance?machine=${encodeURIComponent(config.machines[selected].id)}`,
+            )
+          }
+        >
+          Дигитален паспорт на избраната машина
+        </button>
+        <button
+          className="button subtle"
+          onClick={() => onNavigate("settings")}
+        >
+          Настрой подредбата на линията <ArrowRight size={15} />
+        </button>
+      </div>
+      <div className="sim-command">
+        <div className="clock">
+          <span className={running ? "live-dot" : "small-dot"} />
+          <span>
+            {running
+              ? "СИМУЛАЦИЯ В ХОД"
+              : state.seconds >= config.durationMinutes * 60
+                ? "ЗАВЪРШЕНА"
+                : "ГОТОВНОСТ"}
+          </span>
+          <strong>
+            {String(Math.floor(state.seconds / 60)).padStart(2, "0")}
+            <em>:</em>
+            {String(state.seconds % 60).padStart(2, "0")}
+          </strong>
+          <small>/ {config.durationMinutes} мин.</small>
+        </div>
+        <div className="button-group">
+          <select
+            aria-label="Скорост на симулацията"
+            value={speed}
+            onChange={(e) => setSpeed(Number(e.target.value))}
+          >
+            {[1, 10, 60, 300].map((v) => (
+              <option key={v} value={v}>
+                {v}× скорост
+              </option>
+            ))}
+          </select>
+          <button
+            className="button subtle"
+            onClick={reset}
+            aria-label="Нулирай симулацията"
+          >
+            <RotateCcw size={16} />
+          </button>
+          <button
+            className="button primary"
+            disabled={state.seconds >= Math.round(config.durationMinutes * 60)}
+            onClick={() => setRunning(!running)}
+          >
+            {running ? <Pause size={16} /> : <Play size={16} />}{" "}
+            {running ? "Пауза" : "Старт"}
+          </button>
+        </div>
+      </div>
+      <label className="micro">
+        <input
+          type="checkbox"
+          checked={pauseOnFailure}
+          onChange={(e) => setPauseOnFailure(e.target.checked)}
+        />{" "}
+        Автоматична пауза при нова авария
+      </label>
+      {failureNotice && (
+        <Panel
+          title="Симулирана авария"
+          action={
+            <button
+              className="button subtle"
+              onClick={() => setFailureNotice(false)}
+            >
+              Разбрах
+            </button>
+          }
+        >
+          <Note tone="warning">
+            {pauseOnFailure
+              ? "Симулацията е поставена на пауза."
+              : "Симулацията продължава с локален престой на машината."}{" "}
+            Пауза спира часовника и ремонта. За да изтече зададеното време за
+            ремонт, натиснете Старт.
+          </Note>
+          <p>{stateGuidance.breakdown.cause}</p>
+          <button
+            className="button subtle"
+            onClick={() =>
+              onNavigate(
+                `maintenance?machine=${encodeURIComponent(config.machines[selected].id)}`,
+              )
+            }
+          >
+            Паспорт и сервизна история
+          </button>
+        </Panel>
+      )}
+      <div className="sim-progress">
+        <span
+          style={{
+            width: `${(state.seconds / (config.durationMinutes * 60)) * 100}%`,
+          }}
+        />
+      </div>
+      <Panel className="factory-panel">
+        <div className="factory-panel-top">
+          <span className="eyebrow">
+            {factory.name.toUpperCase()} / {factory.lineName}
+          </span>
+          <span className="micro muted">
+            Фиксирана стъпка 1 сек. · seed {config.seed}
+          </span>
+        </div>
+        <div className="segmented" aria-label="Изглед на фабриката">
+          <button
+            aria-pressed={view === "2d"}
+            className={view === "2d" ? "active" : ""}
+            onClick={() => setView("2d")}
+          >
+            2D
+          </button>
+          <button
+            aria-pressed={view === "3d"}
+            className={view === "3d" ? "active" : ""}
+            onClick={() => setView("3d")}
+          >
+            3D
+          </button>
+        </div>
+        {view === "3d" ? (
+          <FactoryScene3D
+            config={config}
+            state={state}
+            selected={selected}
+            onSelect={setSelected}
+            animate={running}
+          />
+        ) : (
+          <FactoryLine
+            config={config}
+            state={state}
+            selected={selected}
+            onSelect={setSelected}
+            animate={running}
+          />
+        )}
+        <div className="factory-legend">
+          {Object.entries(states).map(([key, value]) => (
+            <button
+              className="text-button"
+              key={key}
+              title={stateGuidance[key as keyof typeof stateGuidance].cause}
+              onClick={() => setGuidance(key as keyof typeof stateGuidance)}
+            >
+              <i style={{ background: value.color }} />
+              {value.label}
+            </button>
+          ))}
+        </div>
+        <Note>
+          {stateGuidance[guidance].cause} {stateGuidance[guidance].action}
+        </Note>
+      </Panel>
+      <div className="kpi-grid">
+        <Kpi
+          accent
+          label="Добра продукция"
+          value={number(state.good)}
+          unit="бр."
+        />
+        <Kpi
+          label="Незавършено производство"
+          value={number(workInProgress(state))}
+          unit="бр."
+        />
+        <Kpi label="Брак · симулиран" value={number(state.scrap)} unit="бр." />
+        <Kpi
+          label="Засегнато време"
+          value={number(state.affectedSeconds / 60, 1)}
+          unit="мин."
+        >
+          <span>Поне една спряна машина</span>
+        </Kpi>
+      </div>
+      <div className="sim-detail-grid">
+        <Panel
+          title={machine.name}
+          eyebrow={`МАШИНА ${String(selected + 1).padStart(2, "0")}`}
+          action={
+            <span className="badge" style={{ color: status.color }}>
+              <span className="small-dot" />
+              {status.label}
+            </span>
+          }
+        >
+          <div className="stat-row">
+            <span>Капацитет · допускане</span>
+            <strong>{number(machine.rate, 1)} бр./мин.</strong>
+          </div>
+          <div className="stat-row">
+            <span>Обработени бройки</span>
+            <strong>{number(runtime.processed)}</strong>
+          </div>
+          <div className="stat-row">
+            <span>Откази</span>
+            <strong>{runtime.failures}</strong>
+          </div>
+          <div className="stat-row">
+            <span>Оставащ ремонт / поддръжка</span>
+            <strong>
+              {number(
+                (runtime.repairRemaining + runtime.maintenanceRemaining) / 60,
+                1,
+              )}{" "}
+              мин.
+            </strong>
+          </div>
+          <Note>
+            {stateGuidance[runtime.state].cause}{" "}
+            {stateGuidance[runtime.state].action}
+          </Note>
+          <Field label="Продължителност на инцидента · мин.">
+            <Numeric
+              label="Продължителност на инцидента"
+              value={repair}
+              onChange={setRepair}
+              min={0.1}
+              max={1440}
+              step={0.5}
+            />
+          </Field>
+          <div className="button-group">
+            <button
+              className="button danger"
+              onClick={() => incident("breakdown")}
+            >
+              <AlertTriangle size={15} /> Авария
+            </button>
+            <button
+              className="button subtle"
+              onClick={() => incident("maintenance")}
+            >
+              <Wrench size={15} /> Поддръжка
+            </button>
+          </div>
+          {error && <Note tone="error">{error}</Note>}
+        </Panel>
+        <Panel
+          title="Материален баланс"
+          action={
+            <span className="badge success">
+              <CheckCircle2 size={13} />
+              {conservation(state) ? "БАЛАНСЪТ Е СПАЗЕН" : "ГРЕШКА В БАЛАНСА"}
+            </span>
+          }
+        >
+          <div className="balance-equation">
+            <div>
+              <strong>{number(state.introduced)}</strong>
+              <span>въведени</span>
+            </div>
+            <b>=</b>
+            <div>
+              <strong>{number(state.good)}</strong>
+              <span>добри</span>
+            </div>
+            <b>+</b>
+            <div>
+              <strong>{number(state.scrap)}</strong>
+              <span>брак</span>
+            </div>
+            <b>+</b>
+            <div>
+              <strong>{number(workInProgress(state))}</strong>
+              <span>в буферите и по лентите</span>
+            </div>
+          </div>
+          <p className="micro muted">
+            В движение по лентите: {number(inTransit(state))} бр.
+          </p>
+          <div className="buffer-list">
+            {state.buffers.map((value, i) => (
+              <div key={i}>
+                <span>
+                  {config.machines[i].name} → {config.machines[i + 1].name}
+                </span>
+                <div>
+                  <i
+                    style={{
+                      width: `${((value + (state.transit?.[i]?.inFlight ?? 0)) / config.machines[i].buffer) * 100}%`,
+                    }}
+                  />
+                </div>
+                <strong>
+                  {value} + {state.transit?.[i]?.inFlight ?? 0} /{" "}
+                  {config.machines[i].buffer}
+                </strong>
+              </div>
+            ))}
+          </div>
+          <button
+            className="text-button"
+            onClick={() => onNavigate("scenarios")}
+          >
+            Промени капацитетите в Scenario Lab <ArrowRight size={15} />
+          </button>
+        </Panel>
+      </div>
+      <Panel
+        title="Дневник на симулираните инциденти"
+        action={
+          <DownloadButton
+            filename="factorymind-simulation.json"
+            label="Експорт на резултата"
+            data={{
+              factory: { id: factory.id, sourceKind: factory.source.kind },
+              config,
+              state,
+              incidents,
+              assumptions: true,
+            }}
+          />
+        }
+      >
+        {incidents.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Симулационна минута</th>
+                  <th>Машина</th>
+                  <th>Тип</th>
+                  <th>Продължителност</th>
+                </tr>
+              </thead>
+              <tbody>
+                {incidents.map((r, i) => (
+                  <tr key={i}>
+                    <td>{number(r.time / 60, 2)}</td>
+                    <td>{r.machine}</td>
+                    <td>{r.type}</td>
+                    <td>{r.minutes} мин.</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <Empty>
+            Изберете машина и добавете инцидент. Историческите данни не се
+            променят.
+          </Empty>
+        )}
+      </Panel>
+      <ExperimentHistory key={factory.id} config={config} state={state} />
+      <Note>{factory.assumptions}</Note>
+    </>
+  );
+}
+export function ScenarioLab({ config, setConfig, onNavigate, role }: SimProps) {
+  const factory = useFactory();
+  const storageKey =
+    factory.id === "heavy-clay"
+      ? "factorymind.scenarios"
+      : `factorymind.scenarios.${factory.id}`;
+  const [draft, setDraft] = useState<SimConfig>(() => structuredClone(config));
+  const [result, setResult] = useState<{
+    base: SimState;
+    alternative: SimState;
+    config: SimConfig;
+  } | null>(null);
+  const comparisonRef = useRef<HTMLDivElement>(null);
+  const [transportOpen, setTransportOpen] = useState(false);
+  const [cloudRefresh, setCloudRefresh] = useState(0);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [name, setName] = useState("Моят сценарий");
+  const [saved, setSaved] = useState(() => readSaved(factory.id));
+  const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState<ReturnType<
+    typeof searchScenarios
+  > | null>(null);
+  const [searchOptions, setSearchOptions] = useState<SearchOptions>({
+    objective: "output",
+    maxRateIncrease: 0.2,
+    maxRepairReduction: 0.25,
+    minGood: 0,
+  });
+  useEffect(() => {
+    if (!result) return;
+    requestAnimationFrame(() =>
+      comparisonRef.current?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+        block: "start",
+      }),
+    );
+  }, [result]);
+  function updateMachine(
+    index: number,
+    key: "rate" | "buffer" | "mtbfMinutes" | "repairMinutes",
+    value: number,
+  ) {
+    setDraft((current) => ({
+      ...current,
+      machines: current.machines.map((m, i) =>
+        i === index ? { ...m, [key]: value } : m,
+      ),
+    }));
+    setResult(null);
+    setSearch(null);
+  }
+  function updateTransport(
+    index: number,
+    key: "lengthMeters" | "speedMetersPerMinute",
+    value: number,
+  ) {
+    setDraft((current) => ({
+      ...current,
+      machines: current.machines.map((m, i) =>
+        i === index
+          ? {
+              ...m,
+              transport: {
+                lengthMeters: m.transport?.lengthMeters ?? 0,
+                speedMetersPerMinute: m.transport?.speedMetersPerMinute ?? 30,
+                ...m.transport,
+                [key]: value,
+                distanceMode: "manual",
+              },
+            }
+          : m,
+      ),
+    }));
+    setResult(null);
+    setSearch(null);
+  }
+  function updateGlobal(
+    key: "durationMinutes" | "scrapRate" | "seed",
+    value: number,
+  ) {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setResult(null);
+    setSearch(null);
+  }
+  function compare() {
+    try {
+      validateConfig(draft);
+      const base = runSimulation({
+        ...structuredClone(factory.baseline),
+        durationMinutes: draft.durationMinutes,
+        seed: draft.seed,
+      });
+      const alternative = runSimulation(draft);
+      setResult({ base, alternative, config: structuredClone(draft) });
+      setError("");
+      setMessage("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  function apply() {
+    try {
+      validateConfig(draft);
+      setConfig(structuredClone(draft));
+      onNavigate("simulator");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  async function importScenario(file: File) {
+    setError("");
+    setMessage("");
+    try {
+      const parsed = JSON.parse(await file.text()) as {
+        name?: unknown;
+        configuration?: unknown;
+      };
+      if (
+        typeof parsed.name !== "string" ||
+        !parsed.configuration ||
+        typeof parsed.configuration !== "object"
+      )
+        throw Error("Файлът трябва да съдържа име и configuration.");
+      const imported = parsed.configuration as SimConfig;
+      validateConfig(imported);
+      if (imported.factoryId !== factory.id)
+        throw Error(
+          "Файлът е за друга фабрика. Изберете съответния бизнес и опитайте отново.",
+        );
+      setDraft(structuredClone(imported));
+      setName(parsed.name.slice(0, 120));
+      setResult(null);
+      setSearch(null);
+      setMessage(
+        "Готовият сценарий е зареден. Натиснете „Сравни сценария“, после „Запази личен сценарий“, за да запишете конфигурацията и резултата в базата.",
+      );
+    } catch (e) {
+      setError(`Сценарият не е зареден: ${(e as Error).message}`);
+    }
+  }
+  async function save() {
+    setError("");
+    setMessage("");
+    setBusy(true);
+    try {
+      validateConfig(draft);
+      if (!name.trim()) throw Error("Въведете име на сценария.");
+      const comparison =
+        result && JSON.stringify(result.config) === JSON.stringify(draft)
+          ? {
+              state: structuredClone(result.alternative),
+              baseline: structuredClone(result.base),
+              factoryId: factory.id,
+              kind: "scenario-comparison",
+              assumptions: true,
+            }
+          : null;
+      if (supabase && can(role, "save")) {
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser();
+        if (userError)
+          throw Error(`Проверка на входа неуспешна: ${userError.message}`);
+        if (!user)
+          throw Error(
+            "Няма активна сесия. Влезте отново и опитайте да запазите.",
+          );
+        const inserted = await supabase
+          .from("simulation_scenarios")
+          .insert({
+            name: name.trim(),
+            owner_id: user.id,
+            configuration: draft,
+          })
+          .select("id")
+          .single();
+        if (inserted.error)
+          throw Error(
+            `RLS/записът на сценария отказа: ${inserted.error.message}`,
+          );
+        if (comparison) {
+          const resultInsert = await supabase
+            .from("simulation_results")
+            .insert({
+              scenario_id: inserted.data.id,
+              result: comparison,
+              engine_version: ENGINE_VERSION,
+            });
+          if (resultInsert.error) {
+            await supabase
+              .from("simulation_scenarios")
+              .delete()
+              .eq("id", inserted.data.id);
+            throw Error(
+              `Сценарият не е запазен, защото резултатът не се записа: ${resultInsert.error.message}`,
+            );
+          }
+        }
+        setCloudRefresh((value) => value + 1);
+        setMessage(
+          comparison
+            ? "Сценарият и сравнителният резултат са записани в Supabase под вашия профил."
+            : "Конфигурацията е записана в Supabase. За да запишете и резултат, първо сравнете сценария и запазете отново.",
+        );
+      } else {
+        const item: SavedScenario = {
+          id: crypto.randomUUID(),
+          name: name.trim(),
+          config: structuredClone(draft),
+          created: new Date().toISOString(),
+        };
+        const next = [item, ...saved].slice(0, 20);
+        localStorage.setItem(storageKey, JSON.stringify(next));
+        setSaved(next);
+        setMessage("Сценарият е записан само в този браузър.");
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function optimize() {
+    try {
+      setSearch(searchScenarios(draft, searchOptions));
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  const changed =
+    result && JSON.stringify(result.config) !== JSON.stringify(draft);
+  const comparisonRows = result
+    ? [
+        {
+          label: "Добра продукция",
+          a: result.base.good,
+          b: result.alternative.good,
+          unit: "бр.",
+          higher: true,
+        },
+        {
+          label: "Брак",
+          a: result.base.scrap,
+          b: result.alternative.scrap,
+          unit: "бр.",
+          higher: false,
+        },
+        {
+          label: "Засегнато време",
+          a: result.base.affectedSeconds / 60,
+          b: result.alternative.affectedSeconds / 60,
+          unit: "мин.",
+          higher: false,
+        },
+        {
+          label: "Качество · завършени бройки",
+          a:
+            (result.base.good / (result.base.good + result.base.scrap || 1)) *
+            100,
+          b:
+            (result.alternative.good /
+              (result.alternative.good + result.alternative.scrap || 1)) *
+            100,
+          unit: "%",
+          higher: true,
+        },
+      ]
+    : [];
+  return (
+    <>
+      <PageHeading
+        eyebrow="WHAT IF · ВЪЗПРОИЗВОДИМИ ЕКСПЕРИМЕНТИ"
+        title="Scenario Lab"
+        description="Изследвайте решенията преди инвестицията. Еднакъв seed и еднакъв период за сравнение."
+        action={
+          <button
+            className="button subtle"
+            onClick={() => {
+              setDraft(structuredClone(factory.baseline));
+              setResult(null);
+              setSearch(null);
+              setError("");
+            }}
+          >
+            <RotateCcw size={15} /> Базови допускания
+          </button>
+        }
+      />
+      <Panel
+        title="Параметри на експеримента"
+        action={
+          <span className="badge amber">Всички стойности са допускания</span>
+        }
+      >
+        <div className="form-grid">
+          <Field label="Планирано време · минути">
+            <Numeric
+              label="Планирано време"
+              value={draft.durationMinutes}
+              onChange={(v) => updateGlobal("durationMinutes", v)}
+              min={1}
+              max={1440}
+            />
+          </Field>
+          <Field label="Брак · %">
+            <Numeric
+              label="Процент брак"
+              value={draft.scrapRate * 100}
+              onChange={(v) => updateGlobal("scrapRate", v / 100)}
+              max={100}
+              step={0.1}
+            />
+          </Field>
+          <Field label="Seed · повторяемост">
+            <Numeric
+              label="Seed"
+              value={draft.seed}
+              onChange={(v) => updateGlobal("seed", v)}
+              max={4294967295}
+            />
+          </Field>
+        </div>
+        <div className="table-wrap">
+          <table className="config-table">
+            <thead>
+              <tr>
+                <th>Етап</th>
+                <th>Капацитет · бр./мин.</th>
+                <th>Буфер · бр.</th>
+                <th>Среден интервал между откази · мин.</th>
+                <th>Ремонт · мин.</th>
+              </tr>
+            </thead>
+            <tbody>
+              {draft.machines.map((m, i) => (
+                <tr key={m.id}>
+                  <td>
+                    <span className="machine-number">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    {m.name}
+                  </td>
+                  {(
+                    ["rate", "buffer", "mtbfMinutes", "repairMinutes"] as const
+                  ).map((key) => (
+                    <td key={key}>
+                      {key === "buffer" && i === draft.machines.length - 1 ? (
+                        <span className="muted">Изход на линията</span>
+                      ) : (
+                        <Numeric
+                          label={`${m.name} · ${key}`}
+                          value={m[key]}
+                          onChange={(value) => updateMachine(i, key, value)}
+                          min={key === "buffer" ? 1 : 0}
+                          step={key === "repairMinutes" ? 0.5 : 1}
+                        />
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="toolbar config-actions">
+          <button
+            className="button subtle"
+            onClick={() => {
+              setDraft(randomScenario(factory.baseline));
+              setResult(null);
+              setSearch(null);
+              setError("");
+              setMessage(
+                "Генерирани са случайни симулационни допускания, а не измерени данни.",
+              );
+            }}
+          >
+            <Sparkles size={16} /> Случайни начални стойности
+          </button>
+          <span className="micro muted">
+            Интервал 0 изключва случайните откази. Буферите са крайни.
+          </span>
+          <div className="button-group">
+            <button className="button subtle" onClick={apply}>
+              <Play size={15} /> В симулатора
+            </button>
+            <button className="button primary" onClick={compare}>
+              <GitCompareArrows size={16} /> Сравни сценария
+            </button>
+          </div>
+        </div>
+      </Panel>
+      <Disclosure
+        title="Транспорт в личния сценарий"
+        open={transportOpen}
+        onToggle={() => setTransportOpen((value) => !value)}
+      >
+        <p className="micro muted">
+          Променете разстояние или скорост и сравнете с базата. Това не променя
+          запазената фирмена подредба. Общият капацитет на лентата е буферът
+          след машината.
+        </p>
+        {draft.machines.slice(0, -1).map((m, i) => (
+          <div key={m.id} className="transport-link-editor">
+            <strong>
+              {m.name} → {draft.machines[i + 1].name}
+            </strong>
+            <div className="form-grid two">
+              <Field label="Дължина на лентата · м">
+                <Numeric
+                  label={`Сценарий · дължина на лента ${i + 1}`}
+                  value={m.transport?.lengthMeters ?? 0}
+                  min={0}
+                  max={1000}
+                  step={0.1}
+                  onChange={(v) => updateTransport(i, "lengthMeters", v)}
+                />
+              </Field>
+              <Field label="Скорост на лентата · м/мин.">
+                <Numeric
+                  label={`Сценарий · скорост на лента ${i + 1}`}
+                  value={m.transport?.speedMetersPerMinute ?? 30}
+                  min={1}
+                  max={600}
+                  onChange={(v) =>
+                    updateTransport(i, "speedMetersPerMinute", v)
+                  }
+                />
+              </Field>
+            </div>
+          </div>
+        ))}
+      </Disclosure>
+      {error && <Note tone="error">{error}</Note>}
+      {message && <Note>{message}</Note>}
+      {result && !changed && (
+        <div
+          ref={comparisonRef}
+          id="scenario-comparison"
+          className="scenario-comparison-result"
+        >
+          <Panel
+            title="Базов срещу алтернативен сценарий"
+            action={
+              <DownloadButton
+                filename="factorymind-comparison.json"
+                label="Експорт"
+                data={result}
+              />
+            }
+          >
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Показател</th>
+                    <th>Базов модел</th>
+                    <th>Вашият сценарий</th>
+                    <th>Промяна</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {comparisonRows.map((r) => (
+                    <tr key={r.label}>
+                      <td>{r.label}</td>
+                      <td>
+                        {number(r.a, 2)} {r.unit}
+                      </td>
+                      <td>
+                        {number(r.b, 2)} {r.unit}
+                      </td>
+                      <td
+                        className={
+                          (r.b - r.a) * (r.higher ? 1 : -1) >= 0
+                            ? "success-text"
+                            : "warning-text"
+                        }
+                      >
+                        {r.b - r.a > 0 ? "+" : ""}
+                        {number(r.b - r.a, 2)}{" "}
+                        {r.unit === "%" ? "пр.п." : r.unit}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="chart-box">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={result.base.history.map((r, i) => ({
+                    minute: r.minute,
+                    base: r.good,
+                    alternative: result.alternative.history[i]?.good,
+                  }))}
+                >
+                  <CartesianGrid stroke={c.grid} vertical={false} />
+                  <XAxis
+                    dataKey="minute"
+                    unit=" мин."
+                    tick={{ fill: c.text, fontSize: 11 }}
+                  />
+                  <YAxis tick={{ fill: c.text, fontSize: 11 }} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Area
+                    isAnimationActive={false}
+                    name="Базов"
+                    dataKey="base"
+                    stroke={c.text}
+                    fill="transparent"
+                    strokeDasharray="4 4"
+                  />
+                  <Area
+                    isAnimationActive={false}
+                    name="Алтернативен"
+                    dataKey="alternative"
+                    stroke={c.cyan}
+                    fill={c.cyan}
+                    fillOpacity={0.12}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+            <Note>
+              Базата използва началните хипотетични параметри със същите период
+              и seed. Това е моделно сравнение; резултатът не е прогноза за
+              действителната фабрика.
+            </Note>
+          </Panel>
+        </div>
+      )}
+      <div className="two-columns">
+        <Panel title="Запазете експеримента">
+          <Field label="Име на сценария">
+            <input
+              maxLength={120}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+          <p className="micro muted">
+            Записва се конфигурацията на хипотетичната симулация. Историческите
+            CSV измервания се свалят отделно по-долу.
+          </p>
+          <div className="button-group">
+            <button className="button subtle" onClick={save} disabled={busy}>
+              <Save size={15} />
+              {busy
+                ? "Записване…"
+                : role
+                  ? "Запази личен сценарий"
+                  : "Запази локално"}
+            </button>
+            {factory.id === "heavy-clay" && (
+              <label className="button subtle file-button">
+                <Upload size={15} />
+                Импортирай готовия JSON
+                <input
+                  aria-label="Импортирай сценарий JSON"
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void importScenario(file);
+                  }}
+                />
+              </label>
+            )}
+          </div>
+          <p className="micro muted">
+            {role
+              ? "След сравнение записът включва конфигурация и резултат в Supabase под вашия профил."
+              : "Без вход: до 20 сценария само в този браузър."}
+          </p>
+          {factory.id === "heavy-clay" ? (
+            <>
+              <div className="source-data-download">
+                <strong>Истински данни от Heavy Clay Manufacturing Line</strong>
+                <p>
+                  Оригиналните четири CSV файла и README за източника. Това са
+                  исторически измервания за анализ, а не настройки на
+                  симулатора.
+                </p>
+                <a
+                  className="button subtle"
+                  href="/data/archives/HeavyClay-Original-Measured-Data.zip"
+                  download
+                >
+                  <Download size={15} />
+                  Изтегли оригиналните данни · ZIP
+                </a>
+              </div>
+              <div className="source-data-download">
+                <strong>Готов хипотетичен Heavy Clay сценарий</strong>
+                <p>
+                  Импортирай JSON, сравни го и запази — конфигурацията и
+                  сравнителният резултат ще се запишат с текущия профил и RLS.
+                </p>
+                <a
+                  className="button subtle"
+                  href="/data/scenarios/HeavyClay-demo-simulation.json"
+                  download
+                >
+                  <Download size={15} />
+                  Изтегли готовия сценарий · JSON
+                </a>
+              </div>
+            </>
+          ) : factory.id === "lumos-led" ? (
+            <div className="source-data-download">
+              <strong>Синтетични демо данни · Lumos Auto</strong>
+              <p>
+                Примерните CSV записи са генерирани за демонстрация; не са
+                измервания на Lumos Auto или Bosch.
+              </p>
+              <a
+                className="button subtle"
+                href="/data/archives/LumosAuto-Synthetic-Demo-Data.zip"
+                download
+              >
+                <Download size={15} />
+                Изтегли демо данните · ZIP
+              </a>
+            </div>
+          ) : factory.id === "verde-pack" ? (
+            <div className="source-data-download">
+              <strong>Синтетични демо данни · VerdePack</strong>
+              <p>
+                Примерните CSV записи са генерирани за демонстрация; не са
+                измервания на VerdePack или Bosch.
+              </p>
+              <a
+                className="button subtle"
+                href="/data/archives/VerdePack-Synthetic-Demo-Data.zip"
+                download
+              >
+                <Download size={15} />
+                Изтегли демо данните · ZIP
+              </a>
+            </div>
+          ) : null}
+          {saved.map((s) => (
+            <div className="saved-scenario" key={s.id}>
+              <button
+                className="text-button"
+                onClick={() => {
+                  setDraft(structuredClone(s.config));
+                  setResult(null);
+                  setSearch(null);
+                }}
+              >
+                {s.name}
+              </button>
+              <button
+                aria-label={`Изтрий ${s.name}`}
+                className="icon-button"
+                onClick={() => {
+                  const next = saved.filter((v) => v.id !== s.id);
+                  localStorage.setItem(storageKey, JSON.stringify(next));
+                  setSaved(next);
+                }}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+          {role && (
+            <CloudScenarios
+              refreshKey={cloudRefresh}
+              onLoad={(c) => {
+                setDraft(c);
+                setResult(null);
+                setSearch(null);
+              }}
+            />
+          )}
+        </Panel>
+        <Panel
+          title="Ограничено търсене на подобрения"
+          action={<Sparkles size={18} className="cyan-text" />}
+        >
+          <div className="form-grid two">
+            <Field label="Цел">
+              <select
+                value={searchOptions.objective}
+                onChange={(e) =>
+                  setSearchOptions({
+                    ...searchOptions,
+                    objective: e.target.value as SearchOptions["objective"],
+                  })
+                }
+              >
+                <option value="output">Повече добра продукция</option>
+                <option value="downtime">По-малко засегнато време</option>
+                <option value="scrap">По-малко брак</option>
+              </select>
+            </Field>
+            <Field label="Минимум добра продукция">
+              <Numeric
+                label="Минимум добра продукция"
+                value={searchOptions.minGood}
+                onChange={(v) =>
+                  setSearchOptions({ ...searchOptions, minGood: v })
+                }
+              />
+            </Field>
+            <Field label="Допустимо увеличение на капацитет · %">
+              <Numeric
+                value={searchOptions.maxRateIncrease * 100}
+                onChange={(v) =>
+                  setSearchOptions({
+                    ...searchOptions,
+                    maxRateIncrease: v / 100,
+                  })
+                }
+                max={100}
+              />
+            </Field>
+            <Field label="Допустимо съкращаване на ремонт · %">
+              <Numeric
+                value={searchOptions.maxRepairReduction * 100}
+                onChange={(v) =>
+                  setSearchOptions({
+                    ...searchOptions,
+                    maxRepairReduction: v / 100,
+                  })
+                }
+                max={100}
+              />
+            </Field>
+          </div>
+          <button className="button subtle" onClick={optimize}>
+            <Sparkles size={15} /> Оцени {1 + draft.machines.length * 2}{" "}
+            варианта
+          </button>
+          <p className="micro muted">
+            Базата плюс една промяна на машина. Без твърдение за глобален
+            оптимум.
+          </p>
+        </Panel>
+      </div>
+      <AdvancedOptimization
+        config={draft}
+        onLoad={(c) => {
+          setDraft(c);
+          setResult(null);
+          setSearch(null);
+        }}
+      />
+      {search && (
+        <Panel
+          title={`Класация · ${search.ranked.length} допустими от ${search.evaluated}`}
+        >
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Вариант</th>
+                  <th>Добри бройки</th>
+                  <th>Брак</th>
+                  <th>Засегнати минути</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {search.ranked.map((r, i) => (
+                  <tr key={r.name}>
+                    <td>
+                      <strong>
+                        {i + 1}. {r.name}
+                      </strong>
+                      <small className="block muted">{r.reason}</small>
+                    </td>
+                    <td>{number(r.result.good)}</td>
+                    <td>{number(r.result.scrap)}</td>
+                    <td>{number(r.result.affectedSeconds / 60, 1)}</td>
+                    <td>
+                      <button
+                        className="button subtle small"
+                        onClick={() => {
+                          setDraft(structuredClone(r.config));
+                          setResult(null);
+                          setSearch(null);
+                        }}
+                      >
+                        Зареди
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!search.ranked.length && (
+            <Empty>
+              Няма изпробван вариант, който покрива минималната продукция.
+              Променете ограниченията.
+            </Empty>
+          )}
+        </Panel>
+      )}
+    </>
+  );
+}
+function CloudScenarios({
+  onLoad,
+  refreshKey,
+}: {
+  onLoad: (config: SimConfig) => void;
+  refreshKey: number;
+}) {
+  const factory = useFactory();
+  const [items, setItems] = useState<
+    { id: string; name: string; configuration: SimConfig }[]
+  >([]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function load() {
+    if (!supabase) {
+      setError("Supabase не е конфигуриран; облачната история не е достъпна.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const { data, error } = await supabase
+        .from("simulation_scenarios")
+        .select("id,name,configuration")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      const filtered = (data ?? []).filter(
+        (s) =>
+          s.configuration?.factoryId === factory.id ||
+          (factory.id === "heavy-clay" && !s.configuration?.factoryId),
+      );
+      setItems(filtered);
+      setError(
+        filtered.length ? "" : "Няма сценарии за тази фабрика в базата.",
+      );
+    } catch (e) {
+      setItems([]);
+      const detail =
+        e &&
+        typeof e === "object" &&
+        "message" in e &&
+        typeof e.message === "string"
+          ? e.message
+          : "неизвестна грешка";
+      setError(`Базата не върна сценариите. Проверете входа и RLS: ${detail}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    void load();
+  }, [factory.id, refreshKey]);
+  return (
+    <div className="cloud-scenarios">
+      <div className="saved-scenario">
+        <strong>Сценарии в Supabase · само вашият профил</strong>
+        <button
+          className="text-button"
+          disabled={busy}
+          onClick={() => void load()}
+        >
+          {busy ? "Зареждане…" : "Обнови"}
+        </button>
+      </div>
+      <p className="micro muted">
+        RLS не е файл със сценарии: това са правила на базата, които позволяват
+        на профила да чете само собствените си записи.
+      </p>
+      {error && (
+        <p role="status" className="micro">
+          {error}
+        </p>
+      )}
+      {items.map((s) => (
+        <div className="saved-scenario" key={s.id}>
+          <button
+            className="text-button"
+            onClick={() => {
+              try {
+                validateConfig(s.configuration);
+                if (
+                  s.configuration.factoryId &&
+                  s.configuration.factoryId !== factory.id
+                )
+                  throw Error("Сценарият е за друга фабрика.");
+                onLoad(s.configuration);
+              } catch (e) {
+                setError((e as Error).message);
+              }
+            }}
+          >
+            {s.name}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+export function FinancePage({ config, role }: SimProps) {
+  const factory = useFactory();
+  const [input, setInput] = useState<FinanceInput>({
+    marginPerUnit: NaN,
+    fixedCostPerHour: NaN,
+    variableCostPerUnit: NaN,
+    investment: NaN,
+    hoursPerMonth: NaN,
+    months: NaN,
+  });
+  if (!can(role, "finance"))
+    return (
+      <>
+        <PageHeading
+          eyebrow="АДМИНИСТРАТОРСКИ ДОСТЪП"
+          title="Финансов анализ"
+          description="Преведете симулационните резултати в оценка на разходите и ползите."
+        />
+        <Panel>
+          <div className="locked">
+            <LockKeyhole size={32} />
+            <h2>Необходим е администраторски профил</h2>
+            <p>
+              Финансовите параметри се защитават с RLS.{" "}
+              {supabase
+                ? "Влезте с профил с необходимата роля."
+                : "Supabase още не е конфигуриран. Интеграцията и миграциите са подготвени."}
+            </p>
+          </div>
+        </Panel>
+      </>
+    );
+  const base = runSimulation({
+      ...factory.baseline,
+      durationMinutes: config.durationMinutes,
+      seed: config.seed,
+    }),
+    alt = runSimulation(config);
+  let result: ReturnType<typeof finance> | null = null,
+    error = "";
+  try {
+    result = finance(
+      input,
+      {
+        good: base.good,
+        minutes: base.seconds / 60,
+        affectedMinutes: base.affectedSeconds / 60,
+        total: base.good + base.scrap,
+      },
+      {
+        good: alt.good,
+        minutes: alt.seconds / 60,
+        affectedMinutes: alt.affectedSeconds / 60,
+        total: alt.good + alt.scrap,
+      },
+    );
+  } catch (e) {
+    error = (e as Error).message;
+  }
+  const labels: Record<keyof FinanceInput, string> = {
+    marginPerUnit: "Принос след променливи разходи · €/добра бр.",
+    fixedCostPerHour: "Постоянен разход · €/час",
+    variableCostPerUnit: "Променлив разход · €/произведена бр.",
+    investment: "Инвестиция · €",
+    hoursPerMonth: "Планирани работни часове/месец",
+    months: "Период на оценката · месеци",
+  };
+  return (
+    <>
+      <PageHeading
+        eyebrow="ИКОНОМИЧЕСКИ ДОПУСКАНИЯ"
+        title="Финансов анализ"
+        description="Оценка за текущия сценарий спрямо базовия модел. Всички цени се въвеждат от вас."
+      />
+      <Panel title="Вашите допускания">
+        <Note>
+          Примерните стойности показват как се попълва формата. Те не са реални
+          цени и не се използват в изчисленията, докато не въведете свои данни.
+        </Note>
+        <div className="form-grid">
+          {(Object.keys(labels) as (keyof FinanceInput)[]).map((key) => (
+            <Field label={labels[key]} key={key}>
+              <Numeric
+                label={labels[key]}
+                value={input[key]}
+                placeholder={uiText(fieldExample(labels[key], "number").sample)}
+                describedBy={`finance-example-${key}`}
+                onChange={(value) => setInput({ ...input, [key]: value })}
+                step={0.01}
+              />
+              <FieldExample
+                id={`finance-example-${key}`}
+                example={fieldExample(labels[key], "number")}
+              />
+            </Field>
+          ))}
+        </div>
+      </Panel>
+      {result ? (
+        <>
+          <div className="kpi-grid">
+            <Kpi
+              label="Месечна полза"
+              value={number(result.monthlySavings, 2)}
+              unit="€"
+            />
+            <Kpi
+              label="Нетна полза за периода"
+              value={number(result.netBenefit, 2)}
+              unit="€"
+            />
+            <Kpi label="ROI за периода" value={percent(result.roi, 1)} />
+            <Kpi
+              label="Срок на откупуване"
+              value={number(result.paybackMonths, 1)}
+              unit="мес."
+            />
+          </div>
+          <Panel title="Разходи и възможности">
+            <div className="stat-row">
+              <span>Разход за добра бройка · алтернативен модел</span>
+              <strong>{number(result.costPerGood, 3)} €</strong>
+            </div>
+            <div className="stat-row">
+              <span>Възможностна загуба при засегнато време · базов модел</span>
+              <strong>{number(result.downtimeOpportunity, 2)} €</strong>
+            </div>
+            <Note>
+              Оценката на загубата е условна възможност, не счетоводно измерен
+              разход. Не се добавя повторно към потенциалната полза. Валутата е
+              евро; данни за цени от фабриката липсват.
+            </Note>
+            <DownloadButton
+              filename="factorymind-finance.json"
+              data={{ input, result, config, assumptions: true }}
+            />
+          </Panel>
+        </>
+      ) : (
+        <Note>{error} Попълнете всички шест полета.</Note>
+      )}
+    </>
+  );
 }

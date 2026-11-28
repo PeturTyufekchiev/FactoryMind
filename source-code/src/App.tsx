@@ -1,119 +1,1309 @@
-import {FactoryAbout} from './components/FactoryAbout';
-import {Users} from 'lucide-react';
-import {WorkspaceOnboarding} from './components/WorkspaceOnboarding';
-import {emptyParsed} from './domain/onboarding';
-import {useFirstRun} from './lib/first-run';
-import {useBootLoading} from './lib/boot-loading';
-import {alphabetical} from './lib/choice-order';
-import {LoadingMark} from './components/InteractionMotion';
-import {usePersonalTheme} from './lib/personal-appearance';
-import {factoryReport} from './domain/report';
-import {useContext} from 'react';
-import {LocaleContext} from './i18n/locale';
-import {LanguageSelect} from './i18n/locale';
-import {lazy,Suspense} from 'react';
-const MaintenancePage=lazy(()=>import('./components/maintenance/MaintenancePage').then(module=>({default:module.MaintenancePage})));
-import {MaintenanceBell} from './components/maintenance/Notifications';
-import {EquipmentGate} from './components/EquipmentGate';
-import {Appearance,restoreAppearance} from './components/Appearance';
-import {DangerZone} from './components/DangerZone';
-import {flushSync} from 'react-dom';
-import { useEffect, useState, useMemo, useRef } from 'react';
-import type { User } from '@supabase/supabase-js';
-import { Factory, LayoutDashboard, ChartNoAxesCombined, Activity, FlaskConical, CircleDollarSign, Database, BookOpen, Settings2, ChevronDown, ChevronUp, ArrowUpRight, Sun, Moon, Menu, X, Download, LogOut, ShieldCheck, LockKeyhole, LoaderCircle,Plus,Sparkles,GraduationCap } from 'lucide-react';
-import { loadHistorical, filterDates, type Historical, type Period } from './domain/data';
-import { metrics, diagnostics } from './domain/analytics';
-import { type SimConfig } from './domain/simulation';
-import { Overview, Analytics, Diagnostics, DataManager, Methodology, PageHeading } from './components/HistoricalPages';
-import { Simulator, ScenarioLab, FinancePage } from './components/SimulationPages';
-import { Panel, Field, Note, download } from './components/ui';
-import { supabase, can,canViewPage,roleLabels, type Role } from './lib/auth';
-import {Brand,Login,PasswordChangeForm} from './components/AuthForms';
-import {builtinFactories,clayFactory,readLocalFactories,type FactoryProfile} from './domain/factories';
-import {FactoryContext} from './lib/factory-context';
-import {ProfileMenu} from './components/ProfileMenu';
-import {FactorySettings} from './components/FactorySettings';
-import {FactoryLayoutEditor} from './components/FactoryLayoutEditor';
-import {BusinessAvatar} from './components/BusinessAvatar';
-import {BusinessBranding} from './components/BusinessBranding';
-import {useBusinessBranding} from './lib/branding';
-import type {BusinessLogo} from './domain/branding';
-import {TrainingPage,TrainingCoach,useTraining} from './components/Training';
-import {PortfolioOverview} from './components/PortfolioOverview';
-import {BusinessWizard} from './components/BusinessWizard';
-import {BusinessTeam} from './components/BusinessTeam';
-import {useBusinesses,type Business} from './lib/businesses';
-import {parseBusinessFiles,validateBusinessProfileData,type BusinessFiles} from './domain/onboarding';
-import {usePageMotion,transitionWorkspace} from './lib/motion';
-import {applyLayout,settingsFromProfile,readLayoutSettings,type LayoutSettings} from './domain/layout';
+import { FactoryAbout } from "./components/FactoryAbout";
+import { Users } from "lucide-react";
+import { WorkspaceOnboarding } from "./components/WorkspaceOnboarding";
+import { emptyParsed } from "./domain/onboarding";
+import { useFirstRun } from "./lib/first-run";
+import { useBootLoading } from "./lib/boot-loading";
+import { alphabetical } from "./lib/choice-order";
+import { LoadingMark } from "./components/InteractionMotion";
+import { usePersonalTheme } from "./lib/personal-appearance";
+import { factoryReport } from "./domain/report";
+import { useContext } from "react";
+import { LocaleContext } from "./i18n/locale";
+import { LanguageSelect } from "./i18n/locale";
+import { lazy, Suspense } from "react";
+const MaintenancePage = lazy(() =>
+  import("./components/maintenance/MaintenancePage").then((module) => ({
+    default: module.MaintenancePage,
+  })),
+);
+import { MaintenanceBell } from "./components/maintenance/Notifications";
+import { EquipmentGate } from "./components/EquipmentGate";
+import { Appearance, restoreAppearance } from "./components/Appearance";
+import { DangerZone } from "./components/DangerZone";
+import { flushSync } from "react-dom";
+import { useEffect, useState, useMemo, useRef } from "react";
+import type { User } from "@supabase/supabase-js";
+import {
+  Factory,
+  LayoutDashboard,
+  ChartNoAxesCombined,
+  Activity,
+  FlaskConical,
+  CircleDollarSign,
+  Database,
+  BookOpen,
+  Settings2,
+  ChevronDown,
+  ChevronUp,
+  ArrowUpRight,
+  Sun,
+  Moon,
+  Menu,
+  X,
+  Download,
+  LogOut,
+  ShieldCheck,
+  LockKeyhole,
+  LoaderCircle,
+  Plus,
+  Sparkles,
+  GraduationCap,
+} from "lucide-react";
+import {
+  loadHistorical,
+  filterDates,
+  type Historical,
+  type Period,
+} from "./domain/data";
+import { metrics, diagnostics } from "./domain/analytics";
+import { type SimConfig } from "./domain/simulation";
+import {
+  Overview,
+  Analytics,
+  Diagnostics,
+  DataManager,
+  Methodology,
+  PageHeading,
+} from "./components/HistoricalPages";
+import {
+  Simulator,
+  ScenarioLab,
+  FinancePage,
+} from "./components/SimulationPages";
+import { Panel, Field, Note, download } from "./components/ui";
+import { supabase, can, canViewPage, roleLabels, type Role } from "./lib/auth";
+import { Brand, Login, PasswordChangeForm } from "./components/AuthForms";
+import {
+  builtinFactories,
+  clayFactory,
+  readLocalFactories,
+  type FactoryProfile,
+} from "./domain/factories";
+import { FactoryContext } from "./lib/factory-context";
+import { ProfileMenu } from "./components/ProfileMenu";
+import { FactorySettings } from "./components/FactorySettings";
+import { FactoryLayoutEditor } from "./components/FactoryLayoutEditor";
+import { BusinessAvatar } from "./components/BusinessAvatar";
+import { BusinessBranding } from "./components/BusinessBranding";
+import { useBusinessBranding } from "./lib/branding";
+import type { BusinessLogo } from "./domain/branding";
+import {
+  TrainingPage,
+  TrainingCoach,
+  useTraining,
+} from "./components/Training";
+import { PortfolioOverview } from "./components/PortfolioOverview";
+import { BusinessWizard } from "./components/BusinessWizard";
+import { BusinessTeam } from "./components/BusinessTeam";
+import { useBusinesses, type Business } from "./lib/businesses";
+import {
+  parseBusinessFiles,
+  validateBusinessProfileData,
+  type BusinessFiles,
+} from "./domain/onboarding";
+import { usePageMotion, transitionWorkspace } from "./lib/motion";
+import {
+  applyLayout,
+  settingsFromProfile,
+  readLayoutSettings,
+  type LayoutSettings,
+} from "./domain/layout";
 
-const nav=[{id:'overview',name:'Обзор',icon:LayoutDashboard},{id:'simulator',name:'Фабричен симулатор',icon:Factory},{id:'analytics',name:'Производствен анализ',icon:ChartNoAxesCombined},{id:'diagnostics',name:'Диагностика',icon:Activity},{id:'scenarios',name:'Scenario Lab',icon:FlaskConical},{id:'finance',name:'Финансов анализ',icon:CircleDollarSign},{id:'data',name:'Център за данни',icon:Database},{id:'team',name:'Екип',icon:Users},{id:'methodology',name:'Методология',icon:BookOpen},{id:'maintenance',name:'Оборудване и сервиз',icon:Settings2},{id:'training',name:'Първи стъпки',icon:GraduationCap}];
-function route(){const value=window.location.hash.slice(1).split('?')[0];return [...nav.map(n=>n.id),'settings'].includes(value)?value:'overview';}
-export default function App() {
-  const {language}=useContext(LocaleContext);const bootLoading=useBootLoading();
-  const [page,setPage]=useState(route);const [mobile,setMobile]=useState(false);
-  const navRef=useRef<HTMLElement|null>(null);const [navScroll,setNavScroll]=useState({up:false,down:false});
-  const [user,setUser]=useState<User|null>(null);const [role,setRole]=useState<Role|null>(null);const [displayName,setDisplayName]=useState('');const [authReady,setAuthReady]=useState(!supabase);const [profileReady,setProfileReady]=useState(false);const [profileFor,setProfileFor]=useState<string|null>(null);const [authError,setAuthError]=useState('');
-  const businesses=useBusinesses(user?.id);
-  const [wizard,setWizard]=useState(false);
-  const factoryOwner=user?.id??'reference';
-  const [localFactoryState,setLocalFactoryState]=useState(()=>({owner:'reference',profiles:readLocalFactories('factorymind.factories.reference')}));
-  const localFactories=useMemo(()=>localFactoryState.owner===factoryOwner?localFactoryState.profiles:[],[localFactoryState,factoryOwner]);
-  useEffect(()=>{setLocalFactoryState({owner:factoryOwner,profiles:readLocalFactories(`factorymind.factories.${factoryOwner}`)});},[factoryOwner]);
-  const [factoryId,setFactoryId]=useState(()=>localStorage.getItem('factorymind.active-factory')??'heavy-clay');
-  const factories=useMemo(()=>[...businesses.items.map(b=>b.profile),...(!supabase?builtinFactories:[]),...(!supabase?localFactories:[])],[localFactories,businesses.items]);
-  const baseFactory=factories.find(f=>f.id===factoryId)??factories[0]??clayFactory;
-  const activeBusiness=businesses.items.find(b=>b.profile.id===baseFactory.id);
-  const appearanceScope=activeBusiness?.id??baseFactory.id;
-  const appearanceReady=authReady&&(!supabase||!!user)&&(!user||profileReady&&profileFor===user.id&&businesses.status!=='loading'&&(!businesses.items.length||!!activeBusiness));
-  const [theme,setTheme]=usePersonalTheme(user?.id,appearanceScope,appearanceReady);
-  useEffect(()=>{if(appearanceReady)restoreAppearance(user?.id,appearanceScope);},[user?.id,appearanceScope,appearanceReady]);
-  const accessRole=activeBusiness?.role??role;
-  function measureNavScroll(){const element=navRef.current;if(!element)return;const next={up:element.scrollTop>2,down:element.scrollTop+element.clientHeight<element.scrollHeight-2};setNavScroll(current=>current.up===next.up&&current.down===next.down?current:next);}
-  useEffect(()=>{const element=navRef.current;if(!element)return;const measure=()=>measureNavScroll();measure();const observer=new ResizeObserver(measure);observer.observe(element);window.addEventListener('resize',measure);return()=>{observer.disconnect();window.removeEventListener('resize',measure);};},[accessRole,mobile,page]);
-  const branding=useBusinessBranding(activeBusiness,baseFactory.id,user?.id);
-  const firstRun=useFirstRun(user,authReady&&profileReady&&profileFor===user?.id&&businesses.status!=='loading'&&(!supabase||!!activeBusiness)&&!!accessRole,()=>{window.location.hash='training';setPage('training');});
-  const training=useTraining(accessRole,`${user?.id??'reference'}:${baseFactory.id}`,(next,section)=>{navigate(next);setSettingsTarget(section??null);},firstRun.mark);
-  usePageMotion(page,baseFactory.id,user?.id);
-  const [layouts,setLayouts]=useState<Record<string,LayoutSettings>>({});
-  const factory=useMemo(()=>layouts[baseFactory.id]?applyLayout(baseFactory,layouts[baseFactory.id]):baseFactory,[baseFactory,layouts]);
-  const [historicalFactoryId,setHistoricalFactoryId]=useState('');
-  const [settingsTarget,setSettingsTarget]=useState<string|null>(null);
-  const [historicalData,setHistorical]=useState<Historical|null>(null);const [dataError,setDataError]=useState('');const [attempt,setAttempt]=useState(0);const [period,setPeriod]=useState<Period>('after');const [from,setFrom]=useState('');const [to,setTo]=useState('');
-  const [config,setConfig]=useState<SimConfig>(()=>structuredClone(factory.baseline));
-  const layoutStorageKey=`factorymind.layouts.${user?.id??'reference'}`;
-  useEffect(()=>{setLayouts(readLayoutSettings(layoutStorageKey,factories));},[layoutStorageKey,factories]);
-  async function saveLayout(settings:LayoutSettings){if(!can(accessRole,'layout'))throw Error('Необходим е администратор или редактор.');const updated=applyLayout(baseFactory,activeBusiness?.role==='editor'?{...settings,product:baseFactory.product,lineName:baseFactory.lineName}:settings);if(activeBusiness){await businesses.save(activeBusiness,{...updated,initialLayout:baseFactory.initialLayout??settingsFromProfile(baseFactory)});const clean={...layouts};delete clean[factory.id];localStorage.setItem(layoutStorageKey,JSON.stringify(clean));setLayouts(clean);return;}const next={...layouts,[factory.id]:settings};localStorage.setItem(layoutStorageKey,JSON.stringify(next));setLayouts(next);}
-  async function resetLayout(){if(!can(accessRole,'layout'))return;if(activeBusiness){const initial=baseFactory.initialLayout??settingsFromProfile(builtinFactories.find(f=>f.id===baseFactory.sourceFactoryId||f.id===baseFactory.id)??baseFactory);await businesses.save(activeBusiness,applyLayout(baseFactory,{...initial,product:baseFactory.product,lineName:baseFactory.lineName}));return;}const next={...layouts};delete next[factory.id];localStorage.setItem(layoutStorageKey,JSON.stringify(next));setLayouts(next);}
-  useEffect(()=>{if(businesses.items.length&&!businesses.items.some(b=>b.profile.id===factoryId))setFactoryId(businesses.items[0].profile.id);},[businesses.items]);
-  async function createBusiness(profile:FactoryProfile,files:BusinessFiles){if(role!=='administrator'||!businesses.mayCreate)throw Error('Необходим е общ администратор за нова фабрика.');const b=await businesses.create(profile,files);setFactoryId(b.profile.id);setWizard(false);navigate('overview');}
-  useEffect(()=>{const id=new URLSearchParams(window.location.hash.split('?')[1]??'').get('workspace');const match=businesses.items.find(b=>b.id===id);if(match)setFactoryId(match.profile.id);},[businesses.items]);
-  const historical=historicalFactoryId===factory.id?historicalData:null;
-  const containsSynthetic=useMemo(()=>historical?[...historical.before.shifts.data,...historical.before.stops.data,...historical.after.shifts.data,...historical.after.stops.data].some(row=>row.provenance==='synthetic'):false,[historical]);
-  useEffect(()=>{setConfig(structuredClone(factory.baseline));setFrom('');setTo('');localStorage.setItem('factorymind.active-factory',factory.id);},[factory]);
-  useEffect(()=>{if(page==='settings'&&settingsTarget){const target=document.getElementById(settingsTarget);if(target){target.scrollIntoView({behavior:'smooth',block:'start'});target.focus({preventScroll:true});setSettingsTarget(null);}}},[page,settingsTarget,historical]);
-
-  useEffect(()=>{const listener=()=>setPage(route());window.addEventListener('hashchange',listener);return()=>window.removeEventListener('hashchange',listener);},[]);
-  useEffect(()=>{let active=true;setDataError('');setHistorical(null);(activeBusiness&&Object.keys(activeBusiness.files).length?Promise.resolve(parseBusinessFiles(activeBusiness.files)):activeBusiness?.profile.id.startsWith('firm-')?Promise.resolve({before:{shifts:emptyParsed<Historical['before']['shifts']['data'][number]>(),stops:emptyParsed<Historical['before']['stops']['data'][number]>()},after:{shifts:emptyParsed<Historical['after']['shifts']['data'][number]>(),stops:emptyParsed<Historical['after']['stops']['data'][number]>()}}):loadHistorical(baseFactory.datasets)).then(value=>{validateBusinessProfileData(baseFactory,value);if(!value.after.shifts.data.length)setPeriod('before');if(active){setHistorical(value);setHistoricalFactoryId(factory.id);}}).catch(e=>{if(active)setDataError(e.message);});return()=>{active=false;};},[attempt,baseFactory,activeBusiness]);
-  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data,error})=>{if(error)setAuthError(error.message);setUser(data.session?.user??null);setAuthReady(true);}).catch(e=>{setAuthError(e.message);setAuthReady(true);});const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{setUser(session?.user??null);setAuthReady(true);});return()=>subscription.unsubscribe();},[]);
-  useEffect(()=>{setRole(null);setProfileReady(false);if(!supabase||!user)return;let active=true;supabase.from('profiles').select('role,display_name').eq('id',user.id).single().then(({data,error})=>{if(!active)return;if(error||!data||!['operator','editor','administrator'].includes(data.role)){setAuthError(error?.message??'Липсва валиден профил. Изпълнете миграцията.');setProfileFor(user.id);setProfileReady(true);return;}setRole(data.role as Role);setDisplayName(data.display_name);setProfileFor(user.id);setAuthError('');setProfileReady(true);});return()=>{active=false;};},[user?.id]);
-  function navigate(next:string){if(next===page){setMobile(false);return;}transitionWorkspace(()=>{window.location.hash=next;flushSync(()=>{setPage(next.split('?')[0]);setMobile(false);});window.scrollTo({top:0,behavior:'instant'});});}
-  function importFactory(p:FactoryProfile){if(p.source.kind==='measured')p={...p,source:{...p.source,kind:'user',label:'Потребителски данни · непроверен произход'}};if(builtinFactories.some(f=>f.id===p.id))throw Error('За нова фабрика използвайте различен id и baseline.factoryId от вградените профили.');const next=[...localFactories.filter(f=>f.id!==p.id),p].slice(-10);localStorage.setItem(`factorymind.factories.${factoryOwner}`,JSON.stringify(next));setLocalFactoryState({owner:factoryOwner,profiles:next});setFactoryId(p.id);}
-  async function logout(){if(!supabase)return;const {error}=await supabase.auth.signOut({scope:'local'});if(error){setAuthError('Изходът не успя. Опитайте отново.');throw Error('Изходът не успя. Опитайте отново.');}setUser(null);setRole(null);setDisplayName('');setMobile(false);}
-  if(bootLoading||!authReady||(user&&(!profileReady||profileFor!==user.id)))return <div className="app-loading"><Brand/><LoadingMark/><p>Проверка на сесията…</p></div>;
-  if(supabase&&(!user||!role))return <Login error={authError} user={user} onLogout={logout}/>;
-  if(supabase&&user&&businesses.status==='loading')return <div className="app-loading"><Brand/><LoadingMark/><p>Зареждане на фирмения достъп…</p></div>;
-  if(supabase&&user&&!activeBusiness)return <WorkspaceOnboarding key={user.id} user={user} reload={businesses.reload} logout={logout}/>;
-  const selected=historical?.[period];const shifts=selected?filterDates(selected.shifts.data,from,to):[];const stops=selected?filterDates(selected.stops.data,from,to):[];const isHistorical=['overview','analytics','diagnostics'].includes(page);
-  const props=historical?{shifts,stops,all:historical,period,onNavigate:navigate}:null;
-  const simProps={config,setConfig,onNavigate:(next:string)=>{navigate(next);if(next==='settings')setSettingsTarget('factory-layout');},role:accessRole};
-  return <FactoryContext.Provider value={factory}><div className="app-shell"><a className="skip-link" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus();}}>Към съдържанието</a>{mobile&&<button className="sidebar-backdrop" aria-label="Затвори менюто" onClick={()=>setMobile(false)}/>}
-    <aside className={`sidebar ${mobile?'open':''}`}><Brand/><div className="workspace"><BusinessAvatar logo={branding.logo} className="workspace-avatar"/><div><strong>{factory.name}</strong><small>{factory.product}</small></div></div><label className="factory-select"><span>ФАБРИКА / ДЕМОНСТРАЦИЯ</span><select aria-label="Избор на фабрика" value={factory.id} onChange={e=>{setFactoryId(e.target.value);setMobile(false);}}>{alphabetical(factories,f=>f.name).map(f=><option key={f.id} value={f.id}>{f.name}{businesses.items.some(b=>b.profile.id===f.id)?' · моя фабрика':f.source.kind==='synthetic'?' · публично демо':' · публична референция'}</option>)}</select></label>{role==='administrator'&&businesses.mayCreate&&<button className="new-business-button" onClick={()=>{setMobile(false);setWizard(true);}}><Plus size={16}/><span>Нова фабрика</span><Sparkles size={12}/></button>}<div className="nav-section-label">РАБОТНО ПРОСТРАНСТВО</div><div className={`nav-scroll-wrap ${navScroll.up?'has-more-above':''} ${navScroll.down?'has-more-below':''}`}><nav ref={navRef} onScroll={measureNavScroll} aria-label="Основна навигация">{nav.filter(n=>canViewPage(accessRole,n.id)&&(n.id!=='team'||!!activeBusiness)).map(({id,name,icon:Icon})=><button key={id} className={`nav-item ${page===id?'active':''}`} onClick={()=>navigate(id)} aria-current={page===id?'page':undefined}><Icon size={18}/><span>{name}</span>{id==='scenarios'&&<span className="nav-new">LAB</span>}</button>)}</nav>{navScroll.up&&<button type="button" className="nav-scroll-cue nav-scroll-cue-up" aria-label={language==='en'?'Scroll navigation to top':'Превърти менюто нагоре'} onClick={()=>navRef.current?.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}><ChevronUp size={15}/><span>{language==='en'?'Back to top':'Към началото'}</span></button>}{navScroll.down&&<button type="button" className="nav-scroll-cue nav-scroll-cue-down" aria-label={language==='en'?'Scroll navigation down':'Превърти менюто надолу'} onClick={()=>{const element=navRef.current;if(element)element.scrollBy({top:Math.max(180,Math.floor(element.clientHeight*.65)),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}}><span>{language==='en'?'More sections':'Още секции'}</span><ChevronDown size={15}/></button>}</div><div className="sidebar-bottom"><div className="sidebar-note"><span className="mini-orbit"><FlaskConical size={18}/></span><strong>Първо симулирайте.</strong><p>Добрата промяна започва с проверена хипотеза.</p><button onClick={()=>navigate('scenarios')}>Нов експеримент <ArrowUpRight size={14}/></button></div><button className={`nav-item ${page==='settings'?'active':''}`} onClick={()=>navigate('settings')}><Settings2 size={18}/><span>Настройки</span></button><button className="user-card" onClick={()=>navigate('settings')}><BusinessAvatar logo={branding.logo} className="user-avatar"/><span><strong>{displayName||'Референтен режим'}</strong><small>{accessRole?roleLabels[accessRole]:'Без вход · публични данни'}</small></span><ChevronDown size={14}/></button></div></aside>
-    <div className="main-shell"><header className="topbar"><div className="breadcrumbs"><button className="icon-button mobile-menu" aria-label="Отвори менюто" onClick={()=>setMobile(!mobile)}>{mobile?<X size={20}/>:<Menu size={20}/>}</button><span>Работно пространство</span><b>/</b><strong>{nav.find(n=>n.id===page)?.name??'Настройки'}</strong></div><div className="topbar-actions"><span className="research-badge"><span className="small-dot"/>{supabase?'Свързан профил':'Референтен режим'}</span><button className="icon-button" aria-label={theme==='dark'?'Светла тема':'Тъмна тема'} onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button><MaintenanceBell workspace={activeBusiness?.storage==='cloud'?activeBusiness.id:undefined} onOpen={()=>navigate('maintenance?tab=alerts')}/><ProfileMenu logo={branding.logo} name={displayName} email={user?.email} role={accessRole} onSettings={section=>{navigate('settings');setSettingsTarget(section??null);}} onLogout={logout}/></div></header>
-    <main data-page={page} id="main-content" className="main-content" tabIndex={-1} key={factory.id}>{page==='overview'&&!training.complete&&!training.active&&<div className="training-invite"><GraduationCap size={22}/><div><strong>За първи път във FactoryMind?</strong><span>Минете от данните до първата симулация с кратко обучение.</span></div><button className="button subtle" onClick={()=>navigate('training')}>Първи стъпки <ArrowUpRight size={14}/></button></div>}{page==='overview'&&<PortfolioOverview businesses={businesses.items} active={factory.id} onSelect={setFactoryId}/ >}{activeBusiness&&<div className="business-context"><span className="small-dot"/><strong>{activeBusiness.storage==='cloud'?'ФИРМЕНО ПРОСТРАНСТВО':'ЛОКАЛНА ФАБРИКА'}</strong><span>{factory.name}</span><span>{accessRole?roleLabels[accessRole]:'Без вход'}</span></div>}{firstRun.error&&<Note tone="warning">{firstRun.error}</Note>}{businesses.error&&<Note tone="warning">{businesses.error}</Note>}{factory.source.kind!=='synthetic'&&containsSynthetic&&<Note tone="warning">Избраният набор включва синтетични записи. Не ги представяйте като реални производствени измервания.</Note>}{factory.source.kind==='synthetic'&&<div data-testid="synthetic-notice"><Note tone="warning"><strong>{factory.name} · Синтетична демонстрация.</strong> Данните и моделът са измислен учебен пример за {factory.product}, не реални измервания на фирмата.</Note></div>}{isHistorical&&historical&&<div className="filterbar"><div className="segmented" aria-label="Избор на набор"><button className={period==='before'?'active':''} onClick={()=>{setPeriod('before');setFrom('');setTo('');}}>{factory.datasets.before.label}</button><button className={period==='after'?'active':''} onClick={()=>{setPeriod('after');setFrom('');setTo('');}}>{factory.datasets.after.label}</button></div><div className="date-filters"><label><span>От</span><input type="date" aria-label="Начална дата" value={from} onChange={e=>setFrom(e.target.value)}/></label><span className="muted">—</span><label><span>До</span><input type="date" aria-label="Крайна дата" value={to} onChange={e=>setTo(e.target.value)}/></label>{(from||to)&&<button className="icon-button" aria-label="Изчисти датите" onClick={()=>{setFrom('');setTo('');}}><X size={14}/></button>}</div><button className="button subtle export-button" onClick={()=>download('factorymind-historical-report.json',JSON.stringify({period,from,to,factory:factory.name,provenance:factory.source,dataset:factory.datasets[period].oee,metrics:metrics(shifts),diagnostics:diagnostics(stops)},null,2))}><Download size={14}/> Експорт</button><button className="button subtle" onClick={()=>download(`factorymind-report-${factory.id}.html`,factoryReport(factory,shifts,stops,{period:factory.datasets[period].label,from,to},language==='en'),'text/html;charset=utf-8')}>Обобщен отчет</button></div>}
-    {isHistorical&&historical&&<div className="dataset-context">{factory.datasets[period].oee.split('/').pop()} · {shifts.length?`${shifts[0].date} — ${shifts[shifts.length-1].date}`:'Няма смени в избрания период'}</div>}
-    {from&&to&&from>to&&isHistorical&&<Note tone="error">Началната дата трябва да е преди крайната.</Note>}
-    {page==='team'?(accessRole==='administrator'&&activeBusiness?<><PageHeading eyebrow="ФИРМЕНО ПРОСТРАНСТВО" title="Екип" description="Управлявайте членове, покани и заявки за присъединяване."/><BusinessTeam key={activeBusiness.id} business={activeBusiness}/></>:<Panel title="Достъп само за администратор на фабриката"><p>Изберете фабрика, в която имате администраторски права.</p></Panel>):page==='maintenance'?<Suspense fallback={<p role="status">Зареждане на сервизните записи…</p>}><MaintenancePage business={activeBusiness} userId={user?.id}/></Suspense>:page==='training'?<TrainingPage training={training} role={accessRole} firstVisit={firstRun.pending} onSkip={()=>{firstRun.mark('skipped');navigate('overview');}}/>:dataError?<Panel title="Данните не се заредиха"><Note tone="error">{dataError}</Note><button className="button primary" onClick={()=>setAttempt(a=>a+1)}>Опитай отново</button></Panel>:!historical?<div className="data-loading"><LoadingMark/><p>Проверяваме историческите данни…</p><div className="skeleton-row"><i/><i/><i/><i/></div></div>:<>{page==='overview'&&props&&<Overview {...props}/ >}{page==='analytics'&&props&&<Analytics {...props}/ >}{page==='diagnostics'&&props&&<Diagnostics {...props}/ >}{!canViewPage(accessRole,page)&&<Panel title="Страницата не е достъпна за тази роля"><p className="muted">Тази секция е достъпна само за администратор на избраната фабрика.</p><button className="button primary" onClick={()=>navigate('overview')}>Към обзора</button></Panel>}{page==='data'&&canViewPage(accessRole,page)&&<DataManager business={activeBusiness} owner={user?.id} onActivate={activeBusiness?(files,source)=>businesses.activateFiles(activeBusiness,files,source):undefined} files={activeBusiness?.files} all={historical} role={accessRole}/ >}{page==='methodology'&&<Methodology all={historical}/>}{page==='simulator'&&<Simulator {...simProps}/>}{page==='scenarios'&&<ScenarioLab {...simProps}/>}{page==='finance'&&canViewPage(accessRole,page)&&<FinancePage {...simProps}/>}{page==='settings'&&activeBusiness&&<FactoryAbout key={activeBusiness.id} business={activeBusiness} onReload={businesses.reload}/ >}{page==='settings'&&<Settings logo={branding.logo} onSaveLogo={branding.save} logoError={branding.error} factory={factory} onImportFactory={importFactory} onSaveLayout={saveLayout} onResetLayout={resetLayout} business={activeBusiness} theme={theme} setTheme={setTheme} user={user} role={accessRole} name={displayName} setName={setDisplayName} onLogout={logout}/>}</>}
-    <footer className="app-footer"><span><Factory size={13}/> FactoryMind <b>·</b> Simulate. Analyze. Optimize.</span><span>Изследвайте възможностите. Проверявайте допусканията.</span></footer></main></div></div><TrainingCoach training={training} page={page}/>{['simulator','scenarios'].includes(page)&&<EquipmentGate config={config} workspace={activeBusiness?.id} userId={user?.id} onSettings={()=>{navigate('settings');setSettingsTarget('factory-layout');}}/>}{wizard&&<BusinessWizard cloud={businesses.status==='cloud'} onClose={()=>setWizard(false)} onCreate={createBusiness}/>}</FactoryContext.Provider>;
+const nav = [
+  { id: "overview", name: "Обзор", icon: LayoutDashboard },
+  { id: "simulator", name: "Фабричен симулатор", icon: Factory },
+  { id: "analytics", name: "Производствен анализ", icon: ChartNoAxesCombined },
+  { id: "diagnostics", name: "Диагностика", icon: Activity },
+  { id: "scenarios", name: "Scenario Lab", icon: FlaskConical },
+  { id: "finance", name: "Финансов анализ", icon: CircleDollarSign },
+  { id: "data", name: "Център за данни", icon: Database },
+  { id: "team", name: "Екип", icon: Users },
+  { id: "methodology", name: "Методология", icon: BookOpen },
+  { id: "maintenance", name: "Оборудване и сервиз", icon: Settings2 },
+  { id: "training", name: "Първи стъпки", icon: GraduationCap },
+];
+function route() {
+  const value = window.location.hash.slice(1).split("?")[0];
+  return [...nav.map((n) => n.id), "settings"].includes(value)
+    ? value
+    : "overview";
 }
-function Settings({logo,onSaveLogo,logoError,factory,onImportFactory,onSaveLayout,onResetLayout,business,theme,setTheme,user,role,name,setName,onLogout }:{logo:BusinessLogo;onSaveLogo:(logo:BusinessLogo)=>Promise<void>;logoError:string;factory:FactoryProfile;onImportFactory:(p:FactoryProfile)=>void;onSaveLayout:(settings:LayoutSettings)=>void;onResetLayout:()=>void;business?:Business;theme:string;setTheme:(s:string)=>void;user:User|null;role:Role|null;name:string;setName:(s:string)=>void;onLogout:()=>Promise<void>}) {const [draft,setDraft]=useState(name),[message,setMessage]=useState('');async function save(){if(!supabase||!user)return;const {error}=await supabase.from('profiles').update({display_name:draft.trim()}).eq('id',user.id);setMessage(error?error.message:'Профилът е обновен.');if(!error)setName(draft.trim());}return <><PageHeading eyebrow="ВАШЕТО РАБОТНО ПРОСТРАНСТВО" title="Настройки" description="Профил, визуална среда и състояние на интеграцията."/><div className="two-columns"><Panel title="Визуална среда"><Field label="Тема"><div className="segmented"><button className={theme==='dark'?'active':''} onClick={()=>setTheme('dark')}><Moon size={14}/> Тъмна</button><button className={theme==='light'?'active':''} onClick={()=>setTheme('light')}><Sun size={14}/> Светла</button></div></Field><Field label="Език на интерфейса"><LanguageSelect/></Field></Panel><Panel id="profile-settings" title="Профил"><Field label="Име"><input value={user?draft:'Референтен режим'} disabled={!user} maxLength={120} onChange={e=>setDraft(e.target.value)}/></Field><div className="stat-row"><span>Имейл</span><strong>{user?.email??'Без вход'}</strong></div><div className="stat-row"><span>Роля</span><strong>{role?roleLabels[role]:'Публична референция'}</strong></div>{user&&<div className="button-group"><button className="button primary" onClick={save}>Запази профила</button><button className="button subtle" onClick={onLogout}><LogOut size={15}/> Изход</button></div>}{message&&<Note>{message}</Note>}</Panel></div><Appearance key={`${user?.id??'reference'}:${business?.id??factory.id}`} owner={user?.id} workspace={business?.id??factory.id}/>{user&&<PasswordChangeForm/>}{business&&<BusinessBranding logo={logo} editable={can(role,'layout')} cloud={business.storage==='cloud'} onSave={onSaveLogo}/ >}{logoError&&<Note tone="warning">{logoError}</Note>}<FactoryLayoutEditor workspace={business?.storage==='cloud'?business.id:undefined} cloud={business?.storage==='cloud'} profile={factory} role={role} onSave={onSaveLayout} onReset={onResetLayout}/><FactorySettings allowImport={!business} profile={factory} role={role} onImport={onImportFactory}/><Panel title="Състояние на системата"><div className="stat-row"><span>Исторически данни</span><span className="badge success"><ShieldCheck size={12}/> {factory.source.kind==='synthetic'?'Синтетични демонстрационни данни':factory.source.label}</span></div><div className="stat-row"><span>Удостоверяване</span><span className={`badge ${supabase?'success':'amber'}`}>{supabase?'Supabase е конфигуриран':'Очаква конфигурация'}</span></div>{!supabase&&<Note>Това е референтен режим без удостоверяване. Достъпни са публичните исторически данни и локални симулации. За вход, роли и облачно записване задайте VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY, изпълнете миграцията и създайте профилите по ръководството.</Note>}<p className="muted micro">Изходният код съдържа SQL миграция и RLS правила. Наличието им не доказва, че са изпълнени или проверени на облачна база.</p></Panel>{user&&<DangerZone business={business} email={user.email??''} onLogout={onLogout}/>}</>;}
+export default function App() {
+  const { language } = useContext(LocaleContext);
+  const bootLoading = useBootLoading();
+  const [page, setPage] = useState(route);
+  const [mobile, setMobile] = useState(false);
+  const navRef = useRef<HTMLElement | null>(null);
+  const [navScroll, setNavScroll] = useState({ up: false, down: false });
+  const [user, setUser] = useState<User | null>(null);
+  const [role, setRole] = useState<Role | null>(null);
+  const [displayName, setDisplayName] = useState("");
+  const [authReady, setAuthReady] = useState(!supabase);
+  const [profileReady, setProfileReady] = useState(false);
+  const [profileFor, setProfileFor] = useState<string | null>(null);
+  const [authError, setAuthError] = useState("");
+  const businesses = useBusinesses(user?.id);
+  const [wizard, setWizard] = useState(false);
+  const factoryOwner = user?.id ?? "reference";
+  const [localFactoryState, setLocalFactoryState] = useState(() => ({
+    owner: "reference",
+    profiles: readLocalFactories("factorymind.factories.reference"),
+  }));
+  const localFactories = useMemo(
+    () =>
+      localFactoryState.owner === factoryOwner
+        ? localFactoryState.profiles
+        : [],
+    [localFactoryState, factoryOwner],
+  );
+  useEffect(() => {
+    setLocalFactoryState({
+      owner: factoryOwner,
+      profiles: readLocalFactories(`factorymind.factories.${factoryOwner}`),
+    });
+  }, [factoryOwner]);
+  const [factoryId, setFactoryId] = useState(
+    () => localStorage.getItem("factorymind.active-factory") ?? "heavy-clay",
+  );
+  const factories = useMemo(
+    () => [
+      ...businesses.items.map((b) => b.profile),
+      ...(!supabase ? builtinFactories : []),
+      ...(!supabase ? localFactories : []),
+    ],
+    [localFactories, businesses.items],
+  );
+  const baseFactory =
+    factories.find((f) => f.id === factoryId) ?? factories[0] ?? clayFactory;
+  const activeBusiness = businesses.items.find(
+    (b) => b.profile.id === baseFactory.id,
+  );
+  const appearanceScope = activeBusiness?.id ?? baseFactory.id;
+  const appearanceReady =
+    authReady &&
+    (!supabase || !!user) &&
+    (!user ||
+      (profileReady &&
+        profileFor === user.id &&
+        businesses.status !== "loading" &&
+        (!businesses.items.length || !!activeBusiness)));
+  const [theme, setTheme] = usePersonalTheme(
+    user?.id,
+    appearanceScope,
+    appearanceReady,
+  );
+  useEffect(() => {
+    if (appearanceReady) restoreAppearance(user?.id, appearanceScope);
+  }, [user?.id, appearanceScope, appearanceReady]);
+  const accessRole = activeBusiness?.role ?? role;
+  function measureNavScroll() {
+    const element = navRef.current;
+    if (!element) return;
+    const next = {
+      up: element.scrollTop > 2,
+      down: element.scrollTop + element.clientHeight < element.scrollHeight - 2,
+    };
+    setNavScroll((current) =>
+      current.up === next.up && current.down === next.down ? current : next,
+    );
+  }
+  useEffect(() => {
+    const element = navRef.current;
+    if (!element) return;
+    const measure = () => measureNavScroll();
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [accessRole, mobile, page]);
+  const branding = useBusinessBranding(
+    activeBusiness,
+    baseFactory.id,
+    user?.id,
+  );
+  const firstRun = useFirstRun(
+    user,
+    authReady &&
+      profileReady &&
+      profileFor === user?.id &&
+      businesses.status !== "loading" &&
+      (!supabase || !!activeBusiness) &&
+      !!accessRole,
+    () => {
+      window.location.hash = "training";
+      setPage("training");
+    },
+  );
+  const training = useTraining(
+    accessRole,
+    `${user?.id ?? "reference"}:${baseFactory.id}`,
+    (next, section) => {
+      navigate(next);
+      setSettingsTarget(section ?? null);
+    },
+    firstRun.mark,
+  );
+  usePageMotion(page, baseFactory.id, user?.id);
+  const [layouts, setLayouts] = useState<Record<string, LayoutSettings>>({});
+  const factory = useMemo(
+    () =>
+      layouts[baseFactory.id]
+        ? applyLayout(baseFactory, layouts[baseFactory.id])
+        : baseFactory,
+    [baseFactory, layouts],
+  );
+  const [historicalFactoryId, setHistoricalFactoryId] = useState("");
+  const [settingsTarget, setSettingsTarget] = useState<string | null>(null);
+  const [historicalData, setHistorical] = useState<Historical | null>(null);
+  const [dataError, setDataError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [period, setPeriod] = useState<Period>("after");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [config, setConfig] = useState<SimConfig>(() =>
+    structuredClone(factory.baseline),
+  );
+  const layoutStorageKey = `factorymind.layouts.${user?.id ?? "reference"}`;
+  useEffect(() => {
+    setLayouts(readLayoutSettings(layoutStorageKey, factories));
+  }, [layoutStorageKey, factories]);
+  async function saveLayout(settings: LayoutSettings) {
+    if (!can(accessRole, "layout"))
+      throw Error("Необходим е администратор или редактор.");
+    const updated = applyLayout(
+      baseFactory,
+      activeBusiness?.role === "editor"
+        ? {
+            ...settings,
+            product: baseFactory.product,
+            lineName: baseFactory.lineName,
+          }
+        : settings,
+    );
+    if (activeBusiness) {
+      await businesses.save(activeBusiness, {
+        ...updated,
+        initialLayout:
+          baseFactory.initialLayout ?? settingsFromProfile(baseFactory),
+      });
+      const clean = { ...layouts };
+      delete clean[factory.id];
+      localStorage.setItem(layoutStorageKey, JSON.stringify(clean));
+      setLayouts(clean);
+      return;
+    }
+    const next = { ...layouts, [factory.id]: settings };
+    localStorage.setItem(layoutStorageKey, JSON.stringify(next));
+    setLayouts(next);
+  }
+  async function resetLayout() {
+    if (!can(accessRole, "layout")) return;
+    if (activeBusiness) {
+      const initial =
+        baseFactory.initialLayout ??
+        settingsFromProfile(
+          builtinFactories.find(
+            (f) =>
+              f.id === baseFactory.sourceFactoryId || f.id === baseFactory.id,
+          ) ?? baseFactory,
+        );
+      await businesses.save(
+        activeBusiness,
+        applyLayout(baseFactory, {
+          ...initial,
+          product: baseFactory.product,
+          lineName: baseFactory.lineName,
+        }),
+      );
+      return;
+    }
+    const next = { ...layouts };
+    delete next[factory.id];
+    localStorage.setItem(layoutStorageKey, JSON.stringify(next));
+    setLayouts(next);
+  }
+  useEffect(() => {
+    if (
+      businesses.items.length &&
+      !businesses.items.some((b) => b.profile.id === factoryId)
+    )
+      setFactoryId(businesses.items[0].profile.id);
+  }, [businesses.items]);
+  async function createBusiness(profile: FactoryProfile, files: BusinessFiles) {
+    if (role !== "administrator" || !businesses.mayCreate)
+      throw Error("Необходим е общ администратор за нова фабрика.");
+    const b = await businesses.create(profile, files);
+    setFactoryId(b.profile.id);
+    setWizard(false);
+    navigate("overview");
+  }
+  useEffect(() => {
+    const id = new URLSearchParams(
+      window.location.hash.split("?")[1] ?? "",
+    ).get("workspace");
+    const match = businesses.items.find((b) => b.id === id);
+    if (match) setFactoryId(match.profile.id);
+  }, [businesses.items]);
+  const historical = historicalFactoryId === factory.id ? historicalData : null;
+  const containsSynthetic = useMemo(
+    () =>
+      historical
+        ? [
+            ...historical.before.shifts.data,
+            ...historical.before.stops.data,
+            ...historical.after.shifts.data,
+            ...historical.after.stops.data,
+          ].some((row) => row.provenance === "synthetic")
+        : false,
+    [historical],
+  );
+  useEffect(() => {
+    setConfig(structuredClone(factory.baseline));
+    setFrom("");
+    setTo("");
+    localStorage.setItem("factorymind.active-factory", factory.id);
+  }, [factory]);
+  useEffect(() => {
+    if (page === "settings" && settingsTarget) {
+      const target = document.getElementById(settingsTarget);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.focus({ preventScroll: true });
+        setSettingsTarget(null);
+      }
+    }
+  }, [page, settingsTarget, historical]);
+
+  useEffect(() => {
+    const listener = () => setPage(route());
+    window.addEventListener("hashchange", listener);
+    return () => window.removeEventListener("hashchange", listener);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    setDataError("");
+    setHistorical(null);
+    (activeBusiness && Object.keys(activeBusiness.files).length
+      ? Promise.resolve(parseBusinessFiles(activeBusiness.files))
+      : activeBusiness?.profile.id.startsWith("firm-")
+        ? Promise.resolve({
+            before: {
+              shifts:
+                emptyParsed<Historical["before"]["shifts"]["data"][number]>(),
+              stops:
+                emptyParsed<Historical["before"]["stops"]["data"][number]>(),
+            },
+            after: {
+              shifts:
+                emptyParsed<Historical["after"]["shifts"]["data"][number]>(),
+              stops:
+                emptyParsed<Historical["after"]["stops"]["data"][number]>(),
+            },
+          })
+        : loadHistorical(baseFactory.datasets)
+    )
+      .then((value) => {
+        validateBusinessProfileData(baseFactory, value);
+        if (!value.after.shifts.data.length) setPeriod("before");
+        if (active) {
+          setHistorical(value);
+          setHistoricalFactoryId(factory.id);
+        }
+      })
+      .catch((e) => {
+        if (active) setDataError(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [attempt, baseFactory, activeBusiness]);
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (error) setAuthError(error.message);
+        setUser(data.session?.user ?? null);
+        setAuthReady(true);
+      })
+      .catch((e) => {
+        setAuthError(e.message);
+        setAuthReady(true);
+      });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      setAuthReady(true);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    setRole(null);
+    setProfileReady(false);
+    if (!supabase || !user) return;
+    let active = true;
+    supabase
+      .from("profiles")
+      .select("role,display_name")
+      .eq("id", user.id)
+      .single()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (
+          error ||
+          !data ||
+          !["operator", "editor", "administrator"].includes(data.role)
+        ) {
+          setAuthError(
+            error?.message ?? "Липсва валиден профил. Изпълнете миграцията.",
+          );
+          setProfileFor(user.id);
+          setProfileReady(true);
+          return;
+        }
+        setRole(data.role as Role);
+        setDisplayName(data.display_name);
+        setProfileFor(user.id);
+        setAuthError("");
+        setProfileReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+  function navigate(next: string) {
+    if (next === page) {
+      setMobile(false);
+      return;
+    }
+    transitionWorkspace(() => {
+      window.location.hash = next;
+      flushSync(() => {
+        setPage(next.split("?")[0]);
+        setMobile(false);
+      });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+  }
+  function importFactory(p: FactoryProfile) {
+    if (p.source.kind === "measured")
+      p = {
+        ...p,
+        source: {
+          ...p.source,
+          kind: "user",
+          label: "Потребителски данни · непроверен произход",
+        },
+      };
+    if (builtinFactories.some((f) => f.id === p.id))
+      throw Error(
+        "За нова фабрика използвайте различен id и baseline.factoryId от вградените профили.",
+      );
+    const next = [...localFactories.filter((f) => f.id !== p.id), p].slice(-10);
+    localStorage.setItem(
+      `factorymind.factories.${factoryOwner}`,
+      JSON.stringify(next),
+    );
+    setLocalFactoryState({ owner: factoryOwner, profiles: next });
+    setFactoryId(p.id);
+  }
+  async function logout() {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) {
+      setAuthError("Изходът не успя. Опитайте отново.");
+      throw Error("Изходът не успя. Опитайте отново.");
+    }
+    setUser(null);
+    setRole(null);
+    setDisplayName("");
+    setMobile(false);
+  }
+  if (
+    bootLoading ||
+    !authReady ||
+    (user && (!profileReady || profileFor !== user.id))
+  )
+    return (
+      <div className="app-loading">
+        <Brand />
+        <LoadingMark />
+        <p>Проверка на сесията…</p>
+      </div>
+    );
+  if (supabase && (!user || !role))
+    return <Login error={authError} user={user} onLogout={logout} />;
+  if (supabase && user && businesses.status === "loading")
+    return (
+      <div className="app-loading">
+        <Brand />
+        <LoadingMark />
+        <p>Зареждане на фирмения достъп…</p>
+      </div>
+    );
+  if (supabase && user && !activeBusiness)
+    return (
+      <WorkspaceOnboarding
+        key={user.id}
+        user={user}
+        reload={businesses.reload}
+        logout={logout}
+      />
+    );
+  const selected = historical?.[period];
+  const shifts = selected ? filterDates(selected.shifts.data, from, to) : [];
+  const stops = selected ? filterDates(selected.stops.data, from, to) : [];
+  const isHistorical = ["overview", "analytics", "diagnostics"].includes(page);
+  const props = historical
+    ? { shifts, stops, all: historical, period, onNavigate: navigate }
+    : null;
+  const simProps = {
+    config,
+    setConfig,
+    onNavigate: (next: string) => {
+      navigate(next);
+      if (next === "settings") setSettingsTarget("factory-layout");
+    },
+    role: accessRole,
+  };
+  return (
+    <FactoryContext.Provider value={factory}>
+      <div className="app-shell">
+        <a
+          className="skip-link"
+          href="#main-content"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById("main-content")?.focus();
+          }}
+        >
+          Към съдържанието
+        </a>
+        {mobile && (
+          <button
+            className="sidebar-backdrop"
+            aria-label="Затвори менюто"
+            onClick={() => setMobile(false)}
+          />
+        )}
+        <aside className={`sidebar ${mobile ? "open" : ""}`}>
+          <Brand />
+          <div className="workspace">
+            <BusinessAvatar logo={branding.logo} className="workspace-avatar" />
+            <div>
+              <strong>{factory.name}</strong>
+              <small>{factory.product}</small>
+            </div>
+          </div>
+          <label className="factory-select">
+            <span>ФАБРИКА / ДЕМОНСТРАЦИЯ</span>
+            <select
+              aria-label="Избор на фабрика"
+              value={factory.id}
+              onChange={(e) => {
+                setFactoryId(e.target.value);
+                setMobile(false);
+              }}
+            >
+              {alphabetical(factories, (f) => f.name).map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                  {businesses.items.some((b) => b.profile.id === f.id)
+                    ? " · моя фабрика"
+                    : f.source.kind === "synthetic"
+                      ? " · публично демо"
+                      : " · публична референция"}
+                </option>
+              ))}
+            </select>
+          </label>
+          {role === "administrator" && businesses.mayCreate && (
+            <button
+              className="new-business-button"
+              onClick={() => {
+                setMobile(false);
+                setWizard(true);
+              }}
+            >
+              <Plus size={16} />
+              <span>Нова фабрика</span>
+              <Sparkles size={12} />
+            </button>
+          )}
+          <div className="nav-section-label">РАБОТНО ПРОСТРАНСТВО</div>
+          <div
+            className={`nav-scroll-wrap ${navScroll.up ? "has-more-above" : ""} ${navScroll.down ? "has-more-below" : ""}`}
+          >
+            <nav
+              ref={navRef}
+              onScroll={measureNavScroll}
+              aria-label="Основна навигация"
+            >
+              {nav
+                .filter(
+                  (n) =>
+                    canViewPage(accessRole, n.id) &&
+                    (n.id !== "team" || !!activeBusiness),
+                )
+                .map(({ id, name, icon: Icon }) => (
+                  <button
+                    key={id}
+                    className={`nav-item ${page === id ? "active" : ""}`}
+                    onClick={() => navigate(id)}
+                    aria-current={page === id ? "page" : undefined}
+                  >
+                    <Icon size={18} />
+                    <span>{name}</span>
+                    {id === "scenarios" && <span className="nav-new">LAB</span>}
+                  </button>
+                ))}
+            </nav>
+            {navScroll.up && (
+              <button
+                type="button"
+                className="nav-scroll-cue nav-scroll-cue-up"
+                aria-label={
+                  language === "en"
+                    ? "Scroll navigation to top"
+                    : "Превърти менюто нагоре"
+                }
+                onClick={() =>
+                  navRef.current?.scrollTo({
+                    top: 0,
+                    behavior: window.matchMedia(
+                      "(prefers-reduced-motion: reduce)",
+                    ).matches
+                      ? "auto"
+                      : "smooth",
+                  })
+                }
+              >
+                <ChevronUp size={15} />
+                <span>
+                  {language === "en" ? "Back to top" : "Към началото"}
+                </span>
+              </button>
+            )}
+            {navScroll.down && (
+              <button
+                type="button"
+                className="nav-scroll-cue nav-scroll-cue-down"
+                aria-label={
+                  language === "en"
+                    ? "Scroll navigation down"
+                    : "Превърти менюто надолу"
+                }
+                onClick={() => {
+                  const element = navRef.current;
+                  if (element)
+                    element.scrollBy({
+                      top: Math.max(
+                        180,
+                        Math.floor(element.clientHeight * 0.65),
+                      ),
+                      behavior: window.matchMedia(
+                        "(prefers-reduced-motion: reduce)",
+                      ).matches
+                        ? "auto"
+                        : "smooth",
+                    });
+                }}
+              >
+                <span>
+                  {language === "en" ? "More sections" : "Още секции"}
+                </span>
+                <ChevronDown size={15} />
+              </button>
+            )}
+          </div>
+          <div className="sidebar-bottom">
+            <div className="sidebar-note">
+              <span className="mini-orbit">
+                <FlaskConical size={18} />
+              </span>
+              <strong>Първо симулирайте.</strong>
+              <p>Добрата промяна започва с проверена хипотеза.</p>
+              <button onClick={() => navigate("scenarios")}>
+                Нов експеримент <ArrowUpRight size={14} />
+              </button>
+            </div>
+            <button
+              className={`nav-item ${page === "settings" ? "active" : ""}`}
+              onClick={() => navigate("settings")}
+            >
+              <Settings2 size={18} />
+              <span>Настройки</span>
+            </button>
+            <button className="user-card" onClick={() => navigate("settings")}>
+              <BusinessAvatar logo={branding.logo} className="user-avatar" />
+              <span>
+                <strong>{displayName || "Референтен режим"}</strong>
+                <small>
+                  {accessRole
+                    ? roleLabels[accessRole]
+                    : "Без вход · публични данни"}
+                </small>
+              </span>
+              <ChevronDown size={14} />
+            </button>
+          </div>
+        </aside>
+        <div className="main-shell">
+          <header className="topbar">
+            <div className="breadcrumbs">
+              <button
+                className="icon-button mobile-menu"
+                aria-label="Отвори менюто"
+                onClick={() => setMobile(!mobile)}
+              >
+                {mobile ? <X size={20} /> : <Menu size={20} />}
+              </button>
+              <span>Работно пространство</span>
+              <b>/</b>
+              <strong>
+                {nav.find((n) => n.id === page)?.name ?? "Настройки"}
+              </strong>
+            </div>
+            <div className="topbar-actions">
+              <span className="research-badge">
+                <span className="small-dot" />
+                {supabase ? "Свързан профил" : "Референтен режим"}
+              </span>
+              <button
+                className="icon-button"
+                aria-label={theme === "dark" ? "Светла тема" : "Тъмна тема"}
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              >
+                {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+              </button>
+              <MaintenanceBell
+                workspace={
+                  activeBusiness?.storage === "cloud"
+                    ? activeBusiness.id
+                    : undefined
+                }
+                onOpen={() => navigate("maintenance?tab=alerts")}
+              />
+              <ProfileMenu
+                logo={branding.logo}
+                name={displayName}
+                email={user?.email}
+                role={accessRole}
+                onSettings={(section) => {
+                  navigate("settings");
+                  setSettingsTarget(section ?? null);
+                }}
+                onLogout={logout}
+              />
+            </div>
+          </header>
+          <main
+            data-page={page}
+            id="main-content"
+            className="main-content"
+            tabIndex={-1}
+            key={factory.id}
+          >
+            {page === "overview" && !training.complete && !training.active && (
+              <div className="training-invite">
+                <GraduationCap size={22} />
+                <div>
+                  <strong>За първи път във FactoryMind?</strong>
+                  <span>
+                    Минете от данните до първата симулация с кратко обучение.
+                  </span>
+                </div>
+                <button
+                  className="button subtle"
+                  onClick={() => navigate("training")}
+                >
+                  Първи стъпки <ArrowUpRight size={14} />
+                </button>
+              </div>
+            )}
+            {page === "overview" && (
+              <PortfolioOverview
+                businesses={businesses.items}
+                active={factory.id}
+                onSelect={setFactoryId}
+              />
+            )}
+            {activeBusiness && (
+              <div className="business-context">
+                <span className="small-dot" />
+                <strong>
+                  {activeBusiness.storage === "cloud"
+                    ? "ФИРМЕНО ПРОСТРАНСТВО"
+                    : "ЛОКАЛНА ФАБРИКА"}
+                </strong>
+                <span>{factory.name}</span>
+                <span>{accessRole ? roleLabels[accessRole] : "Без вход"}</span>
+              </div>
+            )}
+            {firstRun.error && <Note tone="warning">{firstRun.error}</Note>}
+            {businesses.error && <Note tone="warning">{businesses.error}</Note>}
+            {factory.source.kind !== "synthetic" && containsSynthetic && (
+              <Note tone="warning">
+                Избраният набор включва синтетични записи. Не ги представяйте
+                като реални производствени измервания.
+              </Note>
+            )}
+            {factory.source.kind === "synthetic" && (
+              <div data-testid="synthetic-notice">
+                <Note tone="warning">
+                  <strong>{factory.name} · Синтетична демонстрация.</strong>{" "}
+                  Данните и моделът са измислен учебен пример за{" "}
+                  {factory.product}, не реални измервания на фирмата.
+                </Note>
+              </div>
+            )}
+            {isHistorical && historical && (
+              <div className="filterbar">
+                <div className="segmented" aria-label="Избор на набор">
+                  <button
+                    className={period === "before" ? "active" : ""}
+                    onClick={() => {
+                      setPeriod("before");
+                      setFrom("");
+                      setTo("");
+                    }}
+                  >
+                    {factory.datasets.before.label}
+                  </button>
+                  <button
+                    className={period === "after" ? "active" : ""}
+                    onClick={() => {
+                      setPeriod("after");
+                      setFrom("");
+                      setTo("");
+                    }}
+                  >
+                    {factory.datasets.after.label}
+                  </button>
+                </div>
+                <div className="date-filters">
+                  <label>
+                    <span>От</span>
+                    <input
+                      type="date"
+                      aria-label="Начална дата"
+                      value={from}
+                      onChange={(e) => setFrom(e.target.value)}
+                    />
+                  </label>
+                  <span className="muted">—</span>
+                  <label>
+                    <span>До</span>
+                    <input
+                      type="date"
+                      aria-label="Крайна дата"
+                      value={to}
+                      onChange={(e) => setTo(e.target.value)}
+                    />
+                  </label>
+                  {(from || to) && (
+                    <button
+                      className="icon-button"
+                      aria-label="Изчисти датите"
+                      onClick={() => {
+                        setFrom("");
+                        setTo("");
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+                <button
+                  className="button subtle export-button"
+                  onClick={() =>
+                    download(
+                      "factorymind-historical-report.json",
+                      JSON.stringify(
+                        {
+                          period,
+                          from,
+                          to,
+                          factory: factory.name,
+                          provenance: factory.source,
+                          dataset: factory.datasets[period].oee,
+                          metrics: metrics(shifts),
+                          diagnostics: diagnostics(stops),
+                        },
+                        null,
+                        2,
+                      ),
+                    )
+                  }
+                >
+                  <Download size={14} /> Експорт
+                </button>
+                <button
+                  className="button subtle"
+                  onClick={() =>
+                    download(
+                      `factorymind-report-${factory.id}.html`,
+                      factoryReport(
+                        factory,
+                        shifts,
+                        stops,
+                        { period: factory.datasets[period].label, from, to },
+                        language === "en",
+                      ),
+                      "text/html;charset=utf-8",
+                    )
+                  }
+                >
+                  Обобщен отчет
+                </button>
+              </div>
+            )}
+            {isHistorical && historical && (
+              <div className="dataset-context">
+                {factory.datasets[period].oee.split("/").pop()} ·{" "}
+                {shifts.length
+                  ? `${shifts[0].date} — ${shifts[shifts.length - 1].date}`
+                  : "Няма смени в избрания период"}
+              </div>
+            )}
+            {from && to && from > to && isHistorical && (
+              <Note tone="error">
+                Началната дата трябва да е преди крайната.
+              </Note>
+            )}
+            {page === "team" ? (
+              accessRole === "administrator" && activeBusiness ? (
+                <>
+                  <PageHeading
+                    eyebrow="ФИРМЕНО ПРОСТРАНСТВО"
+                    title="Екип"
+                    description="Управлявайте членове, покани и заявки за присъединяване."
+                  />
+                  <BusinessTeam
+                    key={activeBusiness.id}
+                    business={activeBusiness}
+                  />
+                </>
+              ) : (
+                <Panel title="Достъп само за администратор на фабриката">
+                  <p>Изберете фабрика, в която имате администраторски права.</p>
+                </Panel>
+              )
+            ) : page === "maintenance" ? (
+              <Suspense
+                fallback={<p role="status">Зареждане на сервизните записи…</p>}
+              >
+                <MaintenancePage business={activeBusiness} userId={user?.id} />
+              </Suspense>
+            ) : page === "training" ? (
+              <TrainingPage
+                training={training}
+                role={accessRole}
+                firstVisit={firstRun.pending}
+                onSkip={() => {
+                  firstRun.mark("skipped");
+                  navigate("overview");
+                }}
+              />
+            ) : dataError ? (
+              <Panel title="Данните не се заредиха">
+                <Note tone="error">{dataError}</Note>
+                <button
+                  className="button primary"
+                  onClick={() => setAttempt((a) => a + 1)}
+                >
+                  Опитай отново
+                </button>
+              </Panel>
+            ) : !historical ? (
+              <div className="data-loading">
+                <LoadingMark />
+                <p>Проверяваме историческите данни…</p>
+                <div className="skeleton-row">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              </div>
+            ) : (
+              <>
+                {page === "overview" && props && <Overview {...props} />}
+                {page === "analytics" && props && <Analytics {...props} />}
+                {page === "diagnostics" && props && <Diagnostics {...props} />}
+                {!canViewPage(accessRole, page) && (
+                  <Panel title="Страницата не е достъпна за тази роля">
+                    <p className="muted">
+                      Тази секция е достъпна само за администратор на избраната
+                      фабрика.
+                    </p>
+                    <button
+                      className="button primary"
+                      onClick={() => navigate("overview")}
+                    >
+                      Към обзора
+                    </button>
+                  </Panel>
+                )}
+                {page === "data" && canViewPage(accessRole, page) && (
+                  <DataManager
+                    business={activeBusiness}
+                    owner={user?.id}
+                    onActivate={
+                      activeBusiness
+                        ? (files, source) =>
+                            businesses.activateFiles(
+                              activeBusiness,
+                              files,
+                              source,
+                            )
+                        : undefined
+                    }
+                    files={activeBusiness?.files}
+                    all={historical}
+                    role={accessRole}
+                  />
+                )}
+                {page === "methodology" && <Methodology all={historical} />}
+                {page === "simulator" && <Simulator {...simProps} />}
+                {page === "scenarios" && <ScenarioLab {...simProps} />}
+                {page === "finance" && canViewPage(accessRole, page) && (
+                  <FinancePage {...simProps} />
+                )}
+                {page === "settings" && activeBusiness && (
+                  <FactoryAbout
+                    key={activeBusiness.id}
+                    business={activeBusiness}
+                    onReload={businesses.reload}
+                  />
+                )}
+                {page === "settings" && (
+                  <Settings
+                    logo={branding.logo}
+                    onSaveLogo={branding.save}
+                    logoError={branding.error}
+                    factory={factory}
+                    onImportFactory={importFactory}
+                    onSaveLayout={saveLayout}
+                    onResetLayout={resetLayout}
+                    business={activeBusiness}
+                    theme={theme}
+                    setTheme={setTheme}
+                    user={user}
+                    role={accessRole}
+                    name={displayName}
+                    setName={setDisplayName}
+                    onLogout={logout}
+                  />
+                )}
+              </>
+            )}
+            <footer className="app-footer">
+              <span>
+                <Factory size={13} /> FactoryMind <b>·</b> Simulate. Analyze.
+                Optimize.
+              </span>
+              <span>Изследвайте възможностите. Проверявайте допусканията.</span>
+            </footer>
+          </main>
+        </div>
+      </div>
+      <TrainingCoach training={training} page={page} />
+      {["simulator", "scenarios"].includes(page) && (
+        <EquipmentGate
+          config={config}
+          workspace={activeBusiness?.id}
+          userId={user?.id}
+          onSettings={() => {
+            navigate("settings");
+            setSettingsTarget("factory-layout");
+          }}
+        />
+      )}
+      {wizard && (
+        <BusinessWizard
+          cloud={businesses.status === "cloud"}
+          onClose={() => setWizard(false)}
+          onCreate={createBusiness}
+        />
+      )}
+    </FactoryContext.Provider>
+  );
+}
+function Settings({
+  logo,
+  onSaveLogo,
+  logoError,
+  factory,
+  onImportFactory,
+  onSaveLayout,
+  onResetLayout,
+  business,
+  theme,
+  setTheme,
+  user,
+  role,
+  name,
+  setName,
+  onLogout,
+}: {
+  logo: BusinessLogo;
+  onSaveLogo: (logo: BusinessLogo) => Promise<void>;
+  logoError: string;
+  factory: FactoryProfile;
+  onImportFactory: (p: FactoryProfile) => void;
+  onSaveLayout: (settings: LayoutSettings) => void;
+  onResetLayout: () => void;
+  business?: Business;
+  theme: string;
+  setTheme: (s: string) => void;
+  user: User | null;
+  role: Role | null;
+  name: string;
+  setName: (s: string) => void;
+  onLogout: () => Promise<void>;
+}) {
+  const [draft, setDraft] = useState(name),
+    [message, setMessage] = useState("");
+  async function save() {
+    if (!supabase || !user) return;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ display_name: draft.trim() })
+      .eq("id", user.id);
+    setMessage(error ? error.message : "Профилът е обновен.");
+    if (!error) setName(draft.trim());
+  }
+  return (
+    <>
+      <PageHeading
+        eyebrow="ВАШЕТО РАБОТНО ПРОСТРАНСТВО"
+        title="Настройки"
+        description="Профил, визуална среда и състояние на интеграцията."
+      />
+      <div className="two-columns">
+        <Panel title="Визуална среда">
+          <Field label="Тема">
+            <div className="segmented">
+              <button
+                className={theme === "dark" ? "active" : ""}
+                onClick={() => setTheme("dark")}
+              >
+                <Moon size={14} /> Тъмна
+              </button>
+              <button
+                className={theme === "light" ? "active" : ""}
+                onClick={() => setTheme("light")}
+              >
+                <Sun size={14} /> Светла
+              </button>
+            </div>
+          </Field>
+          <Field label="Език на интерфейса">
+            <LanguageSelect />
+          </Field>
+        </Panel>
+        <Panel id="profile-settings" title="Профил">
+          <Field label="Име">
+            <input
+              value={user ? draft : "Референтен режим"}
+              disabled={!user}
+              maxLength={120}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+          </Field>
+          <div className="stat-row">
+            <span>Имейл</span>
+            <strong>{user?.email ?? "Без вход"}</strong>
+          </div>
+          <div className="stat-row">
+            <span>Роля</span>
+            <strong>{role ? roleLabels[role] : "Публична референция"}</strong>
+          </div>
+          {user && (
+            <div className="button-group">
+              <button className="button primary" onClick={save}>
+                Запази профила
+              </button>
+              <button className="button subtle" onClick={onLogout}>
+                <LogOut size={15} /> Изход
+              </button>
+            </div>
+          )}
+          {message && <Note>{message}</Note>}
+        </Panel>
+      </div>
+      <Appearance
+        key={`${user?.id ?? "reference"}:${business?.id ?? factory.id}`}
+        owner={user?.id}
+        workspace={business?.id ?? factory.id}
+      />
+      {user && <PasswordChangeForm />}
+      {business && (
+        <BusinessBranding
+          logo={logo}
+          editable={can(role, "layout")}
+          cloud={business.storage === "cloud"}
+          onSave={onSaveLogo}
+        />
+      )}
+      {logoError && <Note tone="warning">{logoError}</Note>}
+      <FactoryLayoutEditor
+        workspace={business?.storage === "cloud" ? business.id : undefined}
+        cloud={business?.storage === "cloud"}
+        profile={factory}
+        role={role}
+        onSave={onSaveLayout}
+        onReset={onResetLayout}
+      />
+      <FactorySettings
+        allowImport={!business}
+        profile={factory}
+        role={role}
+        onImport={onImportFactory}
+      />
+      <Panel title="Състояние на системата">
+        <div className="stat-row">
+          <span>Исторически данни</span>
+          <span className="badge success">
+            <ShieldCheck size={12} />{" "}
+            {factory.source.kind === "synthetic"
+              ? "Синтетични демонстрационни данни"
+              : factory.source.label}
+          </span>
+        </div>
+        <div className="stat-row">
+          <span>Удостоверяване</span>
+          <span className={`badge ${supabase ? "success" : "amber"}`}>
+            {supabase ? "Supabase е конфигуриран" : "Очаква конфигурация"}
+          </span>
+        </div>
+        {!supabase && (
+          <Note>
+            Това е референтен режим без удостоверяване. Достъпни са публичните
+            исторически данни и локални симулации. За вход, роли и облачно
+            записване задайте VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY,
+            изпълнете миграцията и създайте профилите по ръководството.
+          </Note>
+        )}
+        <p className="muted micro">
+          Изходният код съдържа SQL миграция и RLS правила. Наличието им не
+          доказва, че са изпълнени или проверени на облачна база.
+        </p>
+      </Panel>
+      {user && (
+        <DangerZone
+          business={business}
+          email={user.email ?? ""}
+          onLogout={onLogout}
+        />
+      )}
+    </>
+  );
+}

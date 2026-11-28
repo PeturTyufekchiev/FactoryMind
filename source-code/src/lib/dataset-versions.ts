@@ -1,6 +1,68 @@
-import type {BusinessFiles} from '../domain/onboarding';
-import type {FactoryProfile} from '../domain/factories';
-export interface DatasetVersion{id:string;owner:string;workspace:string;name:string;created:string;files:BusinessFiles;source:FactoryProfile['source']}
-function open():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const request=indexedDB.open('factorymind-data-versions',1);request.onupgradeneeded=()=>request.result.createObjectStore('versions',{keyPath:'id'});request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(Error('Архивът на наборите не е достъпен.'));});}
-export async function archiveDataset(version:Omit<DatasetVersion,'id'|'created'>){const db=await open();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('versions','readwrite');tx.objectStore('versions').add({...version,id:crypto.randomUUID(),created:new Date().toISOString()});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(Error('Няма място за архив. Данните не са активирани.'));});}finally{db.close();}}
-export async function datasetVersions(owner:string,workspace:string):Promise<DatasetVersion[]>{const db=await open();try{return await new Promise((resolve,reject)=>{const request=db.transaction('versions').objectStore('versions').getAll();request.onsuccess=()=>resolve(request.result.filter((v:DatasetVersion)=>v.owner===owner&&v.workspace===workspace).sort((a:DatasetVersion,b:DatasetVersion)=>b.created.localeCompare(a.created)));request.onerror=()=>reject(Error('Архивът не се зареди.'));});}finally{db.close();}}
+import type { BusinessFiles } from "../domain/onboarding";
+import type { FactoryProfile } from "../domain/factories";
+export interface DatasetVersion {
+  id: string;
+  owner: string;
+  workspace: string;
+  name: string;
+  created: string;
+  files: BusinessFiles;
+  source: FactoryProfile["source"];
+}
+function open(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("factorymind-data-versions", 1);
+    request.onupgradeneeded = () =>
+      request.result.createObjectStore("versions", { keyPath: "id" });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(Error("Архивът на наборите не е достъпен."));
+  });
+}
+export async function archiveDataset(
+  version: Omit<DatasetVersion, "id" | "created">,
+) {
+  const db = await open();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("versions", "readwrite");
+      tx.objectStore("versions").add({
+        ...version,
+        id: crypto.randomUUID(),
+        created: new Date().toISOString(),
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () =>
+        reject(Error("Няма място за архив. Данните не са активирани."));
+    });
+  } finally {
+    db.close();
+  }
+}
+export async function datasetVersions(
+  owner: string,
+  workspace: string,
+): Promise<DatasetVersion[]> {
+  const db = await open();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db
+        .transaction("versions")
+        .objectStore("versions")
+        .getAll();
+      request.onsuccess = () =>
+        resolve(
+          request.result
+            .filter(
+              (v: DatasetVersion) =>
+                v.owner === owner && v.workspace === workspace,
+            )
+            .sort((a: DatasetVersion, b: DatasetVersion) =>
+              b.created.localeCompare(a.created),
+            ),
+        );
+      request.onerror = () => reject(Error("Архивът не се зареди."));
+    });
+  } finally {
+    db.close();
+  }
+}
