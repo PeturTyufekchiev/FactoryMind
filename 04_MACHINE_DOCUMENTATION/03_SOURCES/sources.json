@@ -1,0 +1,79 @@
+[
+  {
+    "id": "haendle-futura",
+    "factory": "heavy-clay",
+    "machine": "extruder",
+    "manufacturer": "HÄNDLE",
+    "model": "Futura II E 56B/50",
+    "url": "https://www.haendle.com/wp-content/uploads/2022/09/HD_Lieferprogramm_E.pdf",
+    "file": "HAENDLE-Product-Range.pdf",
+    "kind": "manufacturer catalogue",
+    "facts": "Extrusion: 500 mm barrel, max. 40 bar; throughput range 11–28 m³/h compact, 19–49 t/h wet. Depends on material and configuration; not finished bricks/min."
+  },
+  {
+    "id": "fanuc-m410",
+    "factory": "heavy-clay",
+    "machine": "packaging",
+    "manufacturer": "FANUC",
+    "model": "M-410iC/185",
+    "url": "https://www.fanuc.co.jp/en/product/catalog/pdf/robot/RM-410iC(E)-06b.pdf",
+    "file": "FANUC-M410-Series.pdf",
+    "kind": "manufacturer datasheet",
+    "facts": "Palletizing robot, 185 kg payload, 3143 mm reach. Proposed illustrative palletizing equipment; integration and gripper are not verified for the historical factory."
+  },
+  {
+    "id": "asmpt-tx",
+    "factory": "lumos-led",
+    "machine": "led",
+    "manufacturer": "ASMPT",
+    "model": "SIPLACE TX2i",
+    "url": "https://tools.smt.asmpt.com/addmindms/download.aspx?d_id=2be94f1f-0260-4c0b-b2c5-f694a0885c28&domid=10&fdl=0",
+    "file": "ASMPT-SIPLACE-TX.pdf",
+    "kind": "manufacturer brochure",
+    "facts": "SMT placement platform. Catalogue placements per hour refer to components, not completed LED bulbs. Board design and component count are not supplied."
+  },
+  {
+    "id": "asmpt-dek",
+    "factory": "lumos-led",
+    "machine": "pcb",
+    "manufacturer": "ASMPT",
+    "model": "DEK TQ",
+    "url": "https://smt.asmpt.com/en/products/printing-solutions/dek-tq/",
+    "file": "ASMPT-DEK-TQ.html",
+    "kind": "manufacturer product page",
+    "facts": "Stencil printer with 5-second core cycle and model-specific board dimensions. Core cycle is not total production cycle. No public service manual obtained."
+  },
+  {
+    "id": "rehm-vision",
+    "factory": "lumos-led",
+    "machine": null,
+    "manufacturer": "Rehm Thermal Systems",
+    "model": "VisionXP+",
+    "url": "https://www.rehm-group.com/fileadmin/user_upload/PDF_EN/Vision_Series_EN.pdf",
+    "file": "Rehm-Vision-Series.pdf",
+    "kind": "manufacturer brochure",
+    "facts": "Convection reflow soldering system. Additional process candidate, not silently substituted for the existing driver assembly stage."
+  },
+  {
+    "id": "bobst-novacut",
+    "factory": "verde-pack",
+    "machine": "cutting",
+    "manufacturer": "BOBST",
+    "model": "NOVACUT 106 ER",
+    "url": "https://www.bobst.com/na/en/products/flatbed-die-cutting/novacut-106-er",
+    "file": "BOBST-NOVACUT-106-ER.html",
+    "kind": "manufacturer product page",
+    "facts": "Flatbed die-cutting, stripping and blanking equipment. Sheet throughput cannot be converted to cartons per minute without the sheet layout."
+  },
+  {
+    "id": "bobst-accucheck",
+    "factory": "verde-pack",
+    "machine": "inspection",
+    "manufacturer": "BOBST",
+    "model": "ACCUCHECK",
+    "url": "https://www.bobst.com/meca/en/products/folding-gluing/accucheck",
+    "file": "BOBST-ACCUCHECK.html",
+    "kind": "manufacturer product page",
+    "facts": "Inline carton inspection system. Integration with the selected folder-gluer configuration requires manufacturer confirmation."
+  }
+]
