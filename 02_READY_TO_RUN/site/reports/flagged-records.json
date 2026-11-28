@@ -1,0 +1,722 @@
+[
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 3,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 123,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 142,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 153,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 169,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 176,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 187,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 197,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 220,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 226,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 232,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 233,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 234,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 235,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 255,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 424,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 439,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 470,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 554,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 555,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 558,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 564,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 565,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 574,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 575,
+    "code": "missing",
+    "detail": "ExtraText"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 37,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 44,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 69,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 110,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 112,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 162,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 173,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 184,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 298,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 318,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 359,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 371,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 429,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 502,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 505,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 523,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 561,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 571,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 572,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 585,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 595,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset.csv",
+    "csv_record": 629,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 14,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 47,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 55,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 62,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 76,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 103,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 112,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 126,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 135,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 161,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 163,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 173,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 175,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 213,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 227,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 245,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 257,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 271,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 280,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 283,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 293,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 324,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 340,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 358,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 386,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 416,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 434,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 441,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 446,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 448,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 461,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 462,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 463,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 479,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 485,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 499,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 509,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 510,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 529,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "DowntimeDataset_afterLSS.csv",
+    "csv_record": 541,
+    "code": "unknown_location",
+    "detail": "-"
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 2,
+    "code": "oee_product_mismatch",
+    "detail": {
+      "date": "9/22/25",
+      "absolute_error": 0.0003367173759999398
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 3,
+    "code": "oee_product_mismatch",
+    "detail": {
+      "date": "9/23/25",
+      "absolute_error": 0.0014578672999999709
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 4,
+    "code": "oee_product_mismatch",
+    "detail": {
+      "date": "9/24/25",
+      "absolute_error": 0.0036991363240000963
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 5,
+    "code": "oee_product_mismatch",
+    "detail": {
+      "date": "9/25/25",
+      "absolute_error": 0.004404474173999917
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 7,
+    "code": "oee_product_mismatch",
+    "detail": {
+      "date": "9/29/25",
+      "absolute_error": 0.0021213921079999976
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 17,
+    "code": "oee_product_mismatch",
+    "detail": {
+      "date": "10/14/25",
+      "absolute_error": 0.0015836045659999853
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 19,
+    "code": "oee_product_mismatch",
+    "detail": {
+      "date": "10/16/25",
+      "absolute_error": 0.004168694582000032
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 23,
+    "code": "oee_product_mismatch",
+    "detail": {
+      "date": "10/22/25",
+      "absolute_error": 0.011814757856000002
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 24,
+    "code": "oee_product_mismatch",
+    "detail": {
+      "date": "10/23/25",
+      "absolute_error": 0.0017111564499999732
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 26,
+    "code": "oee_product_mismatch",
+    "detail": {
+      "date": "10/27/25",
+      "absolute_error": 0.0034062477600000363
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 27,
+    "code": "oee_product_mismatch",
+    "detail": {
+      "date": "10/29/25",
+      "absolute_error": 0.004675392080000007
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 53,
+    "code": "outside_expected_range",
+    "detail": {
+      "column": "Performance",
+      "value": 1.0166
+    }
+  },
+  {
+    "file": "OEEdataset.csv",
+    "csv_record": 56,
+    "code": "outside_expected_range",
+    "detail": {
+      "column": "Performance",
+      "value": 1.0099
+    }
+  },
+  {
+    "file": "OEEdataset_afterLSS.csv",
+    "csv_record": 4,
+    "code": "outside_expected_range",
+    "detail": {
+      "column": "Performance",
+      "value": 1.022931712
+    }
+  },
+  {
+    "file": "OEEdataset_afterLSS.csv",
+    "csv_record": 7,
+    "code": "outside_expected_range",
+    "detail": {
+      "column": "Performance",
+      "value": 1.043010753
+    }
+  },
+  {
+    "file": "OEEdataset_afterLSS.csv",
+    "csv_record": 11,
+    "code": "outside_expected_range",
+    "detail": {
+      "column": "Performance",
+      "value": 1.012011336
+    }
+  },
+  {
+    "file": "OEEdataset_afterLSS.csv",
+    "csv_record": 16,
+    "code": "outside_expected_range",
+    "detail": {
+      "column": "Performance",
+      "value": 1.042413326
+    }
+  },
+  {
+    "file": "OEEdataset_afterLSS.csv",
+    "csv_record": 36,
+    "code": "outside_expected_range",
+    "detail": {
+      "column": "Performance",
+      "value": 1.013787325
+    }
+  },
+  {
+    "file": "OEEdataset_afterLSS.csv",
+    "csv_record": 38,
+    "code": "outside_expected_range",
+    "detail": {
+      "column": "Performance",
+      "value": 1.000392469
+    }
+  },
+  {
+    "file": "OEEdataset_afterLSS.csv",
+    "csv_record": 39,
+    "code": "outside_expected_range",
+    "detail": {
+      "column": "Performance",
+      "value": 1.007631516
+    }
+  },
+  {
+    "file": "OEEdataset_afterLSS.csv",
+    "csv_record": 43,
+    "code": "outside_expected_range",
+    "detail": {
+      "column": "Performance",
+      "value": 1.017782871
+    }
+  },
+  {
+    "file": "OEEdataset_afterLSS.csv",
+    "csv_record": 44,
+    "code": "outside_expected_range",
+    "detail": {
+      "column": "Performance",
+      "value": 1.079587232
+    }
+  }
+]

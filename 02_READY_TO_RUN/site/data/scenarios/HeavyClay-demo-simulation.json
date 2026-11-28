@@ -1,0 +1,71 @@
+{
+  "name": "Heavy Clay · демонстрационен сценарий (моделни допускания)",
+  "configuration": {
+    "durationMinutes": 60,
+    "scrapRate": 0.02,
+    "seed": 42,
+    "factoryId": "heavy-clay",
+    "machines": [
+      {
+        "id": "extruder",
+        "name": "Екструзия",
+        "rate": 48,
+        "buffer": 80,
+        "mtbfMinutes": 120,
+        "repairMinutes": 4,
+        "visual": "extruder",
+        "manufacturer": "HÄNDLE",
+        "model": "Futura II E 56B/50",
+        "equipmentMode": "generic"
+      },
+      {
+        "id": "cutter",
+        "name": "Рязане",
+        "rate": 52,
+        "buffer": 60,
+        "mtbfMinutes": 100,
+        "repairMinutes": 3,
+        "visual": "cutter"
+      },
+      {
+        "id": "hacking",
+        "name": "Подреждане",
+        "rate": 44,
+        "buffer": 100,
+        "mtbfMinutes": 75,
+        "repairMinutes": 5,
+        "visual": "robot"
+      },
+      {
+        "id": "dryer",
+        "name": "Сушене",
+        "rate": 46,
+        "buffer": 80,
+        "mtbfMinutes": 180,
+        "repairMinutes": 6,
+        "visual": "dryer"
+      },
+      {
+        "id": "kiln",
+        "name": "Изпичане",
+        "rate": 48,
+        "buffer": 60,
+        "mtbfMinutes": 240,
+        "repairMinutes": 8,
+        "visual": "kiln"
+      },
+      {
+        "id": "packaging",
+        "name": "Опаковане",
+        "rate": 50,
+        "buffer": 0,
+        "mtbfMinutes": 150,
+        "repairMinutes": 3,
+        "visual": "packaging",
+        "manufacturer": "FANUC",
+        "model": "M-410iC/185",
+        "equipmentMode": "generic"
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "dataOrigin": "synthetic",
+  "seed": 20261124,
+  "generator": "scripts/generate_lumos_demo.py",
+  "generatorVersion": 1,
+  "files": [
+    {
+      "name": "LumosAuto_OEE_SYNTHETIC_before.csv",
+      "records": 20,
+      "sha256": "812715bbda0dededab758f0cf78752d46f0ba3da28a7e93607fbefad06f62077"
+    },
+    {
+      "name": "LumosAuto_Downtime_SYNTHETIC_before.csv",
+      "records": 80,
+      "sha256": "4da94587b67a270c17ed6afc7ad9f3ee42c06f2d10184d21f0f55734a378384a"
+    },
+    {
+      "name": "LumosAuto_OEE_SYNTHETIC_after.csv",
+      "records": 20,
+      "sha256": "c16e9cb13943918092adfe8b071f3a73e0c1fa8e30370a32e6ed993a11299760"
+    },
+    {
+      "name": "LumosAuto_Downtime_SYNTHETIC_after.csv",
+      "records": 80,
+      "sha256": "f858955001e50999c97e1b2646f7bf9d7740c8d8dce7e0b360b8fde083a7913a"
+    }
+  ]
+}
