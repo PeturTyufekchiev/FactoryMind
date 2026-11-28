@@ -1,0 +1,2950 @@
+{
+  "online": "https://factorymind-2xcw.onrender.com/",
+  "files": [
+    {
+      "path": "00_START_HERE.txt",
+      "bytes": 1128,
+      "sha256": "8629057c6910225e1e071c14702490bd78565a091d1cf23b636b081f689c0ddb"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/.gitignore",
+      "bytes": 100,
+      "sha256": "e7dc004110669a8f566e2bd37c640029d67164e605a2fd7c6304f5bfe923d6ca"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/README.md",
+      "bytes": 17016,
+      "sha256": "4ac787676cd5fba368d3561bf5c7a58cf6baa298f4dbdf17206613686f4fce5c"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/data/original/DowntimeDataset.csv",
+      "bytes": 91259,
+      "sha256": "4664bc533007cf3058759da9540b80280f681a4c71f75c703b8e7385c208950e"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/data/original/DowntimeDataset_afterLSS.csv",
+      "bytes": 3131020,
+      "sha256": "0a0c152992118d31a68fb5e927a44ef98a7736b6bd6a871d0d5eeb16909fba07"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/data/original/OEEdataset.csv",
+      "bytes": 5623,
+      "sha256": "63345e0ff79730e94b38b1b22dbc635c37680079de73632a10ec7dccd9c9dbcd"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/data/original/OEEdataset_afterLSS.csv",
+      "bytes": 4721,
+      "sha256": "33a0c4703c8defe596bee5a45026ceed4225407192f32ec9bd08ede6e1c75568"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/data/original/README.md",
+      "bytes": 8185,
+      "sha256": "feaf0fd26ad236de5d258ab3e44d600456213ab9a2bf23c44a3644defd753195"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/data/original/zenodo-record.json",
+      "bytes": 6851,
+      "sha256": "abafc852bf659611a83fdc2c6b0e4139111a50b66b8cf0b5c1f158f29acc4143"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/docs/ACCOUNTS.md",
+      "bytes": 7235,
+      "sha256": "ccb4adea5389c1c3f27affbf8efc276d68f2583e5bed6dfd90f1556f18f63f3b"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/docs/ASSET-MAINTENANCE-ARCHITECTURE.md",
+      "bytes": 23508,
+      "sha256": "c01ad0ea509141cdbf2c67af0b676fc0eaab47bd251aeefee4fe85456f0d9791"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/docs/COMPETITION-READINESS.md",
+      "bytes": 8957,
+      "sha256": "8e480db220348917e8b47c2f6a9325d8c72d19844c279047fe40a1dac244d7b1"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/docs/DEVELOPMENT-LOG.md",
+      "bytes": 45377,
+      "sha256": "1cc0617ccb8e543a4b277da68ff2d45e32dc932c0f861f98041ab6c5be499304"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/docs/EXPANSION-GUIDE.md",
+      "bytes": 35508,
+      "sha256": "7e266814f1856d88f216384091ff9d9229599bf41dad97890eaf5f836d6d6b23"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/docs/FACTORY-PROFILES.md",
+      "bytes": 9337,
+      "sha256": "00fd1e6380cb6a937bbb4637d8e180d6cc84d9e5ddd4027160f0fcac9696efe8"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/docs/MAINTENANCE-USER-GUIDE.md",
+      "bytes": 8782,
+      "sha256": "73fd71c82a5670beeaaef662cb456d127f95a5647aea970b9df893c6d8a5824f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/docs/MASTER-SPECIFICATION.txt",
+      "bytes": 11804,
+      "sha256": "e748ff79fec71a190610370757c9fa2d8c9907baed4e873d30353effa4a49bf7"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/docs/SUPABASE.md",
+      "bytes": 11586,
+      "sha256": "879e93d1b73f5c8d8395998e9ff902289001ba342863584c43cb64c35dfab14a"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/docs/USER-GUIDE.md",
+      "bytes": 24172,
+      "sha256": "1f709011be70e32ff65dde6d85a529f6969641366f60dbe889e206e7c3b297ec"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/docs/VALIDATION.md",
+      "bytes": 30375,
+      "sha256": "6524a052902cdb8decd678126c7fecfff6db6e1c3d5b81aac3530e0de271cb13"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/index.html",
+      "bytes": 4197,
+      "sha256": "0fdf5390db2b9cddd50a4b989ce2f967f3f6df4ad88a16af0c6a01e61f1f86e2"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/package.json",
+      "bytes": 1141,
+      "sha256": "bc77738ee4dba228cb56dae824db241c02988c07a8a9cc5844f3e13203285dcb"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/playwright.auth.config.ts",
+      "bytes": 239,
+      "sha256": "5cb24d9eff9ae504e3d8a0e6eeefd1743f40e9411313e94bbf032e5d315fc1f0"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/playwright.config.ts",
+      "bytes": 835,
+      "sha256": "4366cb82522cb6b5e58250b7c49a3e716903d1008e9130dd06ac49c0afb63d90"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/pnpm-lock.yaml",
+      "bytes": 83683,
+      "sha256": "c6ac778d1a310348616171230c0ef385b7ea47618c86ac33de1a7e98ee70e596"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/pnpm-workspace.yaml",
+      "bytes": 29,
+      "sha256": "ac02d96368617c760f093cfe61fdec64b6244007ab3553e0d6621f706f54a353"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/DowntimeDataset.csv",
+      "bytes": 91259,
+      "sha256": "4664bc533007cf3058759da9540b80280f681a4c71f75c703b8e7385c208950e"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/DowntimeDataset_afterLSS.csv",
+      "bytes": 3131020,
+      "sha256": "0a0c152992118d31a68fb5e927a44ef98a7736b6bd6a871d0d5eeb16909fba07"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/OEEdataset.csv",
+      "bytes": 5623,
+      "sha256": "63345e0ff79730e94b38b1b22dbc635c37680079de73632a10ec7dccd9c9dbcd"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/OEEdataset_afterLSS.csv",
+      "bytes": 4721,
+      "sha256": "33a0c4703c8defe596bee5a45026ceed4225407192f32ec9bd08ede6e1c75568"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/SOURCE-README.md",
+      "bytes": 8185,
+      "sha256": "feaf0fd26ad236de5d258ab3e44d600456213ab9a2bf23c44a3644defd753195"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/archives/HeavyClay-Original-Measured-Data.zip",
+      "bytes": 44066,
+      "sha256": "f8ee6b012a1c2f8088f6d0832cb5fd567d147da02d2164f25af095f7c302c909"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/archives/LumosAuto-Synthetic-Demo-Data.zip",
+      "bytes": 6123,
+      "sha256": "f66bce212b6c31e0bbb58dc7cf26f83d0f51201eac31a5ff9577dc62be66fea0"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/archives/VerdePack-Synthetic-Demo-Data.zip",
+      "bytes": 6223,
+      "sha256": "83a12feda4612b25f3ab13b605122dcbb2a9fae518e95968e5ca225b4181bbac"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/lumos-led/LumosAuto_Downtime_SYNTHETIC_after.csv",
+      "bytes": 18830,
+      "sha256": "f858955001e50999c97e1b2646f7bf9d7740c8d8dce7e0b360b8fde083a7913a"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/lumos-led/LumosAuto_Downtime_SYNTHETIC_before.csv",
+      "bytes": 18774,
+      "sha256": "4da94587b67a270c17ed6afc7ad9f3ee42c06f2d10184d21f0f55734a378384a"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/lumos-led/LumosAuto_OEE_SYNTHETIC_after.csv",
+      "bytes": 2585,
+      "sha256": "c16e9cb13943918092adfe8b071f3a73e0c1fa8e30370a32e6ed993a11299760"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/lumos-led/LumosAuto_OEE_SYNTHETIC_before.csv",
+      "bytes": 2555,
+      "sha256": "812715bbda0dededab758f0cf78752d46f0ba3da28a7e93607fbefad06f62077"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/lumos-led/README.txt",
+      "bytes": 879,
+      "sha256": "eb2e3c44ae0f7f3f41f2bc40fc80d4b41021b19d034e4f0afeb859c8a4b57483"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/lumos-led/factory.lumos-led.json",
+      "bytes": 3401,
+      "sha256": "4c482309d296733cdc1ee0f6ce50c558e190f09ea428fbe5aa6a4b34110d23c7"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/lumos-led/manifest.json",
+      "bytes": 827,
+      "sha256": "1a2b1ead9aa5330f6002d3a7f6d34cfde3ab37ff1c108cbf0f7909ae0995251b"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/scenarios/HeavyClay-demo-simulation.json",
+      "bytes": 1688,
+      "sha256": "0d71b958d793c838f97bb50608beba11b2f0e7fbb45f6555f1177b020b1cc4b9"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/verde-pack/README.txt",
+      "bytes": 891,
+      "sha256": "a59202fd810edaf1a1ed07c2fa8e5305bd428f8c436ee9a7cce9012ce4d32dbf"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/verde-pack/VerdePack_Downtime_SYNTHETIC_after.csv",
+      "bytes": 19683,
+      "sha256": "20b46868d63b09f005207fce511b34a279245ab844433de3767cddf50a858ae7"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/verde-pack/VerdePack_Downtime_SYNTHETIC_before.csv",
+      "bytes": 19623,
+      "sha256": "c66ae012f58ed5a7bb11e4145740c1c107192a2bb8789a790902b612948e3634"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/verde-pack/VerdePack_OEE_SYNTHETIC_after.csv",
+      "bytes": 2612,
+      "sha256": "294247d809231a32e6b29a594fd804d2c23580b5844a157794be54ea2b5e6352"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/verde-pack/VerdePack_OEE_SYNTHETIC_before.csv",
+      "bytes": 2566,
+      "sha256": "409abbd0a7d9824221f34fe3f7f64f9727ac71a9483ae99678c8abdc21202f94"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/verde-pack/factory.verde-pack.json",
+      "bytes": 3497,
+      "sha256": "eb64d0a0be534b545f7f776229929904221423ee910a6ffc052e0b05a629a394"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/data/verde-pack/manifest.json",
+      "bytes": 827,
+      "sha256": "d0e9678a01187c1467660d5bbc91abcea8398f3d6938e075e34587b48fd75300"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/favicon.svg",
+      "bytes": 230,
+      "sha256": "6ddc4b50933c17c299e6227447f2890f5f41d0bda220bee53722799f5172582f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/licenses/THIRD-PARTY.txt",
+      "bytes": 543038,
+      "sha256": "21f5a4c51cf475e0014e086c68e4023a6ce2ff357df93f08106dc6f4f063bfdd"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/nav-overflow.js",
+      "bytes": 4184,
+      "sha256": "7cc586165b982ed719831775eec1d1ffa031b6da446b891e13b094aee3d4809e"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/reports/data-quality.json",
+      "bytes": 26625,
+      "sha256": "4933d3333c92dfd8c4bb66bcc1ece685cebb0ceb56cc77fae51aba22af991d69"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/reports/flagged-records.json",
+      "bytes": 14632,
+      "sha256": "0e7a1e20079efd9f40a1e8ab728170ac11c16d4993595fab2e9d80d612abeb39"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/public/reports/phase-1.html",
+      "bytes": 20372,
+      "sha256": "c644174ca73be34c2124f9ba5c269d6c5c376a64851f40c7e255712cf8d0b898"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/anonymous-access.json",
+      "bytes": 1857,
+      "sha256": "0d25c12dfe4eb3222e988603cfc08d815245ca932718973fe303d5e4c95788be"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/branding-live.json",
+      "bytes": 470,
+      "sha256": "68d1510500c3a1072e28a832474421254893273dd45df2ad03627e89c1f01a87"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/business-rls-local.json",
+      "bytes": 6048,
+      "sha256": "f583834abe60f063496c9fe3a42ec4043542189910d10b546dbb0ac7af6c6a15"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/businesses-live.json",
+      "bytes": 729,
+      "sha256": "cd13fa35359f09a72ff52a0162b10cba131f3395e98f080d4e38b25f2443972e"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/data-quality.json",
+      "bytes": 26625,
+      "sha256": "4933d3333c92dfd8c4bb66bcc1ece685cebb0ceb56cc77fae51aba22af991d69"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/deletion-live.json",
+      "bytes": 245,
+      "sha256": "a0bf03b5b32bfc389703b73d2f7c5bc12211e72d887bdde5c5b83423f6679bfd"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/demo-assignments-local.json",
+      "bytes": 205,
+      "sha256": "11c72a860717447e6aa693a1cf3b87c1b5727f06ea42e188f6db34129de37942"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/demo-roles.json",
+      "bytes": 704,
+      "sha256": "88e2946b34de1d5aa4ead68d7c9c2ea0e6a6eb8aab05219e280498597ed61c78"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/e2e-summary.json",
+      "bytes": 7356,
+      "sha256": "8edb4ef66c47397be3752ef3e6b6ea454949ac58733e99b8280ba8188e6cb63c"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/editor-roles-live.json",
+      "bytes": 481,
+      "sha256": "e0e2bae7f440e6d11b8f77dff2750b949dd1eeb68b6a8d93d50a2201318565ce"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/expansion-live.json",
+      "bytes": 715,
+      "sha256": "cae5ababf46fb629d6d6e760a9b85d168fb2973d316389ecb240b2c325cb8460"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/final-ui-run-2026-11-26.json",
+      "bytes": 857,
+      "sha256": "7b7cb6b5e333c58d8391229e3bf3d085f156a015f9171692f7c78afdb645bc39"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/flagged-records.json",
+      "bytes": 14632,
+      "sha256": "0e7a1e20079efd9f40a1e8ab728170ac11c16d4993595fab2e9d80d612abeb39"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/live-database.json",
+      "bytes": 464,
+      "sha256": "8896a801bd5e45e5b80f2b7930f474d61fedad528e7da5f97cd064b0234e6a2f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/maintenance-live.json",
+      "bytes": 1084,
+      "sha256": "ec7510d0850a288fecf5108477820a32f5dd47d71e51b4caccabfc4c47beb400"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/maintenance-local.json",
+      "bytes": 4012,
+      "sha256": "8b387ca63c998a8bd9f0c55be1dc6ea68246b49b58d11be98d6005521de42b86"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/manuals-live.json",
+      "bytes": 246,
+      "sha256": "ad54ab562866a1cb1be53c53a4aef778c9b551ce2ed233003adabb843704fe8b"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/password-policy.json",
+      "bytes": 174,
+      "sha256": "2ad2b26ece413cf980ddcba1c465d4716978e9ce65f1c97ca5ca7f983031d369"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/phase-1.html",
+      "bytes": 20524,
+      "sha256": "9a769b15cf763e6ee469072f7390e3c435a1ccd7f50e934d64ccc83cf4bfbab4"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/signup-rate-limit.json",
+      "bytes": 377,
+      "sha256": "1ef50b7ae394faeac2a1402fe53c811b22d6f4c44dde8f21168586e7bf5b050b"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/translation-coverage.json",
+      "bytes": 66,
+      "sha256": "2975d69342584803e2db97fda4bd14470a85bd0aea32e7c57fbcfc9ada61b455"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/unit-run-2026-11-26.json",
+      "bytes": 243,
+      "sha256": "4741775f0038d98b858717f84de8469d7b3e158ad307aa9d2bb5f7c2ec889aa7"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/reports/unit-tests.json",
+      "bytes": 33509,
+      "sha256": "7d2f2551a0b75a02014f9e71ed80e5397ea92fc5368925501ce9b17bafd92a7f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/ASMPT-DEK-TQ.html",
+      "bytes": 146055,
+      "sha256": "5279872e38465a807211bf7c1becc739bd03218a191b5f83b6af34fde6091bda"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/ASMPT-SIPLACE-TX.pdf",
+      "bytes": 2478477,
+      "sha256": "b1d08002090385bf0151f32697492df25709de70876521fa2477568772a7e31b"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/BOBST-ACCUCHECK.html",
+      "bytes": 371523,
+      "sha256": "b922fa22eb688f387f537e5cd5a9bfc553603d422a979b90eb3b3e9abcf96767"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/BOBST-NOVACUT-106-ER.html",
+      "bytes": 414063,
+      "sha256": "0417d43144712ee78045f69ae9a0662a57b37bb3c0d3af2c868885183764efd8"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/FANUC-M410-Series.pdf",
+      "bytes": 3659280,
+      "sha256": "f92a8d4122f2c6a39add7a0e806c3d2aae47025bfa68120db271728b5efec581"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/HAENDLE-Product-Range.pdf",
+      "bytes": 3496644,
+      "sha256": "1e609e0b767be81f6f257c0e44dcaba01ab9d049af57e58a212f1c71e1a33089"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/README.txt",
+      "bytes": 2286,
+      "sha256": "00a777d1b72f86236b51bc3a5369d8b8297f25f55d2e931233ef87871d2ee38a"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/Rehm-Vision-Series.pdf",
+      "bytes": 1428443,
+      "sha256": "202dbf621f0a66af163a63f4e52ea96d3b9b195273e7bf3cfb80d908cd899811"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/download-report.json",
+      "bytes": 5128,
+      "sha256": "52edc9859ed616f24446fd0415def248625f09fca9b5449943abb3682c628919"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/excerpts/ASMPT-SIPLACE-TX-technical-page-4.pdf",
+      "bytes": 163022,
+      "sha256": "c0181d58d862f7c7d0eeb58fc69718b313615e72a8e848d616ae76819b5742cc"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/excerpts/FANUC-M410-original-page-3.pdf",
+      "bytes": 1361548,
+      "sha256": "b16db283084f8f74943a7f679c5de663f01e3cf7db42f787a60602e7bd0d2fb7"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/excerpts/HAENDLE-FUTURA-II-catalogue-page-33.pdf",
+      "bytes": 171295,
+      "sha256": "38cbc92f49429a12a078898a54ff165b0cd869b541374733e4136638454479bf"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/excerpts/RESEARCH-NOTE-asmpt-dek.pdf",
+      "bytes": 2573,
+      "sha256": "28c1a8b47e20f44eeca320788cc33de505bb1221042173b62fc02cd98b183dec"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/excerpts/RESEARCH-NOTE-bobst-accucheck.pdf",
+      "bytes": 2554,
+      "sha256": "176b30eed64713e3e61c9d685c4ae49ec1bfce5f27e4c96b7803fd19b841c818"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/excerpts/RESEARCH-NOTE-bobst-novacut.pdf",
+      "bytes": 2587,
+      "sha256": "70be63eacedbbd45dc2d02656dd503b14bf33a3dde3646279e5aec80318f13a3"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/excerpts/RESEARCH-NOTE-fanuc-m410.pdf",
+      "bytes": 2609,
+      "sha256": "286761a8f3b2bce88aeda2d8c8ccf02f7285ffedae105a880e97672133874255"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/excerpts/Rehm-VisionXP-catalogue-pages-14-15.pdf",
+      "bytes": 203038,
+      "sha256": "de6ca3d01d1c1396cfeea4682e7586f746210fa8ee53213ef120a4cd0c704706"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/excerpts/manifest.json",
+      "bytes": 2256,
+      "sha256": "332e216d5e896fd96a48b36a2cd7952271d8cd9abab52371f47293b2757b3f65"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/research/machines/sources.json",
+      "bytes": 3333,
+      "sha256": "8409971d4893da18a218036d01face912bad6af96b6929214257c1a416556654"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/audit-translations.mjs",
+      "bytes": 1697,
+      "sha256": "30e9d6bb9220f925477d58afbc07d02ed3df5569c281b779375d7c8939acf7a5"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/audit_data.py",
+      "bytes": 26018,
+      "sha256": "44114a2164590eb635a599876ace4087821fa602f2c9a109e06c488466f71a8b"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/download-machine-sources.py",
+      "bytes": 1217,
+      "sha256": "d420918976ffa93be205592170ef466046e9be29ca7008941a3ff9de1ba0b968"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/generate_lumos_demo.py",
+      "bytes": 6875,
+      "sha256": "79daefa119ccaecb7fa485288be24eddef4b90f4ffbd8888bc113f27f0168245"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/generate_verde_demo.py",
+      "bytes": 7006,
+      "sha256": "bdc4a4a88da7ecb4188c5518b74422a84e02cbba5cb538b74c82fe9a9950796d"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/prepare-demo-machines.py",
+      "bytes": 4346,
+      "sha256": "aefcb7dcc00ccce84b2860de9eacc3485b4d539e9d7ba31f01008ffb51bb2433"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/prepare-machine-reference-cards.py",
+      "bytes": 2024,
+      "sha256": "93bec709297b6fae11fdce38ef43ef73dd7e6bd4190d94e3f4531b84f6153e3b"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/prepare-research-library.py",
+      "bytes": 3535,
+      "sha256": "1b3dd4055ec6bdd9a174e64a1c8107809cd612a0f796aa7d2e4df8602ebd0730"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/verify-anonymous-access.mjs",
+      "bytes": 1664,
+      "sha256": "51d373d6e7ba6fcd8ec66d92b8804b49123294e6d51159dec8130759cf852841"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/verify-business-rls.mjs",
+      "bytes": 20005,
+      "sha256": "df19fdd222e729bff235d15a67707974e364924af0bc02df0208873685b079ce"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/verify-maintenance.mjs",
+      "bytes": 14356,
+      "sha256": "c958f1fc09c023d975ed35bf9af0cfc0394886485e89e657a1369ace90723f01"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/scripts/verify-password-policy.mjs",
+      "bytes": 1173,
+      "sha256": "38a7f6a1bd7f812a3dbbd990058368e22c9f8ff2ab882d71c33a63ad12c15774"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/App.tsx",
+      "bytes": 47077,
+      "sha256": "f7cdf9bd9725e291bfadd8a392b3fa2bfa53b4842616bbdbf1e782b3a7dc4237"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/AdvancedOptimization.tsx",
+      "bytes": 7068,
+      "sha256": "350e9cf81c89c23344c06818b0b518d10aa0ed892696598fd559b9a1d2fd1a04"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/Appearance.tsx",
+      "bytes": 6509,
+      "sha256": "9512cbb74ea4e88ce4a1751f084d882dc861354b79b791208234b3ecbab2e4e1"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/AuthForms.tsx",
+      "bytes": 18753,
+      "sha256": "f978bbcfdd4b74c7a6633f2a39bc70d97cb853ffe7b9fb3fe711e9a65a725989"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/BusinessAvatar.tsx",
+      "bytes": 3277,
+      "sha256": "0d7671e24c4bae7c02ae9e871cd105c8a15a504bb687bf009c06c6193c6278ec"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/BusinessBranding.tsx",
+      "bytes": 4852,
+      "sha256": "fb253fe926467083a22808366ba1c9981bb74eb7454e414a8516cb042205ac84"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/BusinessTeam.tsx",
+      "bytes": 8848,
+      "sha256": "6ca4285df08f20d33a2de7624d1d1315b44baa2f890cb112f2725d189055ce13"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/BusinessWizard.tsx",
+      "bytes": 31499,
+      "sha256": "a051dd612e91d448151deb8248a62c680f196680d71b0c500de99d4698fcbd81"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/DangerZone.tsx",
+      "bytes": 6221,
+      "sha256": "f78e3ddfc48ae1bb3a8e87a832bd5b4da71d9934581b2bdc59aad716afa52a9b"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/DatasetActivation.tsx",
+      "bytes": 10549,
+      "sha256": "5e2601988690eae75243caa7e6503d3873120f71fdec800206f1a22889f7e84f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/Disclosure.tsx",
+      "bytes": 995,
+      "sha256": "acc561da6ce504595e02e2d4c102a4d76e5754ea926d73096e67c03f327449a6"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/EquipmentGate.tsx",
+      "bytes": 4000,
+      "sha256": "65c4adce38ff286693d7b65db3b73ff8232d19b399486cadb2c87e3e3d654696"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/ExperimentHistory.tsx",
+      "bytes": 6709,
+      "sha256": "19ca17b11ece3e5b5f77de0ab19a1c5933eeb3bc1fafea843cf71ef1520253cd"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/FactoryAbout.tsx",
+      "bytes": 9264,
+      "sha256": "529532d75eed0d7026ba9ac71b3d6133e581f61484b4a214b85bee85d3f86a36"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/FactoryLayoutEditor.tsx",
+      "bytes": 29349,
+      "sha256": "d73fa2a3256a6d34a8176583704b586f0e949e57caa02c29be945c2a4ad915cf"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/FactoryLine.tsx",
+      "bytes": 14982,
+      "sha256": "c9a365cc601395a99bac69f09e725e311b4467910ab2ed00b4060965b465cb05"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/FactoryScene3D.tsx",
+      "bytes": 10998,
+      "sha256": "9bb5b300d6c5aa12ade48aec2d427dc16bc47bbae20d5cce06b80d6469dd46a6"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/FactorySettings.tsx",
+      "bytes": 3122,
+      "sha256": "a296f51913de736d2fd31330263894a818124be9060608feaca325fc27cf818a"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/FieldExample.tsx",
+      "bytes": 515,
+      "sha256": "32addaac80edf8d58ba694e9cd193642b68a9fe17f0416e88ab55e459b532fa4"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/GenericEquipmentNotice.tsx",
+      "bytes": 1443,
+      "sha256": "2cae9094fa331994eb376a48d1a8a4c4e7fb22736d980b2da0b762dbfeaeecbc"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/GridLayoutEditor.tsx",
+      "bytes": 6657,
+      "sha256": "0d39486c8f5b4e221066c9ca8be938a48f02e674a606b5204a4aab91552d34f0"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/HistoricalPages.tsx",
+      "bytes": 61594,
+      "sha256": "cc1fde7dd68571de3a6e705f63efa884aa7db2f251cfe9864b6636f9c9a352a8"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/HistoricalReplay.tsx",
+      "bytes": 6128,
+      "sha256": "31f61b14f24b68bc9ef3ec80713135de11e7d887131ebc7369253b87ee8fa49a"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/IndustrialMachine.tsx",
+      "bytes": 3771,
+      "sha256": "253de5d85e21b86bc4a0424c45f54e791821a3e6d1a8dca23fd0bfe05e532ed2"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/InteractionMotion.tsx",
+      "bytes": 3331,
+      "sha256": "cb5891b2832bf07f627323e24f79c3ccd1f24c6b81af737397460143b69a0545"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/LedMachine.tsx",
+      "bytes": 6443,
+      "sha256": "bc49676c949e712a7ee33f88fb2adf139f5fd8fc20386150114498d9c6786037"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/MachineManuals.tsx",
+      "bytes": 14280,
+      "sha256": "7e9b976e28c15e379c46af5f0a38da39f379da67ad606f9c722fedee8216e3ac"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/MachineResources.tsx",
+      "bytes": 1923,
+      "sha256": "cd403863ddc2d6449a6fd5a57588578d7faa480c6b782d9847e17f05460ee129"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/ManufacturerReference.tsx",
+      "bytes": 1476,
+      "sha256": "5d194a4aa9cbe8ca009a019c053a79dc52c436d86fe5cbadbb854e611a7c3879"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/PortfolioOverview.tsx",
+      "bytes": 2903,
+      "sha256": "c2d14811bbd7115853106330a71cf6fd526703420a4f9818e863865aa6b0bfc9"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/ProfileMenu.tsx",
+      "bytes": 4691,
+      "sha256": "082d92db552dd69e8d02d33c3c89e9eb115c54b2328b0131501b1fa95538f923"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/SignupRateLimit.tsx",
+      "bytes": 2693,
+      "sha256": "9a45f7f4fb3cb2bc104a0a74198f9c91ff99de8d23e21f8de48791dc145052c2"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/SimulationPages.tsx",
+      "bytes": 59614,
+      "sha256": "dccd0c2e6762b23d1814501d8022ca545d76361f504f1eaee8051faf730c0456"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/SimulationSummary.tsx",
+      "bytes": 9398,
+      "sha256": "d79baf42dfd4d19366ffe1f07d509dad9a9bf71cf20bd260a656546615a0cef7"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/Training.tsx",
+      "bytes": 8922,
+      "sha256": "9223e84fa3baef3c55980239ab0f1175758aced2f36274c2cde1ff9ec618acdd"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/WorkspaceOnboarding.tsx",
+      "bytes": 6513,
+      "sha256": "e2b9624347a91044c59e8a7f9b812efd2e742e2d07d2ee1cb81eca9fbb25c632"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/maintenance/AssetPassport.tsx",
+      "bytes": 11435,
+      "sha256": "013b710a7a982cf187ac727655734b1168ef608e5cfe60a796b4ebbb1a583c39"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/maintenance/Calendar.tsx",
+      "bytes": 8046,
+      "sha256": "a389807a163438de71f6ae7498f7409b672970cea9c9843b0728a2aaafeab027"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/maintenance/ConditionKnowledge.tsx",
+      "bytes": 10675,
+      "sha256": "cc61c45cf33f363588b9e39065fbc7ee29b4689ad786339a0d234b4da4987fdb"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/maintenance/Costs.tsx",
+      "bytes": 23533,
+      "sha256": "39cff568007acca537ea62441686eb2d75406e48dc8b920c46d2a0ffb5f6cd81"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/maintenance/Incidents.tsx",
+      "bytes": 14936,
+      "sha256": "32d372f79aeac61f4598b5b5341925360f8d8d05938f276c5f14c5a7ed04390e"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/maintenance/JobAttachments.tsx",
+      "bytes": 3641,
+      "sha256": "3f480c86a31bd66300359f07a6f880db7c7460545b34933b4ac346a7e40e2c74"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/maintenance/MaintenancePage.tsx",
+      "bytes": 16172,
+      "sha256": "00000112e5186e9b6ada788361bd4be10837c6569eaec5735b6b3482ceef2767"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/maintenance/Notifications.tsx",
+      "bytes": 7420,
+      "sha256": "2335d0151e856774aeee17a1361cc32ae079566978e3825ded341a08bcd892dd"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/maintenance/Parts.tsx",
+      "bytes": 17028,
+      "sha256": "9f58edba5daaf99ae89ef3707ba4f56fb93de350aef8d3fde00a6c9170f3dcf9"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/maintenance/WorkOrders.tsx",
+      "bytes": 17954,
+      "sha256": "64234175ad5eb51b32965c85226187119a6deef383c57f047b052c1633b10351"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/maintenance/shared.tsx",
+      "bytes": 3721,
+      "sha256": "121fcf5b8d9a9bea7843cea21c2237820133d308c2c3f0d537f94f08ff8eabd1"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/components/ui.tsx",
+      "bytes": 4248,
+      "sha256": "05b6f09bb3a9b36ac1600f89ae7597908a61e68a847e460b18fc187e78409631"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/design.css",
+      "bytes": 25098,
+      "sha256": "a3026b59c1672beb803c4356d758e5ef7eb28272a34b33a25b1a07739b82a266"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/analytics.ts",
+      "bytes": 2822,
+      "sha256": "3dbb2edb577888937c07f83e82a7c86441238e964bbdad7f98e2342f77ec2b3b"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/appearance.ts",
+      "bytes": 4807,
+      "sha256": "d8da7c81788f787ad8a3d5f6656d96d61b11517f072205f6134d4e058ce32e12"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/auth-rate-limit.test.ts",
+      "bytes": 1647,
+      "sha256": "7dc23db70933c56fb2f1ec6004314a54cfb54f504ae0f8447c4fe41d8bdf7157"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/branding-training.test.ts",
+      "bytes": 2388,
+      "sha256": "33b7b33f452c5abde7b67a72cc05c919e37482542e672c132f485dadb90f8dba"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/branding.ts",
+      "bytes": 2655,
+      "sha256": "c06506a3b83611f0b9853124f355073ca69ad85ec8e52453275153fee58c66cf"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/data.ts",
+      "bytes": 12479,
+      "sha256": "da9459d01b479e35548bffbeaf8f70d0ed8c8e66e50c919bebca1d5f8384a18c"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/dataset-archive.ts",
+      "bytes": 2047,
+      "sha256": "9803202dec8b73b9123dcb398c0725f99149fe555209e97551899cfaa6544dc2"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/domain.test.ts",
+      "bytes": 13032,
+      "sha256": "61cf7fae38db5a35df7c3f6ca4317a524d575c97ff60e4820e047adf3e43998a"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/equipment.test.ts",
+      "bytes": 958,
+      "sha256": "e3055e97ac573d6041daecc5701a59a2d0bf3c556650ec9545c34e16cd582645"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/equipment.ts",
+      "bytes": 1161,
+      "sha256": "eadd773d77fd2f2488fbd6398c28a28e56f2f0e342996e1d3191147bde494f97"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/expansion.test.ts",
+      "bytes": 5368,
+      "sha256": "9126309d2489e8fbbc00e4f0b326a9f4625a9c36e13bdd877e762efacc6f4e00"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/experience.test.ts",
+      "bytes": 1497,
+      "sha256": "31f9c9dcf201cb358926a88fea517ffa20045625971108c8545ce3cd4deaf1e5"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/factories.test.ts",
+      "bytes": 4905,
+      "sha256": "ac3ca9b34ccf83eef73b75773d7f3e9e3784eaa9846d15d8991d2a4b2303eade"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/factories.ts",
+      "bytes": 8545,
+      "sha256": "c116ce701cb64df0f8d8bd7b88ce1a7feb161b94cc91246f1e35283a450fc98b"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/field-examples.ts",
+      "bytes": 17168,
+      "sha256": "07e518ea614bdd5cfee1430082c7f1b8e59b488c96f77d853e0b2dffd71eb92c"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/finance.ts",
+      "bytes": 2246,
+      "sha256": "6a4cdf343b0cd33f490e7badd9aa334e229403c786567c69af2eb5a4efae887d"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/layout.test.ts",
+      "bytes": 3248,
+      "sha256": "8a3f431c6a04b9b28fcd76bcd5dd7f57b582963026d19e8f866d33abd2dc7817"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/layout.ts",
+      "bytes": 8837,
+      "sha256": "7418be44cb33004d78d89af4c4a5f521e0457488afc53e03adab7e9ad8c01de4"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/machine-search.test.ts",
+      "bytes": 476,
+      "sha256": "6149cf32452a26f24eab5340a24d7c86ce00b776b2bc9bfb1e54bc9ebfb7679e"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/machine-search.ts",
+      "bytes": 789,
+      "sha256": "028a323ee7b7f790ec5389c81b6984bf162dc2b392cb1aa7da441cf70e445e48"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/maintenance.test.ts",
+      "bytes": 5761,
+      "sha256": "8be49bd23345f544a3e750d8e143bcf548db730d77a3f087d15f83cba1f6e6ca"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/maintenance.ts",
+      "bytes": 11979,
+      "sha256": "38b69de2598352bf1f0003fddab134ea80c98859b8ecb3c0fe1a7f3524fc2aa8"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/onboarding.test.ts",
+      "bytes": 4053,
+      "sha256": "39a6ce301fa86fb3ee477ef44cd650669544a1873dc89d87825b1af1c6fa6c6f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/onboarding.ts",
+      "bytes": 9881,
+      "sha256": "c5283a1dc26b437b72f5b2da12bdaeceb650e56db1c852d19a392f72fceeea8f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/optimization.ts",
+      "bytes": 4514,
+      "sha256": "88259c6f5a5fab4041f934608d1add2943ba7c06316e3a5d81a159c8985c9acb"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/password.test.ts",
+      "bytes": 1201,
+      "sha256": "bb0b292c3a07bee08e0b61bc3c8396b2b529f0513629a4db2406f8fbb6e3c1fa"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/password.ts",
+      "bytes": 606,
+      "sha256": "c1f6db57684581c35b71ab56430a422fd72a712f30175490fe594b219c7d9ba9"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/random-scenario.test.ts",
+      "bytes": 1679,
+      "sha256": "63576361b1a5f7f45c5293c2f278b8fa088ebec8cdc23e079af5231f5e037ffc"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/random-scenario.ts",
+      "bytes": 1288,
+      "sha256": "815a09ad8f9ec3a06e1f1ea483e42d8d89016c300d4f70d44b4540f6da097c69"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/replay.ts",
+      "bytes": 1027,
+      "sha256": "427a050a6e9539defd46839b28179b72cd6c2aa902caaa6426b803b06926adbb"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/report.ts",
+      "bytes": 3972,
+      "sha256": "d3b9e8d32c64a3c5e26553c63f0a4211054f05a06a52692ed58fa54516452ab8"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/roles.test.ts",
+      "bytes": 1041,
+      "sha256": "3a78b058292c650b28e339fdfb7030e023d3c531f24ce971a48bfec17b294a32"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/simulation-guidance.test.ts",
+      "bytes": 1123,
+      "sha256": "5aa1c6d8df8d39d512bc0374373b4d037d9b673fad9b761c9c0de3cea7a58aed"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/simulation-guidance.ts",
+      "bytes": 3166,
+      "sha256": "f7ca3a249c78dbac3f3fe19c3fec147534247ffe26df50635e3e9ca9bdfc85c9"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/simulation-summary.ts",
+      "bytes": 1329,
+      "sha256": "2e4083db4df31a3dd253cd93683d06c15f2e15573c5699df77e394f18ce788eb"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/simulation.ts",
+      "bytes": 14507,
+      "sha256": "7dc52d79d1663a2cff15ff128fbdab9229063921d072c7180f74d2d9134b4511"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/training.ts",
+      "bytes": 11081,
+      "sha256": "137637291b9353825df76f77026bd17c1ad8db944ff863f975578d889a06ed52"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/domain/transport.test.ts",
+      "bytes": 6060,
+      "sha256": "df448371eba6c70243a015dbebdb93e4f863f5a0a2209e7bd2ca716ae8316637"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/experience.css",
+      "bytes": 7538,
+      "sha256": "c80c454584e0a9dd02b7a7cb9e35febd2c098404aa920b581e14e523320b6640"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/generated/factory.lumos-led.json",
+      "bytes": 3401,
+      "sha256": "4c482309d296733cdc1ee0f6ce50c558e190f09ea428fbe5aa6a4b34110d23c7"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/generated/factory.verde-pack.json",
+      "bytes": 3497,
+      "sha256": "eb64d0a0be534b545f7f776229929904221423ee910a6ffc052e0b05a629a394"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/generated/machine-catalog.json",
+      "bytes": 5128,
+      "sha256": "52edc9859ed616f24446fd0415def248625f09fca9b5449943abb3682c628919"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/grid.css",
+      "bytes": 2774,
+      "sha256": "f901b8398b85fd78deb3bb18f7146ddee3cb1f37057904bc713d4fb23f00c057"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/i18n/context.ts",
+      "bytes": 234,
+      "sha256": "3ec961e9cb25d95792a66f69339675a7f634439caefa71c8a477aad4224ff84f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/i18n/en.json",
+      "bytes": 189268,
+      "sha256": "5094445f30527a1ea13f86e1c60c32982bfef40bbba99ffc53190a83cc797ddf"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/i18n/jsx-dev-runtime.ts",
+      "bytes": 99,
+      "sha256": "bef6ebd450dfdf87be5a531f10409e3ec1302b908f207b5db3bd909981a17147"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/i18n/jsx-runtime.ts",
+      "bytes": 1545,
+      "sha256": "22fea57b052c686c404506df44f322dce9b9e1165139f735cda8f3d142321d42"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/i18n/locale.tsx",
+      "bytes": 1311,
+      "sha256": "b38dfdcabd6d3c46602a6c38ba299834401340caa0c0ae29003c5fa88262bb78"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/i18n/translate.ts",
+      "bytes": 2893,
+      "sha256": "130fba17c0b1d079316c85b1b4d74c4c2b10566624e39ff9337ee631bc9e7941"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/auth-rate-limit.ts",
+      "bytes": 2341,
+      "sha256": "175cb295c61df8e31f6669896bc5794a4bf24a60e6d1bbe3e4c38a5780616be5"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/auth.ts",
+      "bytes": 1196,
+      "sha256": "5b5b3f6fe34e65bdfbf037a6f392d04fd70ad665d05145b0cfef2c174aca0aac"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/boot-appearance.ts",
+      "bytes": 1221,
+      "sha256": "d58be70fa009a0d8b6216a7c67dd13ebd2ef3aa8a0fd9e3707f4060761fea3cc"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/boot-loading.ts",
+      "bytes": 400,
+      "sha256": "2573b64285fb5562e45fa2e6a020184f3498e8d9a43a235822b35e72892a75b0"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/branding.ts",
+      "bytes": 3146,
+      "sha256": "40a279cb59d41440e6b147efd4561b0fb0e00e0a2fd0aa48e7d4b52d1198766a"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/businesses.ts",
+      "bytes": 10014,
+      "sha256": "80ea051f2d1623af0a5102a464f463a023b4c286c35fc6d7b6af2d05e848ba52"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/choice-order.ts",
+      "bytes": 415,
+      "sha256": "2b2e1affe10d529a8755f51e03af9725c68e50b1e02127b3c15eb1525516704e"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/dataset-versions.ts",
+      "bytes": 2114,
+      "sha256": "ba3fc92073c91255f50e65562e4b2f24088f2652bcf844f1d6ed8b6328f50916"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/factory-context.ts",
+      "bytes": 220,
+      "sha256": "ec561bf8834ef53d4234ad36a676306d5f557045d996c99e506bd1e3c1711270"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/first-run.ts",
+      "bytes": 3190,
+      "sha256": "0ce4fd504c275ac1e5d7b234c82b29fcc5e138470f115dbcf7f8a9312a93f3ba"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/maintenance.ts",
+      "bytes": 6654,
+      "sha256": "9d85571b533e16edb1d402fed2634c575406be4e8799f0e5e7d4aac4efc1a36f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/motion.ts",
+      "bytes": 2433,
+      "sha256": "113c524dff3218228c44feba6e3d89cf0c0022b32913402c7e59a707dfd10658"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/optimization.worker.ts",
+      "bytes": 287,
+      "sha256": "2f3f3489b67054e84f07125ced893d17201a61676ea3eb970bc7f763dec095d6"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/pdf.ts",
+      "bytes": 859,
+      "sha256": "892fa32aa60cb8fb9dad9291f93780d4f3e353a5fa6785981463647581fed7de"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/personal-appearance.ts",
+      "bytes": 950,
+      "sha256": "e54e0986459df0286ca3a548ec781cd671f1f69a58fdbde1cc6bad6150f778b6"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/lib/summary.worker.ts",
+      "bytes": 675,
+      "sha256": "695fd96cf024d8c302c0cf883ed1ec75d66ffb4952de319821d9aa6bc5c07947"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/main.tsx",
+      "bytes": 943,
+      "sha256": "81fd57881e8988182fb50741720294de5e17fec151d49210d1c0a36e360dbb80"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/maintenance.css",
+      "bytes": 9474,
+      "sha256": "4db7bb38b8525672e9b3aea9aa31bd4d4d5952dec0a7a8595dd1efe4fc60284f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/polish.css",
+      "bytes": 4740,
+      "sha256": "a71c78c4a24214b1a77f151fb3a2ec6bd9a2fe37784a7bdb72b78a3e50c3c6f8"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/scene3d.css",
+      "bytes": 7448,
+      "sha256": "f77d9db78f21549534502972dfbcc408b1e13859ed43cf1f53cd1937e1d6ac78"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/styles.css",
+      "bytes": 95683,
+      "sha256": "12bd684288817fbdabe3fcf8efad9afda86b12a8d0bbb7626610ac8eeca95f82"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/src/themes.css",
+      "bytes": 5354,
+      "sha256": "325c703673578ff925a4d464d9108762e5f2c221cc5a400043268b6250423a18"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/admin/add_research_documents.sql",
+      "bytes": 117,
+      "sha256": "b1b3d37ef8a56882bb19779a8d08f8ea88226e3d6e2fc9c4c9f1f607fcc09533"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/admin/apply_researched_demo_profiles.sql",
+      "bytes": 5943,
+      "sha256": "6c1ecc72c07adadd9072ead82fa11738534b6bac1166ee447c8c7f7c485265d2"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/admin/correct_fanuc_reference.sql",
+      "bytes": 5085,
+      "sha256": "4f94aef632cfdfc67c51c82c0cacaff0628cdcf056e42ad0d606640e62050d3c"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/admin/research-documents/01-research-reference.sql",
+      "bytes": 233032,
+      "sha256": "bc085837a9cc3937126642bf7ff6aea95b776b3b838daa043ade9b00688782e3"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/admin/research-documents/02-research-reference.sql",
+      "bytes": 6125,
+      "sha256": "d043b1798f02a30e55c9df4caf9669215250434b617460cbaa8211d15a353042"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/admin/research-documents/03-research-reference.sql",
+      "bytes": 222135,
+      "sha256": "f539cfc672fa83b8a3ffb2551b3d9c7c79baac94ee2663cab998a6c00d953496"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/admin/research-documents/04-research-reference.sql",
+      "bytes": 6038,
+      "sha256": "72485b0a7378bc85b9385ada964aaddc9c7b60e730a2136a2045b8a79a222772"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/admin/research-documents/05-research-reference.sql",
+      "bytes": 6079,
+      "sha256": "8bc0fabf5cf72c2237caa32b1f0688b688a871cc57f50ed525e9deee7516c91f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/admin/research-documents/06-research-reference.sql",
+      "bytes": 6008,
+      "sha256": "6439ce02b8ea48b099bef5a10e9a5ab08b63a79ca60257bf0b6dda764afc9e25"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/admin/schedule_maintenance.sql",
+      "bytes": 297,
+      "sha256": "194e16c5b8f4ebb59c64fe901e47a806a8f35db0766f067ecb82f553707f4217"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611240001_factorymind.sql",
+      "bytes": 13942,
+      "sha256": "c5ab09fd0ff546d155f751a87dceef656364bc965cef160b84523dcea6913a10"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611250001_business_workspaces.sql",
+      "bytes": 11378,
+      "sha256": "14b2d6c3a73d6746f503e13868c75de4b51df676459a703db6e6897f32533949"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611250002_legacy_write_roles.sql",
+      "bytes": 1752,
+      "sha256": "26ce5c3b7baa293b5b38afe295c1ecf445c29a93e548d7442858eaf06553a0c6"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611250003_editor_portfolio.sql",
+      "bytes": 9538,
+      "sha256": "1adb43d145f1f3f67279df2c09410a2f10054c317a70b9d3ad0ac8499b6c00ca"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611250004_business_branding.sql",
+      "bytes": 2220,
+      "sha256": "4f804854058bbc505b69b8d35ab96de38ee0ff80a20f3a865b3b160e515774af"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611250005_deletion.sql",
+      "bytes": 3437,
+      "sha256": "7d13c75d323f20ecf13198f816f1146ce8dab3b675b3907ec893fd13dc2a113e"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611250006_machine_manuals.sql",
+      "bytes": 3674,
+      "sha256": "77305397ab7de081bf63f351d0d99be7205e5deced1207cb305acd400f9c8e81"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611250007_assets.sql",
+      "bytes": 8413,
+      "sha256": "599d475b30d55e92bd93c54e10fed3fb573a6b9f2c52a3620e97cc1f2cd8e807"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611250008_maintenance.sql",
+      "bytes": 28216,
+      "sha256": "1e1dcf364ee8cab1be4b1f67de5b215c7fbd5f7788f7eba58eb99c7fac6e6690"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611250009_maintenance_alerts.sql",
+      "bytes": 6063,
+      "sha256": "b73d08ae1bbaa35d9d901e9d844f818c48ddedfe976845bcc06453aca629c934"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611250010_maintenance_details.sql",
+      "bytes": 5346,
+      "sha256": "4670513de098b13b236083cb7fc570fa80b30d74f347f6bf669f93cf13d76690"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611250011_maintenance_validation.sql",
+      "bytes": 7202,
+      "sha256": "3a34fda7b444225c122e4a9394242aeef835379644b82aadeabfccd7482374a3"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611270001_workspace_onboarding.sql",
+      "bytes": 7611,
+      "sha256": "8192582f334546d0e653ed97b7a33d78c3e17292aaab32ee736dc63fde731a81"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/migrations/202611270002_factory_profile_approval.sql",
+      "bytes": 8411,
+      "sha256": "4743cf70a16c2630c4ee152ef5b7542609597f95096a8dd67f47d038c8020f31"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/setup/demo_accounts.sql",
+      "bytes": 6600,
+      "sha256": "71a1316beb11e318b99aca1fe7fdcae0208efb64a310e8fac90b91fbe91b7d55"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/supabase/setup/portfolio_editor.sql",
+      "bytes": 1396,
+      "sha256": "6e190230971899fee4b57e43b7cbc78af924d0f39c8f7eabb3a72a36efaeff0d"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/boot-theme.spec.ts",
+      "bytes": 2016,
+      "sha256": "b4230077ef0c92d44da8b128a60d6e85cb948635e9139638f9814c2d7acbb558"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/branding-training.spec.ts",
+      "bytes": 8804,
+      "sha256": "d3b103858012d0143dc409813c20e381593f4481c2a107bfe38254f116171871"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/design.spec.ts",
+      "bytes": 1499,
+      "sha256": "a9e52bacf03d3d8ba3671e3ef9863b728805ba39784450bbb789a14196db1f7f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/editor.spec.ts",
+      "bytes": 6389,
+      "sha256": "36dc06efc32763ba1705137255cb72df5d5b7beacde7f90d6753b6c5dc75063b"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/expansion.spec.ts",
+      "bytes": 16624,
+      "sha256": "5d9aaccf1ec1481fe661261dfeb607c6bed953bae7cc4c5959287128cf6adb93"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/field-examples.spec.ts",
+      "bytes": 2523,
+      "sha256": "c496f227378865b49ef2b153546962d190387bc08da8d26d4fd7e3b28c36c21f"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/fixtures.ts",
+      "bytes": 4943,
+      "sha256": "6747f2b7b84a64698e2bad46a9d33a501e71c9333500cfa0a0a5c45e44e128e4"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/grid-transport.spec.ts",
+      "bytes": 6167,
+      "sha256": "ebae522b55b513ff986c2e7de78035fae1cd9ebb989f809a8e72ab552f51dcb3"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/layout.spec.ts",
+      "bytes": 8175,
+      "sha256": "82bede27bc796c02ae6157108c3e34a4687bd460975768f1a5828c08914733dd"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/lifecycle.spec.ts",
+      "bytes": 2963,
+      "sha256": "a69441bdc69d776002a298d7a456cd9e15523cc3c90144baf3a66f378e3a4255"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/login.spec.ts",
+      "bytes": 928,
+      "sha256": "86d48dd81a99445c69cc9f97d6cb0687163581be9919ebf4f448377479eb0ad4"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/maintenance-fixture.ts",
+      "bytes": 9109,
+      "sha256": "98817929287faef74ddfc1cd58ad272f179440b323945210c16ebf394896594a"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/maintenance.spec.ts",
+      "bytes": 7673,
+      "sha256": "69edcc9c4d3a9e92f13a7a1cb51fb9b2018c2c40d202b742c8a46558ce392121"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/manuals.spec.ts",
+      "bytes": 6419,
+      "sha256": "67c1e1b474f80cdce905d2a3e38a9a77d97ef75ffe27bf3cb525a9177aeaff7d"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/motion.spec.ts",
+      "bytes": 2032,
+      "sha256": "93d3825b4a66f249f004d06a7f871ea10ee4d23e5c69344c661fb0457e53b079"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/nav-scroll.spec.ts",
+      "bytes": 1020,
+      "sha256": "976c4a61287f09d0739c5f0b24baea462aa107823209501231a658c8ec343350"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/onboarding.spec.ts",
+      "bytes": 12627,
+      "sha256": "229f71bcfbed6b8abe96a70a543279c5a80fbdc2b2534d299f297c2ad7d0dad8"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/password-policy.spec.ts",
+      "bytes": 6418,
+      "sha256": "d79b84e69062f8f26f813eaff7fa5c16afa0426d2ac6d1203eb7868cfa1e02e7"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/profile-menu.spec.ts",
+      "bytes": 3579,
+      "sha256": "ed45cd0b4900576d2011b75bd8fd58cca075ef9fc0bd49d5cf31eb93389838a3"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/scenario-cloud.spec.ts",
+      "bytes": 4690,
+      "sha256": "82f6e39679403171fe9f95fee47458fec2d464e10354f27df32bd9a4abd1ed2c"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/signup-rate-limit.spec.ts",
+      "bytes": 2759,
+      "sha256": "28ff974e0e74d4b2d4cdb51b4a05561c4f69fbff515b3bd24daa706206fc4f43"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/auth/usability-polish.spec.ts",
+      "bytes": 5288,
+      "sha256": "b765d1104458836d3a8ce0fb2e85ed535a5d76468d27c8c924dd7c77ba85cfe9"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/database/branding-live-checks.sql",
+      "bytes": 2945,
+      "sha256": "d79a1c669ada174cbe51afe52c7c1c6d4efe4004231284b753d29b2df6127e45"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/database/business-live-checks.sql",
+      "bytes": 1421,
+      "sha256": "8c77057f044000512fe4ac02317822ef40eba2824dbca63ec22cfe7bdf6bc2c0"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/database/editor-live-checks.sql",
+      "bytes": 9861,
+      "sha256": "30bdda094318de7cdab514da4a53f35bf66a877126904acd629191f2dd5b95b2"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/database/maintenance-live-checks.sql",
+      "bytes": 5523,
+      "sha256": "561ce6147f6c7065d561303add5989be4410dd95135a829d09018bba804e9939"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/database/manuals-live-checks.sql",
+      "bytes": 2316,
+      "sha256": "194b0a2eedb62f08eed5cce7e485bab44c26a7ee7f7a432831c1c85b6be5d0d5"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/database/rls.sql",
+      "bytes": 3139,
+      "sha256": "7bb66c463eb5ecde70fbc170bbb516136de73eb74222e00d4a9ce7bc7cb571ae"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/e2e/core.spec.ts",
+      "bytes": 5379,
+      "sha256": "57ff8333e5ad3ef0b8f433a2e6f8cab576d3db1d2342994393e20cd5ab7baf7e"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tests/e2e/factories.spec.ts",
+      "bytes": 4593,
+      "sha256": "6566a86b55762beb0fb0eba7998d18c41564f98c2669167533fcb474312101e7"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/tsconfig.json",
+      "bytes": 597,
+      "sha256": "cb5f1aaac69d18ea56a7a86b6137eb722ca19274ebf70fa82c7f9bdf45014818"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/vercel.json",
+      "bytes": 233,
+      "sha256": "aab902894778b76694930bf707e79235c5afc7020f4db06aa2c20ecfbe6d4c44"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/vite.config.ts",
+      "bytes": 747,
+      "sha256": "e4a9c9d1c1015c7cfd49cde97ceaf7355527d5cd1122b299175f3744af60bc61"
+    },
+    {
+      "path": "01_CURRENT_PROJECT/app/vitest.config.ts",
+      "bytes": 144,
+      "sha256": "6cd9be5c8d6bd0b7bf611eda1f49535e37cb65c6b581201d071976d6e29b812d"
+    },
+    {
+      "path": "02_READY_TO_RUN/server.cjs",
+      "bytes": 1925,
+      "sha256": "b0882034620538104c4f5bb9f8c08f98eb8c72babb4960afea480bfd295611e0"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/MaintenancePage-B8mgzE3_.js",
+      "bytes": 97446,
+      "sha256": "a08b67b704cd9c73c84fb840a27e5acf406bfff470b53677c7f475b68c094bff"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/MaintenancePage-DImGlcKW.js",
+      "bytes": 97446,
+      "sha256": "34e4cab032b74a9f95022ae8b4fe1cbdf043590ce9ba4c5a5cd8df25e4276351"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/MaintenancePage-_HmkOJEy.js",
+      "bytes": 97446,
+      "sha256": "e007d378ef3e996f6f61f67be4a89d86cb9d38ac171086cc9587f4ca765af98b"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/charts-CufDkeVN.js",
+      "bytes": 484376,
+      "sha256": "6ca4d308262adac741b889035300e4878bc3433dd71ecfff03c574dc801293d3"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/index-BcwDQFWe.css",
+      "bytes": 138734,
+      "sha256": "2ce180d3dd9c22e00cd035df93776519415444cd0d0d46b117db65ad4cfaeb2e"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/index-CEsQVBmK.js",
+      "bytes": 1002967,
+      "sha256": "7633e41d20eb93dbd6189d7d7765f73811ae47fbdcc5b9c1170b9a6054813aa4"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/index-DoFS5H7P.js",
+      "bytes": 1003492,
+      "sha256": "e63e0e35e0ded00bba70a9b503112d778e499d29601ec8b1ce943d8013b598fa"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/index-P9tNfs0k.js",
+      "bytes": 1001947,
+      "sha256": "35b6116c37fd0657f2dc0500598c3a57f7fc36a1bf077ee01be52c3206a0e8e3"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-cyrillic-400-normal-HOLc17fK.woff",
+      "bytes": 9780,
+      "sha256": "6e441a6c94788318fa02b6d0a633aa29eebe27b69c6567eb1e59b4edc68ed70e"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-cyrillic-400-normal-obahsSVq.woff2",
+      "bytes": 7712,
+      "sha256": "f0bb586459ce8f09b238285040f17e3e9e9538b2c5a7aae0775194e33c36c3c3"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-cyrillic-500-normal-BasfLYem.woff2",
+      "bytes": 7900,
+      "sha256": "b77a86ec16aadc157f4a99e8898d71cd75ea264753d9bdf13f962f8c3988cbb0"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-cyrillic-500-normal-CxZf_p3X.woff",
+      "bytes": 9940,
+      "sha256": "5be18e0345781cb882a267798518553c0e915174fc70731ab5f085ca64ba1ebc"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-cyrillic-600-normal-4D_pXhcN.woff",
+      "bytes": 9936,
+      "sha256": "cc190ed1b64eb650a4ad7e97c7a668cb8b34acd9c4c7f7bf4372c0cbacd35795"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-cyrillic-600-normal-CWCymEST.woff2",
+      "bytes": 7972,
+      "sha256": "6c2a37f82a676bcd441b735e4e2cda4edb8873a059ab9c362a84f0711f257041"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-cyrillic-700-normal-CjBOestx.woff2",
+      "bytes": 7904,
+      "sha256": "5917871d3cc970d8ce195101cbf65c1f68ec948022eb6070030342bb7edfb3bb"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-cyrillic-700-normal-DrXBdSj3.woff",
+      "bytes": 9912,
+      "sha256": "72b6daa49173e531027d8a260ef128e142a165811cab6a2875eefe0c3c58fa0e"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-latin-400-normal-C38fXH4l.woff2",
+      "bytes": 23664,
+      "sha256": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-latin-400-normal-CyCys3Eg.woff",
+      "bytes": 30696,
+      "sha256": "e20fa0b4fd2dd26e4d14b3ac3cc922509c3a63fa5e910e90c614544aa042dd45"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-latin-500-normal-BL9OpVg8.woff",
+      "bytes": 31284,
+      "sha256": "9b42c108da48b5ed55a3072e815ffee2d271562e6c0dd6998910e8f9c09e0a3d"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-latin-500-normal-Cerq10X2.woff2",
+      "bytes": 24272,
+      "sha256": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-latin-600-normal-CiBQ2DWP.woff",
+      "bytes": 31260,
+      "sha256": "6a9cb3a509b4eeaf12b7dda6c4aacac3e85d07f4201bf4dd716e332e692b87bd"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-latin-600-normal-LgqL8muc.woff2",
+      "bytes": 24452,
+      "sha256": "f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-latin-700-normal-BLAVimhd.woff",
+      "bytes": 31320,
+      "sha256": "7c5ed5655730de337704d3fc94628515cd7e3d8d32368871709bf56ac0397e7a"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/inter-latin-700-normal-Yt3aPRUw.woff2",
+      "bytes": 24356,
+      "sha256": "6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/optimization.worker-D2QzGHOU.js",
+      "bytes": 7015,
+      "sha256": "94b3f97ea2e2c0e710dd18ba855582a7b2e60a1c77d8e0a781952f52c6eba0f0"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/pdf-DnloWjiT.js",
+      "bytes": 451887,
+      "sha256": "17eafb44c23eebfcedff14b3129eb6741ba9646d6bbd2fb6e7ac36b297c0c546"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/pdf.worker.min-CIqJB0yW.mjs",
+      "bytes": 1271915,
+      "sha256": "1e64c8240e54735ec5913b37acd5134747799cb8c6bb3777c70adbc01232d2aa"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/assets/summary.worker-DQZl_1Pj.js",
+      "bytes": 5712,
+      "sha256": "6106f966ebbb7b230c1c3e4f06077415cf1f82e5029208951311b11647712e97"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/DowntimeDataset.csv",
+      "bytes": 91259,
+      "sha256": "4664bc533007cf3058759da9540b80280f681a4c71f75c703b8e7385c208950e"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/DowntimeDataset_afterLSS.csv",
+      "bytes": 3131020,
+      "sha256": "0a0c152992118d31a68fb5e927a44ef98a7736b6bd6a871d0d5eeb16909fba07"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/OEEdataset.csv",
+      "bytes": 5623,
+      "sha256": "63345e0ff79730e94b38b1b22dbc635c37680079de73632a10ec7dccd9c9dbcd"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/OEEdataset_afterLSS.csv",
+      "bytes": 4721,
+      "sha256": "33a0c4703c8defe596bee5a45026ceed4225407192f32ec9bd08ede6e1c75568"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/SOURCE-README.md",
+      "bytes": 8185,
+      "sha256": "feaf0fd26ad236de5d258ab3e44d600456213ab9a2bf23c44a3644defd753195"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/archives/HeavyClay-Original-Measured-Data.zip",
+      "bytes": 44066,
+      "sha256": "f8ee6b012a1c2f8088f6d0832cb5fd567d147da02d2164f25af095f7c302c909"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/archives/LumosAuto-Synthetic-Demo-Data.zip",
+      "bytes": 6123,
+      "sha256": "f66bce212b6c31e0bbb58dc7cf26f83d0f51201eac31a5ff9577dc62be66fea0"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/archives/VerdePack-Synthetic-Demo-Data.zip",
+      "bytes": 6223,
+      "sha256": "83a12feda4612b25f3ab13b605122dcbb2a9fae518e95968e5ca225b4181bbac"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/lumos-led/LumosAuto_Downtime_SYNTHETIC_after.csv",
+      "bytes": 18830,
+      "sha256": "f858955001e50999c97e1b2646f7bf9d7740c8d8dce7e0b360b8fde083a7913a"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/lumos-led/LumosAuto_Downtime_SYNTHETIC_before.csv",
+      "bytes": 18774,
+      "sha256": "4da94587b67a270c17ed6afc7ad9f3ee42c06f2d10184d21f0f55734a378384a"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/lumos-led/LumosAuto_OEE_SYNTHETIC_after.csv",
+      "bytes": 2585,
+      "sha256": "c16e9cb13943918092adfe8b071f3a73e0c1fa8e30370a32e6ed993a11299760"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/lumos-led/LumosAuto_OEE_SYNTHETIC_before.csv",
+      "bytes": 2555,
+      "sha256": "812715bbda0dededab758f0cf78752d46f0ba3da28a7e93607fbefad06f62077"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/lumos-led/README.txt",
+      "bytes": 879,
+      "sha256": "eb2e3c44ae0f7f3f41f2bc40fc80d4b41021b19d034e4f0afeb859c8a4b57483"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/lumos-led/factory.lumos-led.json",
+      "bytes": 3401,
+      "sha256": "4c482309d296733cdc1ee0f6ce50c558e190f09ea428fbe5aa6a4b34110d23c7"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/lumos-led/manifest.json",
+      "bytes": 827,
+      "sha256": "1a2b1ead9aa5330f6002d3a7f6d34cfde3ab37ff1c108cbf0f7909ae0995251b"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/scenarios/HeavyClay-demo-simulation.json",
+      "bytes": 1688,
+      "sha256": "0d71b958d793c838f97bb50608beba11b2f0e7fbb45f6555f1177b020b1cc4b9"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/verde-pack/README.txt",
+      "bytes": 891,
+      "sha256": "a59202fd810edaf1a1ed07c2fa8e5305bd428f8c436ee9a7cce9012ce4d32dbf"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/verde-pack/VerdePack_Downtime_SYNTHETIC_after.csv",
+      "bytes": 19683,
+      "sha256": "20b46868d63b09f005207fce511b34a279245ab844433de3767cddf50a858ae7"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/verde-pack/VerdePack_Downtime_SYNTHETIC_before.csv",
+      "bytes": 19623,
+      "sha256": "c66ae012f58ed5a7bb11e4145740c1c107192a2bb8789a790902b612948e3634"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/verde-pack/VerdePack_OEE_SYNTHETIC_after.csv",
+      "bytes": 2612,
+      "sha256": "294247d809231a32e6b29a594fd804d2c23580b5844a157794be54ea2b5e6352"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/verde-pack/VerdePack_OEE_SYNTHETIC_before.csv",
+      "bytes": 2566,
+      "sha256": "409abbd0a7d9824221f34fe3f7f64f9727ac71a9483ae99678c8abdc21202f94"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/verde-pack/factory.verde-pack.json",
+      "bytes": 3497,
+      "sha256": "eb64d0a0be534b545f7f776229929904221423ee910a6ffc052e0b05a629a394"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/data/verde-pack/manifest.json",
+      "bytes": 827,
+      "sha256": "d0e9678a01187c1467660d5bbc91abcea8398f3d6938e075e34587b48fd75300"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/favicon.svg",
+      "bytes": 230,
+      "sha256": "6ddc4b50933c17c299e6227447f2890f5f41d0bda220bee53722799f5172582f"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/index.html",
+      "bytes": 2786,
+      "sha256": "966f3479f5343779ccd3ca2c6d6f1e8aea2158fcbdf1a4b3708f1978be0c5780"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/licenses/THIRD-PARTY.txt",
+      "bytes": 543038,
+      "sha256": "21f5a4c51cf475e0014e086c68e4023a6ce2ff357df93f08106dc6f4f063bfdd"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/nav-overflow.js",
+      "bytes": 4184,
+      "sha256": "7cc586165b982ed719831775eec1d1ffa031b6da446b891e13b094aee3d4809e"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/reports/data-quality.json",
+      "bytes": 26625,
+      "sha256": "4933d3333c92dfd8c4bb66bcc1ece685cebb0ceb56cc77fae51aba22af991d69"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/reports/flagged-records.json",
+      "bytes": 14632,
+      "sha256": "0e7a1e20079efd9f40a1e8ab728170ac11c16d4993595fab2e9d80d612abeb39"
+    },
+    {
+      "path": "02_READY_TO_RUN/site/reports/phase-1.html",
+      "bytes": 20524,
+      "sha256": "9a769b15cf763e6ee469072f7390e3c435a1ccd7f50e934d64ccc83cf4bfbab4"
+    },
+    {
+      "path": "03_DATA/01_ORIGINAL_ZENODO/DowntimeDataset.csv",
+      "bytes": 91259,
+      "sha256": "4664bc533007cf3058759da9540b80280f681a4c71f75c703b8e7385c208950e"
+    },
+    {
+      "path": "03_DATA/01_ORIGINAL_ZENODO/DowntimeDataset_afterLSS.csv",
+      "bytes": 3131020,
+      "sha256": "0a0c152992118d31a68fb5e927a44ef98a7736b6bd6a871d0d5eeb16909fba07"
+    },
+    {
+      "path": "03_DATA/01_ORIGINAL_ZENODO/OEEdataset.csv",
+      "bytes": 5623,
+      "sha256": "63345e0ff79730e94b38b1b22dbc635c37680079de73632a10ec7dccd9c9dbcd"
+    },
+    {
+      "path": "03_DATA/01_ORIGINAL_ZENODO/OEEdataset_afterLSS.csv",
+      "bytes": 4721,
+      "sha256": "33a0c4703c8defe596bee5a45026ceed4225407192f32ec9bd08ede6e1c75568"
+    },
+    {
+      "path": "03_DATA/01_ORIGINAL_ZENODO/README.md",
+      "bytes": 8185,
+      "sha256": "feaf0fd26ad236de5d258ab3e44d600456213ab9a2bf23c44a3644defd753195"
+    },
+    {
+      "path": "03_DATA/01_ORIGINAL_ZENODO/zenodo-record.json",
+      "bytes": 6851,
+      "sha256": "abafc852bf659611a83fdc2c6b0e4139111a50b66b8cf0b5c1f158f29acc4143"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/lumos-led/LumosAuto_Downtime_SYNTHETIC_after.csv",
+      "bytes": 18830,
+      "sha256": "f858955001e50999c97e1b2646f7bf9d7740c8d8dce7e0b360b8fde083a7913a"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/lumos-led/LumosAuto_Downtime_SYNTHETIC_before.csv",
+      "bytes": 18774,
+      "sha256": "4da94587b67a270c17ed6afc7ad9f3ee42c06f2d10184d21f0f55734a378384a"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/lumos-led/LumosAuto_OEE_SYNTHETIC_after.csv",
+      "bytes": 2585,
+      "sha256": "c16e9cb13943918092adfe8b071f3a73e0c1fa8e30370a32e6ed993a11299760"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/lumos-led/LumosAuto_OEE_SYNTHETIC_before.csv",
+      "bytes": 2555,
+      "sha256": "812715bbda0dededab758f0cf78752d46f0ba3da28a7e93607fbefad06f62077"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/lumos-led/README.txt",
+      "bytes": 879,
+      "sha256": "eb2e3c44ae0f7f3f41f2bc40fc80d4b41021b19d034e4f0afeb859c8a4b57483"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/lumos-led/factory.lumos-led.json",
+      "bytes": 3401,
+      "sha256": "4c482309d296733cdc1ee0f6ce50c558e190f09ea428fbe5aa6a4b34110d23c7"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/lumos-led/manifest.json",
+      "bytes": 827,
+      "sha256": "1a2b1ead9aa5330f6002d3a7f6d34cfde3ab37ff1c108cbf0f7909ae0995251b"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/verde-pack/README.txt",
+      "bytes": 891,
+      "sha256": "a59202fd810edaf1a1ed07c2fa8e5305bd428f8c436ee9a7cce9012ce4d32dbf"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/verde-pack/VerdePack_Downtime_SYNTHETIC_after.csv",
+      "bytes": 19683,
+      "sha256": "20b46868d63b09f005207fce511b34a279245ab844433de3767cddf50a858ae7"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/verde-pack/VerdePack_Downtime_SYNTHETIC_before.csv",
+      "bytes": 19623,
+      "sha256": "c66ae012f58ed5a7bb11e4145740c1c107192a2bb8789a790902b612948e3634"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/verde-pack/VerdePack_OEE_SYNTHETIC_after.csv",
+      "bytes": 2612,
+      "sha256": "294247d809231a32e6b29a594fd804d2c23580b5844a157794be54ea2b5e6352"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/verde-pack/VerdePack_OEE_SYNTHETIC_before.csv",
+      "bytes": 2566,
+      "sha256": "409abbd0a7d9824221f34fe3f7f64f9727ac71a9483ae99678c8abdc21202f94"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/verde-pack/factory.verde-pack.json",
+      "bytes": 3497,
+      "sha256": "eb64d0a0be534b545f7f776229929904221423ee910a6ffc052e0b05a629a394"
+    },
+    {
+      "path": "03_DATA/02_SYNTHETIC_DEMOS/verde-pack/manifest.json",
+      "bytes": 827,
+      "sha256": "d0e9678a01187c1467660d5bbc91abcea8398f3d6938e075e34587b48fd75300"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/START-HERE.txt",
+      "bytes": 7197,
+      "sha256": "62d37b1a1e9bee5a88c6d677adbe3e3696e5010dbcc193a2c15f96e9418cb5eb"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/lumos-led/LumosAuto_Downtime_SYNTHETIC_after.csv",
+      "bytes": 18830,
+      "sha256": "f858955001e50999c97e1b2646f7bf9d7740c8d8dce7e0b360b8fde083a7913a"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/lumos-led/LumosAuto_Downtime_SYNTHETIC_before.csv",
+      "bytes": 18774,
+      "sha256": "4da94587b67a270c17ed6afc7ad9f3ee42c06f2d10184d21f0f55734a378384a"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/lumos-led/LumosAuto_OEE_SYNTHETIC_after.csv",
+      "bytes": 2585,
+      "sha256": "c16e9cb13943918092adfe8b071f3a73e0c1fa8e30370a32e6ed993a11299760"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/lumos-led/LumosAuto_OEE_SYNTHETIC_before.csv",
+      "bytes": 2555,
+      "sha256": "812715bbda0dededab758f0cf78752d46f0ba3da28a7e93607fbefad06f62077"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/lumos-led/README.txt",
+      "bytes": 879,
+      "sha256": "eb2e3c44ae0f7f3f41f2bc40fc80d4b41021b19d034e4f0afeb859c8a4b57483"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/lumos-led/factory.lumos-led.json",
+      "bytes": 2874,
+      "sha256": "4fc4cde864b2171de1c3e7924cb3e5fdff3b4fdf01b877b0831802efd9c10054"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/lumos-led/manifest.json",
+      "bytes": 827,
+      "sha256": "1a2b1ead9aa5330f6002d3a7f6d34cfde3ab37ff1c108cbf0f7909ae0995251b"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/verde-pack/README.txt",
+      "bytes": 891,
+      "sha256": "a59202fd810edaf1a1ed07c2fa8e5305bd428f8c436ee9a7cce9012ce4d32dbf"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/verde-pack/VerdePack_Downtime_SYNTHETIC_after.csv",
+      "bytes": 19683,
+      "sha256": "20b46868d63b09f005207fce511b34a279245ab844433de3767cddf50a858ae7"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/verde-pack/VerdePack_Downtime_SYNTHETIC_before.csv",
+      "bytes": 19623,
+      "sha256": "c66ae012f58ed5a7bb11e4145740c1c107192a2bb8789a790902b612948e3634"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/verde-pack/VerdePack_OEE_SYNTHETIC_after.csv",
+      "bytes": 2612,
+      "sha256": "294247d809231a32e6b29a594fd804d2c23580b5844a157794be54ea2b5e6352"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/verde-pack/VerdePack_OEE_SYNTHETIC_before.csv",
+      "bytes": 2566,
+      "sha256": "409abbd0a7d9824221f34fe3f7f64f9727ac71a9483ae99678c8abdc21202f94"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/verde-pack/factory.verde-pack.json",
+      "bytes": 2965,
+      "sha256": "8325432543c16fad24b57f0142f405a40b3253c9016f75e7e291ea0052e60be8"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/synthetic-examples/verde-pack/manifest.json",
+      "bytes": 827,
+      "sha256": "d0e9678a01187c1467660d5bbc91abcea8398f3d6938e075e34587b48fd75300"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/templates/downtime-EMPTY-TEMPLATE.csv",
+      "bytes": 109,
+      "sha256": "0f99004e79c338d633137cdb282e520c1d49a4e7319e526455ab3a22a2ab4414"
+    },
+    {
+      "path": "03_DATA/03_STARTER_KIT/templates/production-EMPTY-TEMPLATE.csv",
+      "bytes": 240,
+      "sha256": "421ae76f30de65c7f37a865eebc87a4633efbeb36b7d861226f42d797b8e190c"
+    },
+    {
+      "path": "03_DATA/04_DATA_AUDIT/audit_data.py",
+      "bytes": 26170,
+      "sha256": "aabb7bd3ea799abf619216d1657bed48dc9fa2e3e2f75373f5a0e715837c6100"
+    },
+    {
+      "path": "03_DATA/04_DATA_AUDIT/phase-1-reports/data-quality.json",
+      "bytes": 26625,
+      "sha256": "4933d3333c92dfd8c4bb66bcc1ece685cebb0ceb56cc77fae51aba22af991d69"
+    },
+    {
+      "path": "03_DATA/04_DATA_AUDIT/phase-1-reports/flagged-records.json",
+      "bytes": 14632,
+      "sha256": "0e7a1e20079efd9f40a1e8ab728170ac11c16d4993595fab2e9d80d612abeb39"
+    },
+    {
+      "path": "03_DATA/04_DATA_AUDIT/phase-1-reports/phase-1.html",
+      "bytes": 20524,
+      "sha256": "9a769b15cf763e6ee469072f7390e3c435a1ccd7f50e934d64ccc83cf4bfbab4"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/01_MANUFACTURER_ORIGINALS/ASMPT-DEK-TQ.html",
+      "bytes": 146055,
+      "sha256": "5279872e38465a807211bf7c1becc739bd03218a191b5f83b6af34fde6091bda"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/01_MANUFACTURER_ORIGINALS/ASMPT-SIPLACE-TX.pdf",
+      "bytes": 2478477,
+      "sha256": "b1d08002090385bf0151f32697492df25709de70876521fa2477568772a7e31b"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/01_MANUFACTURER_ORIGINALS/BERALMAR-Catalogue-2021.pdf",
+      "bytes": 31950960,
+      "sha256": "84f7dc554c1e20e0b57a92f7d89daecc9a0ded37a2ce7a976a1d675596f30024"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/01_MANUFACTURER_ORIGINALS/BOBST-ACCUCHECK.html",
+      "bytes": 371523,
+      "sha256": "b922fa22eb688f387f537e5cd5a9bfc553603d422a979b90eb3b3e9abcf96767"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/01_MANUFACTURER_ORIGINALS/BOBST-NOVACUT-106-ER.html",
+      "bytes": 414063,
+      "sha256": "0417d43144712ee78045f69ae9a0662a57b37bb3c0d3af2c868885183764efd8"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/01_MANUFACTURER_ORIGINALS/FANUC-M410-Series.pdf",
+      "bytes": 3659280,
+      "sha256": "f92a8d4122f2c6a39add7a0e806c3d2aae47025bfa68120db271728b5efec581"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/01_MANUFACTURER_ORIGINALS/HAENDLE-FUTURA-II-technical-brochure.pdf",
+      "bytes": 1206996,
+      "sha256": "ca0f9a1711f65f3564aebe0e2758cc2f8a4501ee58672033e82c9e60110833aa"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/01_MANUFACTURER_ORIGINALS/HAENDLE-Product-Range.pdf",
+      "bytes": 3496644,
+      "sha256": "1e609e0b767be81f6f257c0e44dcaba01ab9d049af57e58a212f1c71e1a33089"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/01_MANUFACTURER_ORIGINALS/JC-STEELE-Auto-Systems-Cutter.pdf",
+      "bytes": 335648,
+      "sha256": "d6d1c70da8ab80c442ac3b52440d7704771985138947023bcb119fb9e545b37c"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/01_MANUFACTURER_ORIGINALS/KUKA-Product-Portfolio-original.pdf",
+      "bytes": 92129500,
+      "sha256": "fcac9e252e8bcb1727e401ab8c4aea4fcc5fc2a4244b00406cc3e44e208ee1fe"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/01_MANUFACTURER_ORIGINALS/Rehm-Vision-Series.pdf",
+      "bytes": 1428443,
+      "sha256": "202dbf621f0a66af163a63f4e52ea96d3b9b195273e7bf3cfb80d908cd899811"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/general/ASMPT-SIPLACE-TX-technical-page-4.pdf",
+      "bytes": 163022,
+      "sha256": "c0181d58d862f7c7d0eeb58fc69718b313615e72a8e848d616ae76819b5742cc"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/general/FANUC-M410-original-page-3.pdf",
+      "bytes": 1361548,
+      "sha256": "b16db283084f8f74943a7f679c5de663f01e3cf7db42f787a60602e7bd0d2fb7"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/general/HAENDLE-FUTURA-II-catalogue-page-33.pdf",
+      "bytes": 171295,
+      "sha256": "38cbc92f49429a12a078898a54ff165b0cd869b541374733e4136638454479bf"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/general/RESEARCH-NOTE-asmpt-dek.pdf",
+      "bytes": 2573,
+      "sha256": "28c1a8b47e20f44eeca320788cc33de505bb1221042173b62fc02cd98b183dec"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/general/RESEARCH-NOTE-bobst-accucheck.pdf",
+      "bytes": 2554,
+      "sha256": "176b30eed64713e3e61c9d685c4ae49ec1bfce5f27e4c96b7803fd19b841c818"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/general/RESEARCH-NOTE-bobst-novacut.pdf",
+      "bytes": 2587,
+      "sha256": "70be63eacedbbd45dc2d02656dd503b14bf33a3dde3646279e5aec80318f13a3"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/general/RESEARCH-NOTE-fanuc-m410.pdf",
+      "bytes": 2609,
+      "sha256": "286761a8f3b2bce88aeda2d8c8ccf02f7285ffedae105a880e97672133874255"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/general/Rehm-VisionXP-catalogue-pages-14-15.pdf",
+      "bytes": 203038,
+      "sha256": "de6ca3d01d1c1396cfeea4682e7586f746210fa8ee53213ef120a4cd0c704706"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/general/manifest.json",
+      "bytes": 2256,
+      "sha256": "332e216d5e896fd96a48b36a2cd7952271d8cd9abab52371f47293b2757b3f65"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/heavy-clay/FANUC-M410iC-185-reference.pdf",
+      "bytes": 1361548,
+      "sha256": "b16db283084f8f74943a7f679c5de663f01e3cf7db42f787a60602e7bd0d2fb7"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/heavy-clay/FORNTHERMIC-reference.pdf",
+      "bytes": 362259,
+      "sha256": "420c3b85ce8eaddf837abbe3c2eb393f12c18b02e9b63544132c3fb946704816"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/heavy-clay/JC-STEELE-Auto-Systems-Cutter.pdf",
+      "bytes": 335648,
+      "sha256": "d6d1c70da8ab80c442ac3b52440d7704771985138947023bcb119fb9e545b37c"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/heavy-clay/KUKA-KR240-reference.pdf",
+      "bytes": 602036,
+      "sha256": "36927f2551b71fac4ad3d53d65961903a8adce73282c22b04ac0b8c4874eb241"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/02_UPLOAD_READY/heavy-clay/MESTRAL-reference.pdf",
+      "bytes": 590649,
+      "sha256": "1a1731afd69c09c3ff34003a966f0b5180331fdbfb6ab2db83aef5a04191a91c"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/03_SOURCES/HEAVY-CLAY-MODELS.txt",
+      "bytes": 2468,
+      "sha256": "711b42a1aa2985f3f6594527e4568396a7f187cf2393ad9462f6fc29b005380c"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/03_SOURCES/README.txt",
+      "bytes": 2286,
+      "sha256": "00a777d1b72f86236b51bc3a5369d8b8297f25f55d2e931233ef87871d2ee38a"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/03_SOURCES/download-report.json",
+      "bytes": 5128,
+      "sha256": "52edc9859ed616f24446fd0415def248625f09fca9b5449943abb3682c628919"
+    },
+    {
+      "path": "04_MACHINE_DOCUMENTATION/03_SOURCES/sources.json",
+      "bytes": 3333,
+      "sha256": "8409971d4893da18a218036d01face912bad6af96b6929214257c1a416556654"
+    },
+    {
+      "path": "05_DATABASE/FactoryMind-Account-Assignments.sql",
+      "bytes": 6600,
+      "sha256": "71a1316beb11e318b99aca1fe7fdcae0208efb64a310e8fac90b91fbe91b7d55"
+    },
+    {
+      "path": "05_DATABASE/READ_BEFORE_SQL.txt",
+      "bytes": 680,
+      "sha256": "037012cd6b2daf33499d0b8f46b9a138dba8ea719cf0a464dbcc8035bd50519b"
+    },
+    {
+      "path": "05_DATABASE/supabase/admin/add_research_documents.sql",
+      "bytes": 117,
+      "sha256": "b1b3d37ef8a56882bb19779a8d08f8ea88226e3d6e2fc9c4c9f1f607fcc09533"
+    },
+    {
+      "path": "05_DATABASE/supabase/admin/apply_researched_demo_profiles.sql",
+      "bytes": 5943,
+      "sha256": "6c1ecc72c07adadd9072ead82fa11738534b6bac1166ee447c8c7f7c485265d2"
+    },
+    {
+      "path": "05_DATABASE/supabase/admin/correct_fanuc_reference.sql",
+      "bytes": 5085,
+      "sha256": "4f94aef632cfdfc67c51c82c0cacaff0628cdcf056e42ad0d606640e62050d3c"
+    },
+    {
+      "path": "05_DATABASE/supabase/admin/research-documents/01-research-reference.sql",
+      "bytes": 233032,
+      "sha256": "bc085837a9cc3937126642bf7ff6aea95b776b3b838daa043ade9b00688782e3"
+    },
+    {
+      "path": "05_DATABASE/supabase/admin/research-documents/02-research-reference.sql",
+      "bytes": 6125,
+      "sha256": "d043b1798f02a30e55c9df4caf9669215250434b617460cbaa8211d15a353042"
+    },
+    {
+      "path": "05_DATABASE/supabase/admin/research-documents/03-research-reference.sql",
+      "bytes": 222135,
+      "sha256": "f539cfc672fa83b8a3ffb2551b3d9c7c79baac94ee2663cab998a6c00d953496"
+    },
+    {
+      "path": "05_DATABASE/supabase/admin/research-documents/04-research-reference.sql",
+      "bytes": 6038,
+      "sha256": "72485b0a7378bc85b9385ada964aaddc9c7b60e730a2136a2045b8a79a222772"
+    },
+    {
+      "path": "05_DATABASE/supabase/admin/research-documents/05-research-reference.sql",
+      "bytes": 6079,
+      "sha256": "8bc0fabf5cf72c2237caa32b1f0688b688a871cc57f50ed525e9deee7516c91f"
+    },
+    {
+      "path": "05_DATABASE/supabase/admin/research-documents/06-research-reference.sql",
+      "bytes": 6008,
+      "sha256": "6439ce02b8ea48b099bef5a10e9a5ab08b63a79ca60257bf0b6dda764afc9e25"
+    },
+    {
+      "path": "05_DATABASE/supabase/admin/schedule_maintenance.sql",
+      "bytes": 297,
+      "sha256": "194e16c5b8f4ebb59c64fe901e47a806a8f35db0766f067ecb82f553707f4217"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611240001_factorymind.sql",
+      "bytes": 13942,
+      "sha256": "c5ab09fd0ff546d155f751a87dceef656364bc965cef160b84523dcea6913a10"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611250001_business_workspaces.sql",
+      "bytes": 11378,
+      "sha256": "14b2d6c3a73d6746f503e13868c75de4b51df676459a703db6e6897f32533949"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611250002_legacy_write_roles.sql",
+      "bytes": 1752,
+      "sha256": "26ce5c3b7baa293b5b38afe295c1ecf445c29a93e548d7442858eaf06553a0c6"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611250003_editor_portfolio.sql",
+      "bytes": 9538,
+      "sha256": "1adb43d145f1f3f67279df2c09410a2f10054c317a70b9d3ad0ac8499b6c00ca"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611250004_business_branding.sql",
+      "bytes": 2220,
+      "sha256": "4f804854058bbc505b69b8d35ab96de38ee0ff80a20f3a865b3b160e515774af"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611250005_deletion.sql",
+      "bytes": 3437,
+      "sha256": "7d13c75d323f20ecf13198f816f1146ce8dab3b675b3907ec893fd13dc2a113e"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611250006_machine_manuals.sql",
+      "bytes": 3674,
+      "sha256": "77305397ab7de081bf63f351d0d99be7205e5deced1207cb305acd400f9c8e81"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611250007_assets.sql",
+      "bytes": 8413,
+      "sha256": "599d475b30d55e92bd93c54e10fed3fb573a6b9f2c52a3620e97cc1f2cd8e807"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611250008_maintenance.sql",
+      "bytes": 28216,
+      "sha256": "1e1dcf364ee8cab1be4b1f67de5b215c7fbd5f7788f7eba58eb99c7fac6e6690"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611250009_maintenance_alerts.sql",
+      "bytes": 6063,
+      "sha256": "b73d08ae1bbaa35d9d901e9d844f818c48ddedfe976845bcc06453aca629c934"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611250010_maintenance_details.sql",
+      "bytes": 5346,
+      "sha256": "4670513de098b13b236083cb7fc570fa80b30d74f347f6bf669f93cf13d76690"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611250011_maintenance_validation.sql",
+      "bytes": 7202,
+      "sha256": "3a34fda7b444225c122e4a9394242aeef835379644b82aadeabfccd7482374a3"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611270001_workspace_onboarding.sql",
+      "bytes": 7611,
+      "sha256": "8192582f334546d0e653ed97b7a33d78c3e17292aaab32ee736dc63fde731a81"
+    },
+    {
+      "path": "05_DATABASE/supabase/migrations/202611270002_factory_profile_approval.sql",
+      "bytes": 8411,
+      "sha256": "4743cf70a16c2630c4ee152ef5b7542609597f95096a8dd67f47d038c8020f31"
+    },
+    {
+      "path": "05_DATABASE/supabase/setup/demo_accounts.sql",
+      "bytes": 6600,
+      "sha256": "71a1316beb11e318b99aca1fe7fdcae0208efb64a310e8fac90b91fbe91b7d55"
+    },
+    {
+      "path": "05_DATABASE/supabase/setup/portfolio_editor.sql",
+      "bytes": 1396,
+      "sha256": "6e190230971899fee4b57e43b7cbc78af924d0f39c8f7eabb3a72a36efaeff0d"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/README.txt",
+      "bytes": 1002,
+      "sha256": "5786a2a4d647017e6cac4c39e132748dc05c951a3e02c9a8e1e990afe6272e48"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/auth/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/auth/field-examples-financial-e-79499-duce-a-result-until-entered/financial-examples.png",
+      "bytes": 157855,
+      "sha256": "1ba02c69b4d3fa1462c11e07a8539ce9a837edfa090c3f1f84f62cc15a147902"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/auth/maintenance-maintenance-ca-e731e-ation-centre-desktop-layout/maintenance-desktop.png",
+      "bytes": 424319,
+      "sha256": "8c7a876930a0ff864b4bb3245e64128bfe0e7014d4517b96f55e27ae2157cb51"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/auth/maintenance-maintenance-ca-fe9bd-cation-centre-mobile-layout/maintenance-mobile.png",
+      "bytes": 229266,
+      "sha256": "54461cac9fc711996fe98c08e3f51e429d15e2567593750e8a5051c07a5f38a7"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/boot-production/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/examples-manuals/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/examples-manuals/manuals-editor-uploads-PDF-c0d46-te-use-the-shared-workspace/manual-library.png",
+      "bytes": 42383,
+      "sha256": "15a24c6e46f4e75a8a0923de3a6f83558f742b48299f260e409f27c762c4a35d"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/examples-manuals/manuals-generic-warning-re-f639d-erves-it-within-the-session/generic-warning.png",
+      "bytes": 38996,
+      "sha256": "94f47aba24417b8dd642ffb3b402bbe03dc900cda2778309f843e2053a2d2b34"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/examples-production/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/examples-production/field-examples-financial-e-79499-duce-a-result-until-entered/financial-examples.png",
+      "bytes": 157855,
+      "sha256": "1ba02c69b4d3fa1462c11e07a8539ce9a837edfa090c3f1f84f62cc15a147902"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/experience-production/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/experience-production/expansion-custom-palette-a-6d768-and-rejects-unreadable-text/personal-palette.png",
+      "bytes": 1213710,
+      "sha256": "b58fe967c7dce61399bd36f9c2954b58fb795f6bf322f073be21c7037bb2addb"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/experience-production/expansion-finished-simulat-7c29a-ated-results-and-can-reopen/finished-simulation-mobile.png",
+      "bytes": 492244,
+      "sha256": "7b396e7e939db02cd9d5a50e75de1d3c56949421c9ceec49cbfb218f8838e676"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/grid-production/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/grid-production/grid-transport-editor-plac-f3dd9-personal-transport-scenario/grid-editor.png",
+      "bytes": 60699,
+      "sha256": "5578b00c0b581f8990608aecaa1f55fd5a21143f26923137517184f19651b181"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/grid-production/grid-transport-mobile-grid-cb95d-inside-the-scrollable-board/mobile-grid-editor.png",
+      "bytes": 42255,
+      "sha256": "c4a954a2164d80e8b40ce3bd9907ee6e6b6da8ff96baa876c1a6086ae6226f3e"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/manual-final/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/manual-final/manuals-editor-uploads-PDF-c0d46-te-use-the-shared-workspace/manual-library.png",
+      "bytes": 25063,
+      "sha256": "d6266f19d165a7fb6ffb66556eadb0979e8f622ec0a3b57798be7e2d61ea0a8b"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/manual-final/manuals-generic-warning-re-f639d-erves-it-within-the-session/generic-warning.png",
+      "bytes": 39192,
+      "sha256": "c42686bd048402ce8029616fe169e07c2f4cc08b39d8a6ac28af0a9e18884fd8"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/password-policy-signup-rej-42aa9-bly-without-contacting-Auth/minimum-password.png",
+      "bytes": 205616,
+      "sha256": "a68662ba6787dd7e9d7e24eecf380b023b13ae6385acfca0ac8d38267dc70902"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/polish-production/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/polish-production/usability-polish-custom-th-43407--without-losing-draft-edits/machine-folders.png",
+      "bytes": 640069,
+      "sha256": "536db9063ac5f4c86a19878ce715e1a16aeb79dcb169d391eec6274e7fd777a1"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/production/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/production/expansion-3D-shares-simula-3ae43-k-without-resetting-the-run/factory-3d.png",
+      "bytes": 933307,
+      "sha256": "132cfa54a2e42cae260f4138dfe9b77f74d8ad9def86a0374511d7b09f4aa18a"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/reference/.last-run.json",
+      "bytes": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/reference/core-verified-data-dataset-switching-and-empty-date-filters-desktop/overview.png",
+      "bytes": 900804,
+      "sha256": "c57c93f765b569e0383da7a013cb4ed928e02900fa02d566fbd6e0ab73a2014e"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/reference/core-verified-data-dataset-switching-and-empty-date-filters-mobile/overview.png",
+      "bytes": 2714841,
+      "sha256": "7bd549b7b3c7b90bf6614c11038816ad9587ec5bfde7c9c0f0059d32e91e08b3"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/reference/factories-LED-profile-chan-5ac64-nes-and-comparison-baseline-desktop/lumos-overview.png",
+      "bytes": 1066944,
+      "sha256": "e1ea15baa131b36a9abb016069ca8776d22ea058639ed214749fc50a2770f4aa"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/reference/factories-LED-profile-chan-5ac64-nes-and-comparison-baseline-desktop/lumos-simulator.png",
+      "bytes": 953771,
+      "sha256": "c3f70525838a650c3073b46189d6f2aed1796a8cf95b5441cf1c6414858e1a9e"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/reference/factories-LED-profile-chan-5ac64-nes-and-comparison-baseline-mobile/lumos-overview.png",
+      "bytes": 3042265,
+      "sha256": "bd38e68df1116bba4902e9bcefbcb30b4ae75ef697d73c8f33075b79c2866379"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/browser-artifacts/reference/factories-LED-profile-chan-5ac64-nes-and-comparison-baseline-mobile/lumos-simulator.png",
+      "bytes": 2616192,
+      "sha256": "dd43027d9adfa9a749f87b63a3bb045b1c59b69e962806143487bffacb216ba2"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/html-report/index.html",
+      "bytes": 557994,
+      "sha256": "26dd61f5561a3e28667be56ab9476a4de44d188f7f83425429a7555fbcde72f6"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/anonymous-access.json",
+      "bytes": 1857,
+      "sha256": "0d25c12dfe4eb3222e988603cfc08d815245ca932718973fe303d5e4c95788be"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/branding-live.json",
+      "bytes": 470,
+      "sha256": "68d1510500c3a1072e28a832474421254893273dd45df2ad03627e89c1f01a87"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/business-rls-local.json",
+      "bytes": 6048,
+      "sha256": "f583834abe60f063496c9fe3a42ec4043542189910d10b546dbb0ac7af6c6a15"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/businesses-live.json",
+      "bytes": 729,
+      "sha256": "cd13fa35359f09a72ff52a0162b10cba131f3395e98f080d4e38b25f2443972e"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/data-quality.json",
+      "bytes": 26625,
+      "sha256": "4933d3333c92dfd8c4bb66bcc1ece685cebb0ceb56cc77fae51aba22af991d69"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/deletion-live.json",
+      "bytes": 245,
+      "sha256": "a0bf03b5b32bfc389703b73d2f7c5bc12211e72d887bdde5c5b83423f6679bfd"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/demo-assignments-local.json",
+      "bytes": 205,
+      "sha256": "11c72a860717447e6aa693a1cf3b87c1b5727f06ea42e188f6db34129de37942"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/demo-roles.json",
+      "bytes": 704,
+      "sha256": "88e2946b34de1d5aa4ead68d7c9c2ea0e6a6eb8aab05219e280498597ed61c78"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/e2e-summary.json",
+      "bytes": 7356,
+      "sha256": "8edb4ef66c47397be3752ef3e6b6ea454949ac58733e99b8280ba8188e6cb63c"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/editor-roles-live.json",
+      "bytes": 481,
+      "sha256": "e0e2bae7f440e6d11b8f77dff2750b949dd1eeb68b6a8d93d50a2201318565ce"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/expansion-live.json",
+      "bytes": 715,
+      "sha256": "cae5ababf46fb629d6d6e760a9b85d168fb2973d316389ecb240b2c325cb8460"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/final-ui-run-2026-11-26.json",
+      "bytes": 857,
+      "sha256": "7b7cb6b5e333c58d8391229e3bf3d085f156a015f9171692f7c78afdb645bc39"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/flagged-records.json",
+      "bytes": 14632,
+      "sha256": "0e7a1e20079efd9f40a1e8ab728170ac11c16d4993595fab2e9d80d612abeb39"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/live-database.json",
+      "bytes": 464,
+      "sha256": "8896a801bd5e45e5b80f2b7930f474d61fedad528e7da5f97cd064b0234e6a2f"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/maintenance-live.json",
+      "bytes": 1084,
+      "sha256": "ec7510d0850a288fecf5108477820a32f5dd47d71e51b4caccabfc4c47beb400"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/maintenance-local.json",
+      "bytes": 4012,
+      "sha256": "8b387ca63c998a8bd9f0c55be1dc6ea68246b49b58d11be98d6005521de42b86"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/manuals-live.json",
+      "bytes": 246,
+      "sha256": "ad54ab562866a1cb1be53c53a4aef778c9b551ce2ed233003adabb843704fe8b"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/password-policy.json",
+      "bytes": 174,
+      "sha256": "2ad2b26ece413cf980ddcba1c465d4716978e9ce65f1c97ca5ca7f983031d369"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/phase-1.html",
+      "bytes": 20524,
+      "sha256": "9a769b15cf763e6ee469072f7390e3c435a1ccd7f50e934d64ccc83cf4bfbab4"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/signup-rate-limit.json",
+      "bytes": 377,
+      "sha256": "1ef50b7ae394faeac2a1402fe53c811b22d6f4c44dde8f21168586e7bf5b050b"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/translation-coverage.json",
+      "bytes": 66,
+      "sha256": "2975d69342584803e2db97fda4bd14470a85bd0aea32e7c57fbcfc9ada61b455"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/unit-run-2026-11-26.json",
+      "bytes": 243,
+      "sha256": "4741775f0038d98b858717f84de8469d7b3e158ad307aa9d2bb5f7c2ec889aa7"
+    },
+    {
+      "path": "06_TESTS_AND_REPORTS/reports/unit-tests.json",
+      "bytes": 33509,
+      "sha256": "7d2f2551a0b75a02014f9e71ed80e5397ea92fc5368925501ce9b17bafd92a7f"
+    },
+    {
+      "path": "07_LOCAL_CONFIGURATION/README.txt",
+      "bytes": 308,
+      "sha256": "5ac0b0d04e14773d2a631c9b499a7e3a2e4f8a11c941119bfd92bb1c16a3779e"
+    },
+    {
+      "path": "08_INVENTORY/Verify-Package.py",
+      "bytes": 583,
+      "sha256": "34e38e7a201a5350ea1d84d8bf3b5de25dcaa392d705901e8d8a28d6f29e6c5b"
+    },
+    {
+      "path": "09_тестови_данни/HeavyClay-Original-Measured-Data/DowntimeDataset.csv",
+      "bytes": 91259,
+      "sha256": "4664bc533007cf3058759da9540b80280f681a4c71f75c703b8e7385c208950e"
+    },
+    {
+      "path": "09_тестови_данни/HeavyClay-Original-Measured-Data/DowntimeDataset_afterLSS.csv",
+      "bytes": 3131020,
+      "sha256": "0a0c152992118d31a68fb5e927a44ef98a7736b6bd6a871d0d5eeb16909fba07"
+    },
+    {
+      "path": "09_тестови_данни/HeavyClay-Original-Measured-Data/OEEdataset.csv",
+      "bytes": 5623,
+      "sha256": "63345e0ff79730e94b38b1b22dbc635c37680079de73632a10ec7dccd9c9dbcd"
+    },
+    {
+      "path": "09_тестови_данни/HeavyClay-Original-Measured-Data/OEEdataset_afterLSS.csv",
+      "bytes": 4721,
+      "sha256": "33a0c4703c8defe596bee5a45026ceed4225407192f32ec9bd08ede6e1c75568"
+    },
+    {
+      "path": "09_тестови_данни/HeavyClay-Original-Measured-Data/README.md",
+      "bytes": 8185,
+      "sha256": "feaf0fd26ad236de5d258ab3e44d600456213ab9a2bf23c44a3644defd753195"
+    },
+    {
+      "path": "09_тестови_данни/HeavyClay-Original-Measured-Data/SOURCE-AND-LICENSE.txt",
+      "bytes": 369,
+      "sha256": "c5c32d9e1c327f8a462c2df3e5ad1c63c75b18f997cf424596a1d0d3b25fa5c3"
+    },
+    {
+      "path": "09_тестови_данни/LumosAuto-Synthetic-Demo-Data/LumosAuto_Downtime_SYNTHETIC_after.csv",
+      "bytes": 18830,
+      "sha256": "f858955001e50999c97e1b2646f7bf9d7740c8d8dce7e0b360b8fde083a7913a"
+    },
+    {
+      "path": "09_тестови_данни/LumosAuto-Synthetic-Demo-Data/LumosAuto_Downtime_SYNTHETIC_before.csv",
+      "bytes": 18774,
+      "sha256": "4da94587b67a270c17ed6afc7ad9f3ee42c06f2d10184d21f0f55734a378384a"
+    },
+    {
+      "path": "09_тестови_данни/LumosAuto-Synthetic-Demo-Data/LumosAuto_OEE_SYNTHETIC_after.csv",
+      "bytes": 2585,
+      "sha256": "c16e9cb13943918092adfe8b071f3a73e0c1fa8e30370a32e6ed993a11299760"
+    },
+    {
+      "path": "09_тестови_данни/LumosAuto-Synthetic-Demo-Data/LumosAuto_OEE_SYNTHETIC_before.csv",
+      "bytes": 2555,
+      "sha256": "812715bbda0dededab758f0cf78752d46f0ba3da28a7e93607fbefad06f62077"
+    },
+    {
+      "path": "09_тестови_данни/LumosAuto-Synthetic-Demo-Data/README.txt",
+      "bytes": 879,
+      "sha256": "eb2e3c44ae0f7f3f41f2bc40fc80d4b41021b19d034e4f0afeb859c8a4b57483"
+    },
+    {
+      "path": "09_тестови_данни/LumosAuto-Synthetic-Demo-Data/SOURCE-AND-LICENSE.txt",
+      "bytes": 156,
+      "sha256": "7a8706497e438adc6f84f1e8f1d8a4b64168cad48540cad30780f7017adc110f"
+    },
+    {
+      "path": "09_тестови_данни/VerdePack-Synthetic-Demo-Data/README.txt",
+      "bytes": 891,
+      "sha256": "a59202fd810edaf1a1ed07c2fa8e5305bd428f8c436ee9a7cce9012ce4d32dbf"
+    },
+    {
+      "path": "09_тестови_данни/VerdePack-Synthetic-Demo-Data/SOURCE-AND-LICENSE.txt",
+      "bytes": 155,
+      "sha256": "db9301c4fa7922c9053fe91314f5c0a0f5c3bcdd09381ad57ee56ab2f9cd708d"
+    },
+    {
+      "path": "09_тестови_данни/VerdePack-Synthetic-Demo-Data/VerdePack_Downtime_SYNTHETIC_after.csv",
+      "bytes": 19683,
+      "sha256": "20b46868d63b09f005207fce511b34a279245ab844433de3767cddf50a858ae7"
+    },
+    {
+      "path": "09_тестови_данни/VerdePack-Synthetic-Demo-Data/VerdePack_Downtime_SYNTHETIC_before.csv",
+      "bytes": 19623,
+      "sha256": "c66ae012f58ed5a7bb11e4145740c1c107192a2bb8789a790902b612948e3634"
+    },
+    {
+      "path": "09_тестови_данни/VerdePack-Synthetic-Demo-Data/VerdePack_OEE_SYNTHETIC_after.csv",
+      "bytes": 2612,
+      "sha256": "294247d809231a32e6b29a594fd804d2c23580b5844a157794be54ea2b5e6352"
+    },
+    {
+      "path": "09_тестови_данни/VerdePack-Synthetic-Demo-Data/VerdePack_OEE_SYNTHETIC_before.csv",
+      "bytes": 2566,
+      "sha256": "409abbd0a7d9824221f34fe3f7f64f9727ac71a9483ae99678c8abdc21202f94"
+    },
+    {
+      "path": "10_Истински ръководства машини pdf/HeavyClay/HAENDLE-FUTURA-II-technical-brochure.pdf",
+      "bytes": 1206996,
+      "sha256": "ca0f9a1711f65f3564aebe0e2758cc2f8a4501ee58672033e82c9e60110833aa"
+    },
+    {
+      "path": "11_FactoryMind-Render/README.md",
+      "bytes": 263,
+      "sha256": "bbb9e2c4236498382eaf17252ec6f40d8529acb0175e5431b67edd4ac6d12a82"
+    },
+    {
+      "path": "11_FactoryMind-Render/render.yaml",
+      "bytes": 207,
+      "sha256": "a4226da70f455c7c305f35742df13f1c0ee712957d807b678310c8b3d9ff3648"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/MaintenancePage-B8mgzE3_.js",
+      "bytes": 97446,
+      "sha256": "a08b67b704cd9c73c84fb840a27e5acf406bfff470b53677c7f475b68c094bff"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/MaintenancePage-DImGlcKW.js",
+      "bytes": 97446,
+      "sha256": "34e4cab032b74a9f95022ae8b4fe1cbdf043590ce9ba4c5a5cd8df25e4276351"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/MaintenancePage-_HmkOJEy.js",
+      "bytes": 97446,
+      "sha256": "e007d378ef3e996f6f61f67be4a89d86cb9d38ac171086cc9587f4ca765af98b"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/charts-CufDkeVN.js",
+      "bytes": 484376,
+      "sha256": "6ca4d308262adac741b889035300e4878bc3433dd71ecfff03c574dc801293d3"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/index-BcwDQFWe.css",
+      "bytes": 138734,
+      "sha256": "2ce180d3dd9c22e00cd035df93776519415444cd0d0d46b117db65ad4cfaeb2e"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/index-CEsQVBmK.js",
+      "bytes": 1002967,
+      "sha256": "7633e41d20eb93dbd6189d7d7765f73811ae47fbdcc5b9c1170b9a6054813aa4"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/index-DoFS5H7P.js",
+      "bytes": 1003492,
+      "sha256": "e63e0e35e0ded00bba70a9b503112d778e499d29601ec8b1ce943d8013b598fa"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/index-P9tNfs0k.js",
+      "bytes": 1001947,
+      "sha256": "35b6116c37fd0657f2dc0500598c3a57f7fc36a1bf077ee01be52c3206a0e8e3"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-cyrillic-400-normal-HOLc17fK.woff",
+      "bytes": 9780,
+      "sha256": "6e441a6c94788318fa02b6d0a633aa29eebe27b69c6567eb1e59b4edc68ed70e"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-cyrillic-400-normal-obahsSVq.woff2",
+      "bytes": 7712,
+      "sha256": "f0bb586459ce8f09b238285040f17e3e9e9538b2c5a7aae0775194e33c36c3c3"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-cyrillic-500-normal-BasfLYem.woff2",
+      "bytes": 7900,
+      "sha256": "b77a86ec16aadc157f4a99e8898d71cd75ea264753d9bdf13f962f8c3988cbb0"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-cyrillic-500-normal-CxZf_p3X.woff",
+      "bytes": 9940,
+      "sha256": "5be18e0345781cb882a267798518553c0e915174fc70731ab5f085ca64ba1ebc"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-cyrillic-600-normal-4D_pXhcN.woff",
+      "bytes": 9936,
+      "sha256": "cc190ed1b64eb650a4ad7e97c7a668cb8b34acd9c4c7f7bf4372c0cbacd35795"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-cyrillic-600-normal-CWCymEST.woff2",
+      "bytes": 7972,
+      "sha256": "6c2a37f82a676bcd441b735e4e2cda4edb8873a059ab9c362a84f0711f257041"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-cyrillic-700-normal-CjBOestx.woff2",
+      "bytes": 7904,
+      "sha256": "5917871d3cc970d8ce195101cbf65c1f68ec948022eb6070030342bb7edfb3bb"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-cyrillic-700-normal-DrXBdSj3.woff",
+      "bytes": 9912,
+      "sha256": "72b6daa49173e531027d8a260ef128e142a165811cab6a2875eefe0c3c58fa0e"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-latin-400-normal-C38fXH4l.woff2",
+      "bytes": 23664,
+      "sha256": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-latin-400-normal-CyCys3Eg.woff",
+      "bytes": 30696,
+      "sha256": "e20fa0b4fd2dd26e4d14b3ac3cc922509c3a63fa5e910e90c614544aa042dd45"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-latin-500-normal-BL9OpVg8.woff",
+      "bytes": 31284,
+      "sha256": "9b42c108da48b5ed55a3072e815ffee2d271562e6c0dd6998910e8f9c09e0a3d"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-latin-500-normal-Cerq10X2.woff2",
+      "bytes": 24272,
+      "sha256": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-latin-600-normal-CiBQ2DWP.woff",
+      "bytes": 31260,
+      "sha256": "6a9cb3a509b4eeaf12b7dda6c4aacac3e85d07f4201bf4dd716e332e692b87bd"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-latin-600-normal-LgqL8muc.woff2",
+      "bytes": 24452,
+      "sha256": "f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-latin-700-normal-BLAVimhd.woff",
+      "bytes": 31320,
+      "sha256": "7c5ed5655730de337704d3fc94628515cd7e3d8d32368871709bf56ac0397e7a"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/inter-latin-700-normal-Yt3aPRUw.woff2",
+      "bytes": 24356,
+      "sha256": "6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/optimization.worker-D2QzGHOU.js",
+      "bytes": 7015,
+      "sha256": "94b3f97ea2e2c0e710dd18ba855582a7b2e60a1c77d8e0a781952f52c6eba0f0"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/pdf-DnloWjiT.js",
+      "bytes": 451887,
+      "sha256": "17eafb44c23eebfcedff14b3129eb6741ba9646d6bbd2fb6e7ac36b297c0c546"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/pdf.worker.min-CIqJB0yW.mjs",
+      "bytes": 1271915,
+      "sha256": "1e64c8240e54735ec5913b37acd5134747799cb8c6bb3777c70adbc01232d2aa"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/assets/summary.worker-DQZl_1Pj.js",
+      "bytes": 5712,
+      "sha256": "6106f966ebbb7b230c1c3e4f06077415cf1f82e5029208951311b11647712e97"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/DowntimeDataset.csv",
+      "bytes": 91259,
+      "sha256": "4664bc533007cf3058759da9540b80280f681a4c71f75c703b8e7385c208950e"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/DowntimeDataset_afterLSS.csv",
+      "bytes": 3131020,
+      "sha256": "0a0c152992118d31a68fb5e927a44ef98a7736b6bd6a871d0d5eeb16909fba07"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/OEEdataset.csv",
+      "bytes": 5623,
+      "sha256": "63345e0ff79730e94b38b1b22dbc635c37680079de73632a10ec7dccd9c9dbcd"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/OEEdataset_afterLSS.csv",
+      "bytes": 4721,
+      "sha256": "33a0c4703c8defe596bee5a45026ceed4225407192f32ec9bd08ede6e1c75568"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/SOURCE-README.md",
+      "bytes": 8185,
+      "sha256": "feaf0fd26ad236de5d258ab3e44d600456213ab9a2bf23c44a3644defd753195"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/archives/HeavyClay-Original-Measured-Data.zip",
+      "bytes": 44066,
+      "sha256": "f8ee6b012a1c2f8088f6d0832cb5fd567d147da02d2164f25af095f7c302c909"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/archives/LumosAuto-Synthetic-Demo-Data.zip",
+      "bytes": 6123,
+      "sha256": "f66bce212b6c31e0bbb58dc7cf26f83d0f51201eac31a5ff9577dc62be66fea0"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/archives/VerdePack-Synthetic-Demo-Data.zip",
+      "bytes": 6223,
+      "sha256": "83a12feda4612b25f3ab13b605122dcbb2a9fae518e95968e5ca225b4181bbac"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/lumos-led/LumosAuto_Downtime_SYNTHETIC_after.csv",
+      "bytes": 18830,
+      "sha256": "f858955001e50999c97e1b2646f7bf9d7740c8d8dce7e0b360b8fde083a7913a"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/lumos-led/LumosAuto_Downtime_SYNTHETIC_before.csv",
+      "bytes": 18774,
+      "sha256": "4da94587b67a270c17ed6afc7ad9f3ee42c06f2d10184d21f0f55734a378384a"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/lumos-led/LumosAuto_OEE_SYNTHETIC_after.csv",
+      "bytes": 2585,
+      "sha256": "c16e9cb13943918092adfe8b071f3a73e0c1fa8e30370a32e6ed993a11299760"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/lumos-led/LumosAuto_OEE_SYNTHETIC_before.csv",
+      "bytes": 2555,
+      "sha256": "812715bbda0dededab758f0cf78752d46f0ba3da28a7e93607fbefad06f62077"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/lumos-led/README.txt",
+      "bytes": 879,
+      "sha256": "eb2e3c44ae0f7f3f41f2bc40fc80d4b41021b19d034e4f0afeb859c8a4b57483"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/lumos-led/factory.lumos-led.json",
+      "bytes": 3401,
+      "sha256": "4c482309d296733cdc1ee0f6ce50c558e190f09ea428fbe5aa6a4b34110d23c7"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/lumos-led/manifest.json",
+      "bytes": 827,
+      "sha256": "1a2b1ead9aa5330f6002d3a7f6d34cfde3ab37ff1c108cbf0f7909ae0995251b"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/scenarios/HeavyClay-demo-simulation.json",
+      "bytes": 1688,
+      "sha256": "0d71b958d793c838f97bb50608beba11b2f0e7fbb45f6555f1177b020b1cc4b9"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/verde-pack/README.txt",
+      "bytes": 891,
+      "sha256": "a59202fd810edaf1a1ed07c2fa8e5305bd428f8c436ee9a7cce9012ce4d32dbf"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/verde-pack/VerdePack_Downtime_SYNTHETIC_after.csv",
+      "bytes": 19683,
+      "sha256": "20b46868d63b09f005207fce511b34a279245ab844433de3767cddf50a858ae7"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/verde-pack/VerdePack_Downtime_SYNTHETIC_before.csv",
+      "bytes": 19623,
+      "sha256": "c66ae012f58ed5a7bb11e4145740c1c107192a2bb8789a790902b612948e3634"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/verde-pack/VerdePack_OEE_SYNTHETIC_after.csv",
+      "bytes": 2612,
+      "sha256": "294247d809231a32e6b29a594fd804d2c23580b5844a157794be54ea2b5e6352"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/verde-pack/VerdePack_OEE_SYNTHETIC_before.csv",
+      "bytes": 2566,
+      "sha256": "409abbd0a7d9824221f34fe3f7f64f9727ac71a9483ae99678c8abdc21202f94"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/verde-pack/factory.verde-pack.json",
+      "bytes": 3497,
+      "sha256": "eb64d0a0be534b545f7f776229929904221423ee910a6ffc052e0b05a629a394"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/data/verde-pack/manifest.json",
+      "bytes": 827,
+      "sha256": "d0e9678a01187c1467660d5bbc91abcea8398f3d6938e075e34587b48fd75300"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/favicon.svg",
+      "bytes": 230,
+      "sha256": "6ddc4b50933c17c299e6227447f2890f5f41d0bda220bee53722799f5172582f"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/index.html",
+      "bytes": 2786,
+      "sha256": "966f3479f5343779ccd3ca2c6d6f1e8aea2158fcbdf1a4b3708f1978be0c5780"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/licenses/THIRD-PARTY.txt",
+      "bytes": 543038,
+      "sha256": "21f5a4c51cf475e0014e086c68e4023a6ce2ff357df93f08106dc6f4f063bfdd"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/nav-overflow.js",
+      "bytes": 4184,
+      "sha256": "7cc586165b982ed719831775eec1d1ffa031b6da446b891e13b094aee3d4809e"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/reports/data-quality.json",
+      "bytes": 26625,
+      "sha256": "4933d3333c92dfd8c4bb66bcc1ece685cebb0ceb56cc77fae51aba22af991d69"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/reports/flagged-records.json",
+      "bytes": 14632,
+      "sha256": "0e7a1e20079efd9f40a1e8ab728170ac11c16d4993595fab2e9d80d612abeb39"
+    },
+    {
+      "path": "11_FactoryMind-Render/site/reports/phase-1.html",
+      "bytes": 20524,
+      "sha256": "9a769b15cf763e6ee469072f7390e3c435a1ccd7f50e934d64ccc83cf4bfbab4"
+    },
+    {
+      "path": "12_Документация_Презентация_Брошура/FactoryMind-Broshura.pdf",
+      "bytes": 645422,
+      "sha256": "ba501632b916b26c975861f841b2ec697c696b9859c9889b5bea2730ec7416d8"
+    },
+    {
+      "path": "12_Документация_Презентация_Брошура/FactoryMind-Zashtita.pdf",
+      "bytes": 303083,
+      "sha256": "c8e035271e7b51c09ec7b55ece72328ae6719f94654413afa4f81480556a37e3"
+    },
+    {
+      "path": "12_Документация_Презентация_Брошура/FactoryMind-Zashtita.pptx",
+      "bytes": 1299775,
+      "sha256": "abc43ca816c5f558391b91ea0d8a6ee34399a7d078363b79c1ed8eb923574c9f"
+    },
+    {
+      "path": "12_Документация_Презентация_Брошура/FactoryMind.docx",
+      "bytes": 678123,
+      "sha256": "dca2f13e9f01d039b8d9b0d89d6add53462e49f6de9fedb140ee3a15d5945b74"
+    },
+    {
+      "path": "Start FactoryMind.command",
+      "bytes": 1324,
+      "sha256": "d43f637548c7ebe99cee79792c5d8ffcd007614f9d05372c99645bb43fd77631"
+    }
+  ]
+}
