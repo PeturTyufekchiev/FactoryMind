@@ -1,0 +1,28 @@
+{
+  "dataOrigin": "synthetic",
+  "seed": 20261125,
+  "generator": "scripts/generate_verde_demo.py",
+  "generatorVersion": 1,
+  "files": [
+    {
+      "name": "VerdePack_OEE_SYNTHETIC_before.csv",
+      "records": 20,
+      "sha256": "409abbd0a7d9824221f34fe3f7f64f9727ac71a9483ae99678c8abdc21202f94"
+    },
+    {
+      "name": "VerdePack_Downtime_SYNTHETIC_before.csv",
+      "records": 80,
+      "sha256": "c66ae012f58ed5a7bb11e4145740c1c107192a2bb8789a790902b612948e3634"
+    },
+    {
+      "name": "VerdePack_OEE_SYNTHETIC_after.csv",
+      "records": 20,
+      "sha256": "294247d809231a32e6b29a594fd804d2c23580b5844a157794be54ea2b5e6352"
+    },
+    {
+      "name": "VerdePack_Downtime_SYNTHETIC_after.csv",
+      "records": 80,
+      "sha256": "20b46868d63b09f005207fce511b34a279245ab844433de3767cddf50a858ae7"
+    }
+  ]
+}

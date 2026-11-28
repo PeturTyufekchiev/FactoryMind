@@ -1,0 +1,68 @@
+import {mockOperator} from './fixtures';
+import {test,expect,type Page} from '@playwright/test';
+const message='Паролата трябва да съдържа минимум 8 символа.';
+test('signup rejects seven characters visibly without contacting Auth',async({page})=>{
+  let writes=0;
+  await page.route('**/auth/v1/**',async route=>{writes++;await route.fulfill({status:400,json:{error_code:'unexpected_request'}});});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Създай акаунт',exact:true}).click();
+  await page.getByLabel('Име',{exact:true}).fill('Test operator');
+  await page.getByLabel('Имейл',{exact:true}).fill('test@example.invalid');
+  await page.getByLabel('Парола',{exact:true}).fill('1234567');
+  await page.getByLabel('Потвърдете паролата',{exact:true}).fill('1234567');
+  await page.getByRole('button',{name:'Създай профил',exact:true}).click();
+  await expect(page.getByRole('alert')).toHaveText(message);
+  await page.screenshot({path:test.info().outputPath('minimum-password.png'),fullPage:true});
+  expect(writes).toBe(0);
+});
+test('signup accepts eight characters and shows confirmation instructions (mocked Auth)',async({page})=>{
+  let received:Record<string,unknown>|null=null;
+  await page.route('**/auth/v1/signup**',async route=>{received=route.request().postDataJSON();await route.fulfill({status:200,json:{id:'00000000-0000-4000-a000-000000000099',aud:'authenticated',role:'authenticated',email:'test@example.invalid',identities:[],user_metadata:{},app_metadata:{provider:'email'},created_at:new Date().toISOString()}});});
+  await page.goto('/');await page.getByRole('button',{name:'Създай акаунт',exact:true}).click();
+  await page.getByLabel('Име',{exact:true}).fill('Test operator');
+  await page.getByLabel('Имейл',{exact:true}).fill('test@example.invalid');
+  await page.getByLabel('Парола',{exact:true}).fill('12345678');
+  await page.getByLabel('Потвърдете паролата',{exact:true}).fill('12345678');
+  await page.getByRole('button',{name:'Създай профил',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('Проверете пощата си');
+  expect(received).toMatchObject({password:'12345678',data:{display_name:'Test operator'}});
+  expect(received).not.toHaveProperty('role');
+});
+test('login allows an existing seven-character password to reach Auth (mocked Auth)',async({page})=>{
+  let requests=0;
+  await page.route('**/auth/v1/token**',async route=>{requests++;await route.fulfill({status:400,json:{error_code:'invalid_credentials',msg:'Invalid login credentials'}});});
+  await page.goto('/');await page.getByLabel('Имейл',{exact:true}).fill('test@example.invalid');
+  await page.getByLabel('Парола',{exact:true}).fill('1234567');
+  await page.getByRole('button',{name:'Влез в FactoryMind',exact:true}).click();
+  await expect(page.getByRole('alert')).toContainText('Неуспешен вход.');expect(requests).toBe(1);
+});
+test('password change rejects short or mismatched passwords without an update request (mocked session)',async({page})=>{
+  await mockOperator(page);let updates=0;page.on('request',r=>{if(r.method()==='PUT'&&r.url().includes('/auth/v1/user'))updates++;});
+  await page.getByLabel('Текуща парола',{exact:true}).fill('oldpass');
+  await page.getByLabel('Нова парола',{exact:true}).fill('1234567');
+  await page.getByLabel('Потвърдете новата парола',{exact:true}).fill('1234567');
+  await page.getByRole('button',{name:'Смени паролата',exact:true}).click();
+  await expect(page.getByRole('alert')).toHaveText(message);
+  await page.getByLabel('Нова парола',{exact:true}).fill('12345678');
+  await page.getByLabel('Потвърдете новата парола',{exact:true}).fill('87654321');
+  await page.getByRole('button',{name:'Смени паролата',exact:true}).click();
+  await expect(page.getByRole('alert')).toHaveText('Паролите не съвпадат.');expect(updates).toBe(0);
+});
+test('password change accepts eight characters and clears secret fields (mocked session)',async({page})=>{
+  await mockOperator(page);
+  await page.getByLabel('Текуща парола',{exact:true}).fill('oldpass');
+  await page.getByLabel('Нова парола',{exact:true}).fill('12345678');
+  await page.getByLabel('Потвърдете новата парола',{exact:true}).fill('12345678');
+  await page.getByRole('button',{name:'Смени паролата',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('Паролата е сменена успешно.');
+  await expect(page.getByLabel('Нова парола',{exact:true})).toHaveValue('');
+  await expect(page.getByLabel('Текуща парола',{exact:true})).toHaveValue('');
+});
+test('password change checks the old password before sending an update (mocked session)',async({page})=>{
+  await mockOperator(page);let updates=0;page.on('request',r=>{if(r.method()==='PUT'&&r.url().includes('/auth/v1/user'))updates++;});
+  await page.getByLabel('Текуща парола',{exact:true}).fill('wrong-current-password');
+  await page.getByLabel('Нова парола',{exact:true}).fill('12345678');
+  await page.getByLabel('Потвърдете новата парола',{exact:true}).fill('12345678');
+  await page.getByRole('button',{name:'Смени паролата',exact:true}).click();
+  await expect(page.getByRole('alert')).toContainText('Текущата парола е неправилна');expect(updates).toBe(0);
+});

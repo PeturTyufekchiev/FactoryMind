@@ -1,0 +1,72 @@
+import {useState,type FormEvent} from 'react';
+import type {User} from '@supabase/supabase-js';
+import {Factory,ShieldCheck,ArrowUpRight,Layers3,Activity,LockKeyhole,LoaderCircle} from 'lucide-react';
+import {rateLimitSnapshot} from '../lib/auth-rate-limit';
+import {SignupRateLimit,useSignupRateLimit} from './SignupRateLimit';
+import {Field,Note,Panel} from './ui';
+import {supabase} from '../lib/auth';
+import {MIN_PASSWORD_LENGTH,PASSWORD_LENGTH_MESSAGE,validateNewPassword} from '../domain/password';
+
+export function Brand(){return <div className="brand"><span className="brand-mark"><Factory size={22} strokeWidth={1.7}/></span><div>factory<span>mind</span><small>PRODUCTION INTELLIGENCE</small></div></div>;}
+function authFailure(code:string|undefined,action:'login'|'signup'|'password',detail?:string) {
+  if(code==='weak_password')return PASSWORD_LENGTH_MESSAGE;
+  if(code==='same_password')return 'Новата парола трябва да е различна от текущата.';
+  if(code==='over_email_send_rate_limit')return 'Достигнат е лимитът за изпращане на потвърждаващи имейли.';
+  if(code==='over_request_rate_limit')return 'Твърде много заявки за регистрация. Вижте времето за изчакване по-долу.';
+  if(code==='signup_disabled')return 'Създаването на нови акаунти временно е изключено.';
+  if(action==='signup'&&(code==='user_already_exists'||code==='email_exists'||/user already registered|already exists/i.test(detail??'')))return 'Този имейл вече има профил. Изберете „Вход“ и използвайте съществуващата парола.';
+  if(action==='login')return 'Неуспешен вход. Проверете данните и конфигурацията на профила.';
+  if(action==='signup')return 'Неуспешна регистрация. Проверете въведените данни или използвайте вход.';
+  return 'Неуспешна смяна. Проверете текущата парола. Ако сесията е изтекла, влезте отново.';
+}
+export function Login({error,user,onLogout}:{error:string;user:User|null;onLogout:()=>void}) {
+  const [mode,setMode]=useState<'login'|'signup'>('login');
+  const [email,setEmail]=useState(''),[name,setName]=useState(''),[password,setPassword]=useState(''),[confirmation,setConfirmation]=useState('');
+  const [localError,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+  const [intent,setIntent]=useState('wait'),[workspaceName,setWorkspaceName]=useState(''),[workspaceCode,setWorkspaceCode]=useState('');
+  const signup=mode==='signup';
+  const rateLimit=useSignupRateLimit();const signupBlocked=signup&&rateLimit.seconds!==null&&rateLimit.seconds>0;
+  function switchMode(next:'login'|'signup'){setMode(next);setPassword('');setConfirmation('');setError('');setMessage('');}
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!supabase||busy||signupBlocked)return;setError('');setMessage('');
+    if(signup){const issue=validateNewPassword(password,confirmation);if(issue){setError(issue);return;}}
+    if(!event.currentTarget.reportValidity())return;
+    setBusy(true);
+    try {
+      if(signup){
+        const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:name.trim(),workspace_intent:intent,workspace_name:intent==='owner'?workspaceName.trim():undefined,workspace_code:intent==='join'?workspaceCode.trim():undefined},emailRedirectTo:window.location.origin}});
+        if(error){setError(authFailure(error.code??(error.status===429?(rateLimitSnapshot()?.kind==='email'?'over_email_send_rate_limit':'over_request_rate_limit'):undefined),'signup',error.message));return;}
+        setPassword('');setConfirmation('');
+        if(data.session)window.location.hash='settings';
+        else setMessage('Профилът е създаден. Влезте с имейла и паролата си.');
+      }else{
+        // Existing short passwords must remain usable so their owner can sign in and replace them.
+        const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
+        if(error)setError(authFailure(error.code,'login'));
+      }
+    }catch{setError('Няма връзка със сървъра. Опитайте отново.');}finally{setBusy(false);}
+  }
+  return <div className="login-page"><div className="login-art"><div className="login-aurora" aria-hidden="true"/><Brand/><div className="login-copy"><div className="eyebrow">ПРОИЗВОДСТВЕНА ИНТЕЛИГЕНТНОСТ</div><h1>Всяка минута<br/>има значение<span>.</span></h1><p>Превърнете производствените данни в решения,<br/>които можете да обясните.</p><div className="login-blueprint" aria-hidden="true"><div className="blueprint-orbit orbit-one"/><div className="blueprint-orbit orbit-two"/><div className="blueprint-core"><Factory size={54} strokeWidth={1}/></div><div className="blueprint-chip chip-source"><Layers3 size={17}/><span>01 / ДАННИ</span></div><div className="blueprint-chip chip-flow"><Activity size={17}/><span>02 / ПРОЦЕС</span></div><div className="blueprint-chip chip-result"><ArrowUpRight size={17}/><span>03 / РЕШЕНИЕ</span></div><span className="blueprint-caption">SIMULATE. ANALYZE. OPTIMIZE.</span></div></div><span className="micro muted">FactoryMind 1.0 · Производствени анализи и симулации</span></div><div className="login-form"><div><span className="badge"><ShieldCheck size={13}/> Supabase Authentication</span><h2>{signup?'Създайте своя профил.':'Добре дошли отново.'}</h2><p className="muted">{signup?'Изберете как да започнете с фирмения си профил. След регистрация можете да влезете веднага.':'Влезте в производствената лаборатория.'}</p>{(localError||error)&&<div role="alert"><Note tone="error">{localError||error}</Note></div>}{message&&<div role="status"><Note>{message}</Note></div>}{signup&&<SignupRateLimit {...rateLimit}/ >}{user?<button className="button primary full" onClick={onLogout}>Излез и влез с друг профил</button>:<><div className="segmented auth-switch"><button type="button" className={!signup?'active':''} onClick={()=>switchMode('login')}>Вход</button><button type="button" className={signup?'active':''} onClick={()=>switchMode('signup')}>Създай акаунт</button></div><form noValidate onSubmit={submit}>{signup&&<><Field label="Фирмен достъп"><select value={intent} onChange={e=>setIntent(e.target.value)}><option value="wait">Чакам покана</option><option value="join">Кандидатствам към фирма</option><option value="owner">Администратор / собственик на нова фирма</option></select></Field>{intent==='owner'&&<Field label="Име на фирмата"><input value={workspaceName} maxLength={200} required onChange={e=>setWorkspaceName(e.target.value)}/></Field>}{intent==='join'&&<Field label="Код на фабриката"><input value={workspaceCode} required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" onChange={e=>setWorkspaceCode(e.target.value)}/></Field>}</>}{signup&&<Field label="Име"><input aria-label="Име" autoComplete="name" required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></Field>}<Field label="Имейл"><input aria-label="Имейл" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></Field><Field label="Парола"><input aria-label="Парола" type="password" autoComplete={signup?'new-password':'current-password'} minLength={signup?MIN_PASSWORD_LENGTH:undefined} aria-describedby={signup?'signup-password-hint':undefined} required value={password} onChange={e=>setPassword(e.target.value)}/>{signup&&<small id="signup-password-hint" className={password&&validateNewPassword(password)?'warning-text':''}>Минимум 8 символа.</small>}</Field>{signup&&<Field label="Потвърдете паролата"><input aria-label="Потвърдете паролата" type="password" autoComplete="new-password" required value={confirmation} onChange={e=>setConfirmation(e.target.value)}/></Field>}<button type="submit" className="button primary full" disabled={busy||signupBlocked}>{busy?<LoaderCircle size={16} className="spin"/>:<LockKeyhole size={16}/>} {busy?'Обработване…':signupBlocked?'Изчакайте посоченото време':signup?'Създай профил':'Влез в FactoryMind'}</button></form></>}<p className="micro muted">Администраторската роля се задава отделно. Паролите се обработват от Supabase Authentication. Поканата за фабрика се свързва с имейла на профила.</p></div></div></div>;
+}
+export function PasswordChangeForm(){
+  const [current,setCurrent]=useState(''),[password,setPassword]=useState(''),[confirmation,setConfirmation]=useState('');
+  const [error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!supabase||busy)return;setError('');setMessage('');
+    const issue=validateNewPassword(password,confirmation);if(issue){setError(issue);return;}
+    if(!event.currentTarget.reportValidity())return;
+    if(password===current){setError('Новата парола трябва да е различна от текущата.');return;}
+    setBusy(true);
+    try{
+      const {data:{user},error:identityError}=await supabase.auth.getUser();
+      if(identityError||!user?.email){setError('Сесията е изтекла. Влезте отново, за да смените паролата.');return;}
+      // Reauthenticate even when Supabase's optional current-password setting is disabled.
+      const {error:reauthError}=await supabase.auth.signInWithPassword({email:user.email,password:current});
+      if(reauthError){setError('Текущата парола е неправилна или входът е временно недостъпен.');return;}
+      const {error}=await supabase.auth.updateUser({password,current_password:current});
+      if(error){setError(authFailure(error.code,'password'));return;}
+      setCurrent('');setPassword('');setConfirmation('');setMessage('Паролата е сменена успешно. При следващ вход използвайте новата парола.');
+    }catch{setError('Няма връзка със сървъра. Опитайте отново.');}finally{setBusy(false);}
+  }
+  return <Panel id="password-settings" title="Смяна на парола"><p className="muted">Задайте нова парола с минимум 8 символа. Въвеждайте паролите само тук.</p><form noValidate onSubmit={submit}><div className="form-grid"><Field label="Текуща парола"><input aria-label="Текуща парола" type="password" autoComplete="current-password" required value={current} onChange={e=>setCurrent(e.target.value)}/></Field><Field label="Нова парола"><input aria-label="Нова парола" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} aria-describedby="change-password-hint" required value={password} onChange={e=>setPassword(e.target.value)}/><small id="change-password-hint" className={password&&validateNewPassword(password)?'warning-text':''}>Минимум 8 символа.</small></Field><Field label="Потвърдете новата парола"><input aria-label="Потвърдете новата парола" type="password" autoComplete="new-password" required value={confirmation} onChange={e=>setConfirmation(e.target.value)}/></Field></div>{error&&<div role="alert"><Note tone="error">{error}</Note></div>}{message&&<div role="status"><Note>{message}</Note></div>}<button type="submit" className="button primary" disabled={busy}>{busy?<LoaderCircle size={15} className="spin"/>:<LockKeyhole size={15}/>} {busy?'Запазване…':'Смени паролата'}</button></form></Panel>;
+}

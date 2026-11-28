@@ -1,0 +1,30 @@
+begin;
+do $checks$
+declare w uuid; foreign_w uuid; ed uuid; op uuid; admin_id uuid; foreign_ed uuid; n integer;
+begin
+ select id into w from public.business_workspaces where slug='heavy-clay';
+ select id into foreign_w from public.business_workspaces where slug='lumos-led';
+ select id into ed from auth.users where lower(email)='pepietrash+heavyclayeditor@gmail.com';
+ select id into op from auth.users where lower(email)='pepietrash+heavyclayoperator@gmail.com';
+ select id into admin_id from auth.users where lower(email)='pepietrash+heavyclayadmin@gmail.com';
+ select id into foreign_ed from auth.users where lower(email)='pepietrash+lumosautoeditor@gmail.com';
+ if w is null or ed is null or op is null or admin_id is null or foreign_ed is null then raise exception 'Missing test account'; end if;
+ perform set_config('request.jwt.claim.sub',ed::text,true);set local role authenticated;
+ perform public.set_business_logo(w,'{"kind":"preset","value":"robot"}');
+ if (select logo->>'value' from public.business_branding where workspace_id=w) is distinct from 'robot' then raise exception 'Editor save failed';end if;
+ reset role;perform set_config('request.jwt.claim.sub',op::text,true);set local role authenticated;
+ if (select logo->>'value' from public.business_branding where workspace_id=w) is distinct from 'robot' then raise exception 'Operator read failed';end if;
+ begin perform public.set_business_logo(w,'{"kind":"preset","value":"leaf"}');raise exception 'Operator write unexpectedly succeeded';exception when insufficient_privilege then null;end;
+ begin update public.business_branding set logo='{}' where workspace_id=w;raise exception 'Direct write unexpectedly succeeded';exception when insufficient_privilege then null;end;
+ reset role;perform set_config('request.jwt.claim.sub',foreign_ed::text,true);set local role authenticated;
+ select count(*) into n from public.business_branding where workspace_id=w;if n<>0 then raise exception 'Cross factory logo leak';end if;
+ begin perform public.set_business_logo(w,'{"kind":"preset","value":"leaf"}');raise exception 'Foreign write unexpectedly succeeded';exception when insufficient_privilege then null;end;
+ reset role;perform set_config('request.jwt.claim.sub',admin_id::text,true);set local role authenticated;
+ perform public.set_business_logo(w,'{"kind":"preset","value":"bulb"}');
+ if (select logo->>'value' from public.business_branding where workspace_id=w) is distinct from 'bulb' then raise exception 'Admin save failed';end if;
+ begin perform public.set_business_logo(w,'{"kind":"upload","value":"https://example.invalid/logo.png"}');raise exception 'URL unexpectedly accepted';exception when invalid_parameter_value then null;end;
+ reset role;
+ if not (select relrowsecurity from pg_class where oid='public.business_branding'::regclass) then raise exception 'RLS missing';end if;
+end $checks$;
+rollback;
+select true as branding_checks_passed,9 as assertions_passed;
