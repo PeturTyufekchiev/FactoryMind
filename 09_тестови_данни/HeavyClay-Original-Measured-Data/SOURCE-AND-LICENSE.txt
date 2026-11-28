@@ -1,0 +1,1 @@
+Original datasets from https://zenodo.org/records/17855209. Dataset author: Panos Ntoas. License: CC BY 4.0. Cite the original record and author when reusing. The four CSV files are preserved byte-for-byte. Historical production measurements are separate from FactoryMind simulation assumptions; the CSVs do not specify verified per-machine rates or repair parameters.
