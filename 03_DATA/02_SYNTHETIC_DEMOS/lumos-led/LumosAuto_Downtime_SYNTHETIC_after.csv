@@ -1,0 +1,81 @@
+﻿Date,Productcode,StopGroup,Stop,StopType,StopLocation,ExtraText,StopStartTime,StopEndTime,StopDuration(min),DataOrigin,FactoryId
+10/1/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-01 07:30,2026-10-01 08:00,30,synthetic,lumos-led
+10/1/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-01 10:00,2026-10-01 10:15,15,synthetic,lumos-led
+10/1/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Драйвер,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-01 11:15,2026-10-01 11:22,7,synthetic,lumos-led
+10/1/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,PCB подготовка,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-01 14:00,2026-10-01 14:10,10,synthetic,lumos-led
+10/2/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-02 07:30,2026-10-02 08:00,30,synthetic,lumos-led
+10/2/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-02 10:00,2026-10-02 10:15,15,synthetic,lumos-led
+10/2/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-02 11:15,2026-10-02 11:22,7,synthetic,lumos-led
+10/2/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-02 14:00,2026-10-02 14:11,11,synthetic,lumos-led
+10/5/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-05 07:30,2026-10-05 08:00,30,synthetic,lumos-led
+10/5/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-05 10:00,2026-10-05 10:15,15,synthetic,lumos-led
+10/5/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-05 11:15,2026-10-05 11:23,8,synthetic,lumos-led
+10/5/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,PCB подготовка,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-05 14:00,2026-10-05 14:09,9,synthetic,lumos-led
+10/6/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-06 07:30,2026-10-06 08:00,30,synthetic,lumos-led
+10/6/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-06 10:00,2026-10-06 10:15,15,synthetic,lumos-led
+10/6/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Драйвер,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-06 11:15,2026-10-06 11:22,7,synthetic,lumos-led
+10/6/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-06 14:00,2026-10-06 14:09,9,synthetic,lumos-led
+10/7/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-07 07:30,2026-10-07 08:00,30,synthetic,lumos-led
+10/7/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-07 10:00,2026-10-07 10:15,15,synthetic,lumos-led
+10/7/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-07 11:15,2026-10-07 11:22,7,synthetic,lumos-led
+10/7/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,PCB подготовка,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-07 14:00,2026-10-07 14:05,5,synthetic,lumos-led
+10/8/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-08 07:30,2026-10-08 08:00,30,synthetic,lumos-led
+10/8/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-08 10:00,2026-10-08 10:15,15,synthetic,lumos-led
+10/8/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-08 11:15,2026-10-08 11:24,9,synthetic,lumos-led
+10/8/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-08 14:00,2026-10-08 14:06,6,synthetic,lumos-led
+10/9/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-09 07:30,2026-10-09 08:00,30,synthetic,lumos-led
+10/9/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-09 10:00,2026-10-09 10:15,15,synthetic,lumos-led
+10/9/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Драйвер,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-09 11:15,2026-10-09 11:27,12,synthetic,lumos-led
+10/9/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,PCB подготовка,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-09 14:00,2026-10-09 14:08,8,synthetic,lumos-led
+10/12/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-12 07:30,2026-10-12 08:00,30,synthetic,lumos-led
+10/12/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-12 10:00,2026-10-12 10:15,15,synthetic,lumos-led
+10/12/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-12 11:15,2026-10-12 11:27,12,synthetic,lumos-led
+10/12/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-12 14:00,2026-10-12 14:05,5,synthetic,lumos-led
+10/13/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-13 07:30,2026-10-13 08:00,30,synthetic,lumos-led
+10/13/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-13 10:00,2026-10-13 10:15,15,synthetic,lumos-led
+10/13/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-13 11:15,2026-10-13 11:29,14,synthetic,lumos-led
+10/13/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,PCB подготовка,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-13 14:00,2026-10-13 14:11,11,synthetic,lumos-led
+10/14/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-14 07:30,2026-10-14 08:00,30,synthetic,lumos-led
+10/14/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-14 10:00,2026-10-14 10:15,15,synthetic,lumos-led
+10/14/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Драйвер,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-14 11:15,2026-10-14 11:24,9,synthetic,lumos-led
+10/14/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-14 14:00,2026-10-14 14:08,8,synthetic,lumos-led
+10/15/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-15 07:30,2026-10-15 08:00,30,synthetic,lumos-led
+10/15/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-15 10:00,2026-10-15 10:15,15,synthetic,lumos-led
+10/15/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-15 11:15,2026-10-15 11:29,14,synthetic,lumos-led
+10/15/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,PCB подготовка,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-15 14:00,2026-10-15 14:05,5,synthetic,lumos-led
+10/16/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-16 07:30,2026-10-16 08:00,30,synthetic,lumos-led
+10/16/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-16 10:00,2026-10-16 10:15,15,synthetic,lumos-led
+10/16/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-16 11:15,2026-10-16 11:25,10,synthetic,lumos-led
+10/16/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-16 14:00,2026-10-16 14:09,9,synthetic,lumos-led
+10/19/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-19 07:30,2026-10-19 08:00,30,synthetic,lumos-led
+10/19/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-19 10:00,2026-10-19 10:15,15,synthetic,lumos-led
+10/19/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Драйвер,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-19 11:15,2026-10-19 11:30,15,synthetic,lumos-led
+10/19/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,PCB подготовка,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-19 14:00,2026-10-19 14:11,11,synthetic,lumos-led
+10/20/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-20 07:30,2026-10-20 08:00,30,synthetic,lumos-led
+10/20/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-20 10:00,2026-10-20 10:15,15,synthetic,lumos-led
+10/20/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-20 11:15,2026-10-20 11:30,15,synthetic,lumos-led
+10/20/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-20 14:00,2026-10-20 14:07,7,synthetic,lumos-led
+10/21/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-21 07:30,2026-10-21 08:00,30,synthetic,lumos-led
+10/21/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-21 10:00,2026-10-21 10:15,15,synthetic,lumos-led
+10/21/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-21 11:15,2026-10-21 11:29,14,synthetic,lumos-led
+10/21/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,PCB подготовка,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-21 14:00,2026-10-21 14:08,8,synthetic,lumos-led
+10/22/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-22 07:30,2026-10-22 08:00,30,synthetic,lumos-led
+10/22/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-22 10:00,2026-10-22 10:15,15,synthetic,lumos-led
+10/22/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Драйвер,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-22 11:15,2026-10-22 11:22,7,synthetic,lumos-led
+10/22/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-22 14:00,2026-10-22 14:05,5,synthetic,lumos-led
+10/23/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-23 07:30,2026-10-23 08:00,30,synthetic,lumos-led
+10/23/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-23 10:00,2026-10-23 10:15,15,synthetic,lumos-led
+10/23/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-23 11:15,2026-10-23 11:23,8,synthetic,lumos-led
+10/23/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,PCB подготовка,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-23 14:00,2026-10-23 14:09,9,synthetic,lumos-led
+10/26/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-26 07:30,2026-10-26 08:00,30,synthetic,lumos-led
+10/26/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-26 10:00,2026-10-26 10:15,15,synthetic,lumos-led
+10/26/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-26 11:15,2026-10-26 11:26,11,synthetic,lumos-led
+10/26/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-26 14:00,2026-10-26 14:11,11,synthetic,lumos-led
+10/27/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-27 07:30,2026-10-27 08:00,30,synthetic,lumos-led
+10/27/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-27 10:00,2026-10-27 10:15,15,synthetic,lumos-led
+10/27/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Драйвер,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-27 11:15,2026-10-27 11:25,10,synthetic,lumos-led
+10/27/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,PCB подготовка,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-27 14:00,2026-10-27 14:10,10,synthetic,lumos-led
+10/28/26,LUMOS-LED-DEMO,OPERATIONAL,Няма планирана продукция,Planned - Not included in OEE,Линия LED,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-28 07:30,2026-10-28 08:00,30,synthetic,lumos-led
+10/28/26,LUMOS-LED-DEMO,SETUPS-CHANGEOVERS,Настройка на монтажния модул,Planned - Included in OEE,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-28 10:00,2026-10-28 10:15,15,synthetic,lumos-led
+10/28/26,LUMOS-LED-DEMO,FAILURE,Прекъсване на тестов стенд,Unplanned,Светлинен тест,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-28 11:15,2026-10-28 11:22,7,synthetic,lumos-led
+10/28/26,LUMOS-LED-DEMO,MATERIALS,Изчакване на компоненти,Unplanned,LED монтаж,SYNTHETIC DEMO — not a real Lumos Auto measurement,2026-10-28 14:00,2026-10-28 14:05,5,synthetic,lumos-led

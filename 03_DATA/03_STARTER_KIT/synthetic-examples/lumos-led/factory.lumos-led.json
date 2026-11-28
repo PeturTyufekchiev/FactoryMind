@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "id": "lumos-led",
+  "name": "Lumos Auto",
+  "lineName": "LED демонстрационна линия",
+  "sector": "Автомобилно LED осветление",
+  "product": "LED крушки",
+  "productVisual": "led-bulb",
+  "source": {
+    "kind": "synthetic",
+    "label": "Синтетични демонстрационни данни",
+    "attribution": "Генерирани за FactoryMind. Не са измервания на Lumos Auto, Bosch или друг производител.",
+    "license": "CC0-1.0 — synthetic demo fixtures"
+  },
+  "datasets": {
+    "before": {
+      "label": "Базов демо период",
+      "oee": "/data/lumos-led/LumosAuto_OEE_SYNTHETIC_before.csv",
+      "downtime": "/data/lumos-led/LumosAuto_Downtime_SYNTHETIC_before.csv"
+    },
+    "after": {
+      "label": "Хипотетично подобрение",
+      "oee": "/data/lumos-led/LumosAuto_OEE_SYNTHETIC_after.csv",
+      "downtime": "/data/lumos-led/LumosAuto_Downtime_SYNTHETIC_after.csv"
+    }
+  },
+  "baseline": {
+    "durationMinutes": 60,
+    "scrapRate": 0.025,
+    "seed": 42,
+    "factoryId": "lumos-led",
+    "machines": [
+      {
+        "id": "pcb",
+        "name": "PCB подготовка",
+        "rate": 12,
+        "buffer": 24,
+        "mtbfMinutes": 180,
+        "repairMinutes": 4,
+        "visual": "pcb"
+      },
+      {
+        "id": "led",
+        "name": "LED монтаж",
+        "rate": 10,
+        "buffer": 20,
+        "mtbfMinutes": 150,
+        "repairMinutes": 5,
+        "visual": "led"
+      },
+      {
+        "id": "driver",
+        "name": "Драйвер",
+        "rate": 9,
+        "buffer": 18,
+        "mtbfMinutes": 120,
+        "repairMinutes": 5,
+        "visual": "driver"
+      },
+      {
+        "id": "housing",
+        "name": "Корпус",
+        "rate": 11,
+        "buffer": 24,
+        "mtbfMinutes": 180,
+        "repairMinutes": 4,
+        "visual": "housing"
+      },
+      {
+        "id": "optical",
+        "name": "Светлинен тест",
+        "rate": 8,
+        "buffer": 16,
+        "mtbfMinutes": 100,
+        "repairMinutes": 6,
+        "visual": "tester"
+      },
+      {
+        "id": "packaging",
+        "name": "Опаковане",
+        "rate": 10,
+        "buffer": 0,
+        "mtbfMinutes": 240,
+        "repairMinutes": 3,
+        "visual": "packaging"
+      }
+    ]
+  },
+  "assumptions": "Учебен сериен модел на сглобяване: PCB, LED, драйвер, корпус, светлинен тест, опаковка. Етапите, капацитетите, буферите и времетраенията са допускания. Не описват потвърден процес на Lumos Auto или Bosch. Данните не калибрират автоматично симулатора."
+}
