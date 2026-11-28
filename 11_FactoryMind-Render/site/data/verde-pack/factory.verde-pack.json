@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "verde-pack",
+  "name": "VerdePack",
+  "lineName": "Линия за хартиени опаковки",
+  "sector": "Хартиени и картонени опаковки",
+  "product": "Хартиени опаковки",
+  "productVisual": "part",
+  "source": {
+    "kind": "synthetic",
+    "label": "Синтетични демонстрационни данни",
+    "attribution": "Генерирани за FactoryMind. Не са измервания на VerdePack, Bosch или друг производител.",
+    "license": "CC0-1.0 — synthetic demo fixtures"
+  },
+  "datasets": {
+    "before": {
+      "label": "Базов демо период",
+      "oee": "/data/verde-pack/VerdePack_OEE_SYNTHETIC_before.csv",
+      "downtime": "/data/verde-pack/VerdePack_Downtime_SYNTHETIC_before.csv"
+    },
+    "after": {
+      "label": "Хипотетично подобрение",
+      "oee": "/data/verde-pack/VerdePack_OEE_SYNTHETIC_after.csv",
+      "downtime": "/data/verde-pack/VerdePack_Downtime_SYNTHETIC_after.csv"
+    }
+  },
+  "baseline": {
+    "durationMinutes": 60,
+    "scrapRate": 0.025,
+    "seed": 829,
+    "factoryId": "verde-pack",
+    "machines": [
+      {
+        "id": "rolls",
+        "name": "Подаване на хартия",
+        "rate": 25,
+        "buffer": 45,
+        "mtbfMinutes": 160,
+        "repairMinutes": 4,
+        "visual": "generic"
+      },
+      {
+        "id": "cutting",
+        "name": "Щанцоване",
+        "rate": 22,
+        "buffer": 35,
+        "mtbfMinutes": 120,
+        "repairMinutes": 5,
+        "visual": "cutter",
+        "manufacturer": "BOBST",
+        "model": "NOVACUT 106 ER",
+        "equipmentMode": "generic"
+      },
+      {
+        "id": "printing",
+        "name": "Печат",
+        "rate": 20,
+        "buffer": 30,
+        "mtbfMinutes": 140,
+        "repairMinutes": 6,
+        "visual": "generic"
+      },
+      {
+        "id": "folding",
+        "name": "Сгъване",
+        "rate": 19,
+        "buffer": 30,
+        "mtbfMinutes": 130,
+        "repairMinutes": 4,
+        "visual": "robot"
+      },
+      {
+        "id": "inspection",
+        "name": "Контрол на опаковки",
+        "rate": 18,
+        "buffer": 25,
+        "mtbfMinutes": 150,
+        "repairMinutes": 4,
+        "visual": "tester",
+        "manufacturer": "BOBST",
+        "model": "ACCUCHECK",
+        "equipmentMode": "generic"
+      },
+      {
+        "id": "packaging",
+        "name": "Пакетиране",
+        "rate": 22,
+        "buffer": 0,
+        "mtbfMinutes": 180,
+        "repairMinutes": 3,
+        "visual": "packaging"
+      }
+    ]
+  },
+  "assumptions": "Учебен модел за подаване, щанцоване, печат, сгъване, контрол и пакетиране на хартиени опаковки. Етапите, капацитетите, буферите и времетраенията са допускания. Не описват потвърден процес на VerdePack или Bosch. Данните не калибрират автоматично симулатора. Каталожните модели са демонстрационни референции, не потвърдени активи на фирмата. Капацитетите, буферите, авариите и ремонтите остават отделни моделни допускания.",
+  "layout": "vertical"
+}
