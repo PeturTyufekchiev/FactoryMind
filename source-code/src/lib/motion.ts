@@ -24,12 +24,17 @@ export function usePageMotion(
     let reveal: IntersectionObserver | undefined;
     let children: MutationObserver | undefined;
     let frame = 0;
+    let activeRoot: HTMLElement | null = null;
     const observed = new WeakSet<Element>();
     function attach() {
       const root = document.getElementById("main-content");
       if (!root || disposed) return false;
+      activeRoot = root;
       root.classList.remove("route-enter");
-      frame = requestAnimationFrame(() => root.classList.add("route-enter"));
+      frame = requestAnimationFrame(() => {
+        if (!disposed && activeRoot === root && root.isConnected)
+          root.classList.add("route-enter");
+      });
       reveal = new IntersectionObserver(
         (entries) => {
           for (const entry of entries)
@@ -68,6 +73,7 @@ export function usePageMotion(
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
+      activeRoot?.classList.remove("route-enter");
       arrival.disconnect();
       reveal?.disconnect();
       children?.disconnect();

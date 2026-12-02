@@ -215,6 +215,19 @@
   background: #040a16b8;
   backdrop-filter: blur(8px);
 }
+.failure-summary {
+  width: min(620px, calc(100vw - 32px));
+}
+.failure-summary .summary-observations {
+  margin: 0;
+}
+.failure-summary footer {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.failure-summary footer .button:first-child {
+  margin-right: auto;
+}
 .summary-header {
   display: flex;
   gap: 20px;

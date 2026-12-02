@@ -113,9 +113,9 @@ import {
 const nav = [
   { id: "overview", name: "Обзор", icon: LayoutDashboard },
   { id: "simulator", name: "Фабричен симулатор", icon: Factory },
+  { id: "scenarios", name: "Scenario Lab", icon: FlaskConical },
   { id: "analytics", name: "Производствен анализ", icon: ChartNoAxesCombined },
   { id: "diagnostics", name: "Диагностика", icon: Activity },
-  { id: "scenarios", name: "Scenario Lab", icon: FlaskConical },
   { id: "finance", name: "Финансов анализ", icon: CircleDollarSign },
   { id: "data", name: "Център за данни", icon: Database },
   { id: "team", name: "Екип", icon: Users },
