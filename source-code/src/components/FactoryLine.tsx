@@ -288,13 +288,13 @@ export function FactoryLine({
             <path
               d="M42 0H0V22"
               fill="none"
-              stroke="#1b2c42"
+              className="line-floor-grid"
               strokeWidth=".6"
             />
           </pattern>
           <linearGradient id={`${uid}-floorFade`} x2="0" y2="1">
-            <stop stopColor="#111e32" />
-            <stop offset="1" stopColor="#0d1728" />
+            <stop className="line-floor-top" />
+            <stop offset="1" className="line-floor-bottom" />
           </linearGradient>
           <filter id={`${uid}-glow`}>
             <feGaussianBlur stdDeviation="4" />
@@ -315,23 +315,22 @@ export function FactoryLine({
               <path
                 d={path}
                 fill="none"
-                stroke="#17283d"
+                className="line-belt"
                 strokeWidth="30"
                 strokeLinejoin="round"
               />
-              <path d={path} fill="none" stroke="#38546a" strokeWidth="2" />
+              <path d={path} fill="none" className="line-belt-edge" strokeWidth="2" />
               <path
                 d={path}
                 fill="none"
-                stroke="#5796a5"
                 strokeWidth="1.5"
                 strokeDasharray="4 12"
-                className={isActive ? "flow-path" : ""}
+                className={`line-flow ${isActive ? "flow-path" : ""}`}
               />
               <text
                 x={(points[0].x + points[1].x) / 2}
                 y={points[0].y - 8}
-                fill="#7ca4b6"
+                className="line-muted-text"
                 fontSize="12"
                 textAnchor="middle"
               >
@@ -342,7 +341,7 @@ export function FactoryLine({
                   x={(points[0].x + points[points.length - 1].x) / 2}
                   y={points[0].y + 45}
                   textAnchor="middle"
-                  fill="#a0bdce"
+                  className="line-muted-text"
                   fontSize="10"
                 >
                   {number(config.machines[i].transport!.lengthMeters, 1)} м ·{" "}
@@ -419,16 +418,15 @@ export function FactoryLine({
                     cy="17"
                     rx="61"
                     ry="31"
-                    stroke="#22d3ee"
+                    className="line-selection"
                     strokeDasharray="4 4"
-                    fill="#22d3ee0b"
                   />
                   <ellipse
                     cx="0"
                     cy="17"
                     rx="59"
                     ry="29"
-                    stroke="#22d3ee"
+                    className="line-selection-glow"
                     opacity=".2"
                     filter={`url(#${uid}-glow)`}
                   />
@@ -442,7 +440,7 @@ export function FactoryLine({
               />
               <text
                 y="-106"
-                fill="#657e98"
+                className="line-faint-text"
                 fontSize="10"
                 textAnchor="middle"
                 fontFamily="Inter, sans-serif"
@@ -451,7 +449,7 @@ export function FactoryLine({
               </text>
               <text
                 y="78"
-                fill={selected === i ? "#d6f8ff" : "#b0c1d3"}
+                className={selected === i ? "line-name selected" : "line-name"}
                 fontSize="13"
                 fontWeight="500"
                 textAnchor="middle"
@@ -472,7 +470,7 @@ export function FactoryLine({
               {!compact && (
                 <text
                   y="124"
-                  fill="#647d97"
+                  className="line-faint-text"
                   fontSize="10"
                   textAnchor="middle"
                   fontFamily="Inter, sans-serif"

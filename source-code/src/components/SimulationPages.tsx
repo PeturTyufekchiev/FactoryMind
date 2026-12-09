@@ -6,6 +6,8 @@ import { SimulationSummary } from "./SimulationSummary";
 import { advanceToFailure, stateGuidance } from "../domain/simulation-guidance";
 import { randomScenario } from "../domain/random-scenario";
 import { ExperimentHistory } from "./ExperimentHistory";
+import { MyScenarios } from "./MyScenarios";
+import type { ScenarioWorkspace } from "../lib/scenario-library";
 import { AdvancedOptimization } from "./AdvancedOptimization";
 import { Disclosure } from "./Disclosure";
 import { FactoryScene3D } from "./FactoryScene3D";
@@ -74,6 +76,10 @@ import { useFactory } from "../lib/factory-context";
 export interface SimProps {
   config: SimConfig;
   setConfig: (c: SimConfig) => void;
+  /** Name of the scenario opened from Scenario Lab, if the simulator runs one. */
+  scenarioName: string | null;
+  openScenario: (c: SimConfig, name: string) => void;
+  workspace: ScenarioWorkspace | null;
   onNavigate: (p: string) => void;
   role: Role | null;
 }
@@ -112,7 +118,12 @@ function readSaved(factoryId: string): SavedScenario[] {
     return [];
   }
 }
-export function Simulator({ config, setConfig, onNavigate }: SimProps) {
+export function Simulator({
+  config,
+  setConfig,
+  scenarioName,
+  onNavigate,
+}: SimProps) {
   const factory = useFactory();
   const [summaryOpen, setSummaryOpen] = useState(false);
   const completionShown = useRef(false);
@@ -259,6 +270,26 @@ export function Simulator({ config, setConfig, onNavigate }: SimProps) {
           </span>
         }
       />
+      {JSON.stringify(config) !== JSON.stringify(factory.baseline) && (
+        <div className="scenario-banner" role="status">
+          <span>
+            {scenarioName ? (
+              <>
+                Зареден сценарий: <strong>{scenarioName}</strong>
+              </>
+            ) : (
+              "Симулаторът работи с променени стойности."
+            )}
+          </span>
+          <button
+            className="button subtle"
+            disabled={running}
+            onClick={() => setConfig(structuredClone(factory.baseline))}
+          >
+            <RotateCcw size={15} /> Върни базовите стойности
+          </button>
+        </div>
+      )}
       <div className="layout-entry">
         {state.seconds >= Math.round(config.durationMinutes * 60) && (
           <button
@@ -314,6 +345,19 @@ export function Simulator({ config, setConfig, onNavigate }: SimProps) {
           <small>/ {config.durationMinutes} мин.</small>
         </div>
         <div className="button-group">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={pauseOnFailure}
+            className={`auto-pause ${pauseOnFailure ? "on" : ""}`}
+            title="Симулацията спира сама при нова авария, за да я разгледате."
+            onClick={() => setPauseOnFailure(!pauseOnFailure)}
+          >
+            <span className="auto-pause-track" aria-hidden="true">
+              <span />
+            </span>
+            Пауза при авария
+          </button>
           <select
             aria-label="Скорост на симулацията"
             value={speed}
@@ -342,14 +386,6 @@ export function Simulator({ config, setConfig, onNavigate }: SimProps) {
           </button>
         </div>
       </div>
-      <label className="micro">
-        <input
-          type="checkbox"
-          checked={pauseOnFailure}
-          onChange={(e) => setPauseOnFailure(e.target.checked)}
-        />{" "}
-        Автоматична пауза при нова авария
-      </label>
       {failureOpen && failureNotice && (
         <FailureDialog
           machineName={config.machines[selected].name}
@@ -626,13 +662,23 @@ export function Simulator({ config, setConfig, onNavigate }: SimProps) {
     </>
   );
 }
-export function ScenarioLab({ config, setConfig, onNavigate, role }: SimProps) {
+export function ScenarioLab({
+  openScenario,
+  workspace,
+  onNavigate,
+  role,
+}: SimProps) {
   const factory = useFactory();
   const storageKey =
     factory.id === "heavy-clay"
       ? "factorymind.scenarios"
       : `factorymind.scenarios.${factory.id}`;
-  const [draft, setDraft] = useState<SimConfig>(() => structuredClone(config));
+  // Every new experiment starts from the factory's own baseline, never from
+  // whatever scenario the simulator happens to be running.
+  const [draft, setDraft] = useState<SimConfig>(() =>
+    structuredClone(factory.baseline),
+  );
+  const [shareWithTeam, setShareWithTeam] = useState(false);
   const [result, setResult] = useState<{
     base: SimState;
     alternative: SimState;
@@ -732,7 +778,7 @@ export function ScenarioLab({ config, setConfig, onNavigate, role }: SimProps) {
   function apply() {
     try {
       validateConfig(draft);
-      setConfig(structuredClone(draft));
+      openScenario(structuredClone(draft), name.trim() || "Без име");
       onNavigate("simulator");
     } catch (e) {
       setError((e as Error).message);
@@ -803,6 +849,8 @@ export function ScenarioLab({ config, setConfig, onNavigate, role }: SimProps) {
             name: name.trim(),
             owner_id: user.id,
             configuration: draft,
+            workspace_id: workspace?.id ?? null,
+            shared: !!workspace && shareWithTeam,
           })
           .select("id")
           .single();
@@ -1209,6 +1257,16 @@ export function ScenarioLab({ config, setConfig, onNavigate, role }: SimProps) {
               </label>
             )}
           </div>
+          {supabase && role && workspace && (
+            <label className="micro scenario-share">
+              <input
+                type="checkbox"
+                checked={shareWithTeam}
+                onChange={(e) => setShareWithTeam(e.target.checked)}
+              />{" "}
+              Сподели с екипа на фабриката
+            </label>
+          )}
           <p className="micro muted">
             {role
               ? "След сравнение записът включва конфигурация и резултат в Supabase под вашия профил."
@@ -1281,41 +1339,23 @@ export function ScenarioLab({ config, setConfig, onNavigate, role }: SimProps) {
               </a>
             </div>
           ) : null}
-          {saved.map((s) => (
-            <div className="saved-scenario" key={s.id}>
-              <button
-                className="text-button"
-                onClick={() => {
-                  setDraft(structuredClone(s.config));
-                  setResult(null);
-                  setSearch(null);
-                }}
-              >
-                {s.name}
-              </button>
-              <button
-                aria-label={`Изтрий ${s.name}`}
-                className="icon-button"
-                onClick={() => {
-                  const next = saved.filter((v) => v.id !== s.id);
-                  localStorage.setItem(storageKey, JSON.stringify(next));
-                  setSaved(next);
-                }}
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))}
-          {role && (
-            <CloudScenarios
-              refreshKey={cloudRefresh}
-              onLoad={(c) => {
-                setDraft(c);
-                setResult(null);
-                setSearch(null);
-              }}
-            />
-          )}
+          <MyScenarios
+            cloud={!!supabase && !!role}
+            workspace={workspace}
+            browserItems={saved}
+            refreshKey={cloudRefresh}
+            onDeleteBrowserItem={(id) => {
+              const next = saved.filter((v) => v.id !== id);
+              localStorage.setItem(storageKey, JSON.stringify(next));
+              setSaved(next);
+            }}
+            onLoad={(c, scenarioName) => {
+              setDraft(c);
+              setName(scenarioName);
+              setResult(null);
+              setSearch(null);
+            }}
+          />
         </Panel>
         <Panel
           title="Ограничено търсене на подобрения"
@@ -1442,105 +1482,6 @@ export function ScenarioLab({ config, setConfig, onNavigate, role }: SimProps) {
         </Panel>
       )}
     </>
-  );
-}
-function CloudScenarios({
-  onLoad,
-  refreshKey,
-}: {
-  onLoad: (config: SimConfig) => void;
-  refreshKey: number;
-}) {
-  const factory = useFactory();
-  const [items, setItems] = useState<
-    { id: string; name: string; configuration: SimConfig }[]
-  >([]);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function load() {
-    if (!supabase) {
-      setError("Supabase не е конфигуриран; облачната история не е достъпна.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      const { data, error } = await supabase
-        .from("simulation_scenarios")
-        .select("id,name,configuration")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) throw error;
-      const filtered = (data ?? []).filter(
-        (s) =>
-          s.configuration?.factoryId === factory.id ||
-          (factory.id === "heavy-clay" && !s.configuration?.factoryId),
-      );
-      setItems(filtered);
-      setError(
-        filtered.length ? "" : "Няма сценарии за тази фабрика в базата.",
-      );
-    } catch (e) {
-      setItems([]);
-      const detail =
-        e &&
-        typeof e === "object" &&
-        "message" in e &&
-        typeof e.message === "string"
-          ? e.message
-          : "неизвестна грешка";
-      setError(`Базата не върна сценариите. Проверете входа и RLS: ${detail}`);
-    } finally {
-      setBusy(false);
-    }
-  }
-  useEffect(() => {
-    void load();
-  }, [factory.id, refreshKey]);
-  return (
-    <div className="cloud-scenarios">
-      <div className="saved-scenario">
-        <strong>Сценарии в Supabase · само вашият профил</strong>
-        <button
-          className="text-button"
-          disabled={busy}
-          onClick={() => void load()}
-        >
-          {busy ? "Зареждане…" : "Обнови"}
-        </button>
-      </div>
-      <p className="micro muted">
-        RLS не е файл със сценарии: това са правила на базата, които позволяват
-        на профила да чете само собствените си записи.
-      </p>
-      {error && (
-        <p role="status" className="micro">
-          {error}
-        </p>
-      )}
-      {items.map((s) => (
-        <div className="saved-scenario" key={s.id}>
-          <button
-            className="text-button"
-            onClick={() => {
-              try {
-                validateConfig(s.configuration);
-                if (
-                  s.configuration.factoryId &&
-                  s.configuration.factoryId !== factory.id
-                )
-                  throw Error("Сценарият е за друга фабрика.");
-                onLoad(s.configuration);
-              } catch (e) {
-                setError((e as Error).message);
-              }
-            }}
-          >
-            {s.name}
-          </button>
-        </div>
-      ))}
-    </div>
   );
 }
 export function FinancePage({ config, role }: SimProps) {

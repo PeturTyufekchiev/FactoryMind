@@ -1,4 +1,20 @@
 import { useEffect } from "react";
+import { playClickSound, type ClickSoundKind } from "../lib/click-sound";
+
+const INTERACTIVE_SELECTOR =
+  "button,a[href],summary,select,input[type=checkbox],input[type=radio],[role=button],[role=tab],[role=menuitem],[role=switch]";
+
+function soundFor(target: HTMLElement): ClickSoundKind {
+  if (target.closest("nav,.nav-item")) return "navigate";
+  if (
+    target.matches(
+      "input[type=checkbox],input[type=radio],summary,[role=switch],[aria-pressed]",
+    )
+  )
+    return "toggle";
+  return "tap";
+}
+
 /** One delegated listener; no timers delaying actions and no application state changes. */
 export function InteractionMotion() {
   useEffect(() => {
@@ -7,18 +23,19 @@ export function InteractionMotion() {
     const particles = new Set<HTMLElement>();
     function feedback(event: PointerEvent | KeyboardEvent) {
       if (
-        media.matches ||
-        (event instanceof KeyboardEvent &&
-          (event.repeat || !["Enter", " "].includes(event.key)))
+        event instanceof KeyboardEvent &&
+        (event.repeat || !["Enter", " "].includes(event.key))
       )
         return;
+      if (event instanceof PointerEvent && event.button !== 0) return;
       const target =
         event.target instanceof Element
-          ? event.target.closest<HTMLElement>(
-              "button,a[href],input[type=checkbox],input[type=radio],[role=button]",
-            )
+          ? event.target.closest<HTMLElement>(INTERACTIVE_SELECTOR)
           : null;
       if (!target || target.matches(":disabled,[aria-disabled=true]")) return;
+      // Sound is independent of the reduced-motion preference; it has its own switch.
+      playClickSound(soundFor(target));
+      if (media.matches) return;
       animations.get(target)?.cancel();
       const animation = target.animate(
         [
@@ -79,13 +96,13 @@ export function InteractionMotion() {
 export function LoadingMark() {
   return (
     <div className="loading-mark" aria-hidden="true">
+      <div className="loading-glow" />
       <div className="loading-orbit" />
       <div className="loading-orbit second" />
       <span>
         F<span>M</span>
       </span>
-      <div className="loading-bars">
-        <i />
+      <div className="loading-belt">
         <i />
         <i />
         <i />

@@ -3,6 +3,7 @@ import { useContext } from "react";
 import { LocaleContext } from "../i18n/context";
 import { useEffect, useState } from "react";
 import { Panel, Field, Note } from "./ui";
+import { SoundToggle } from "./SoundToggle";
 import {
   readAppearance,
   appearanceKey,
@@ -64,6 +65,7 @@ export function Appearance({
         Личен избор за този профил и тази фабрика в този браузър. Не променя
         темата на колегите.
       </p>
+      <SoundToggle />
       <div className="appearance-options">
         {[
           ...alphabetical(

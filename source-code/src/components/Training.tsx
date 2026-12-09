@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DataGuide } from "./DataGuide";
 import {
   GraduationCap,
   ArrowRight,
@@ -155,6 +156,7 @@ export function TrainingPage({
           </button>
         ))}
       </div>
+      <DataGuide />
       <Panel title="Думите, които ще срещнете">
         <dl className="training-glossary">
           <div>

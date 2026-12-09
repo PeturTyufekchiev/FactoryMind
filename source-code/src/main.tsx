@@ -19,6 +19,7 @@ import "./scene3d.css";
 import "./experience.css";
 import "./grid.css";
 import "./polish.css";
+import "./entrance.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <LocaleProvider>
