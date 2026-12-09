@@ -1,3 +1,4 @@
+import { liteMotionActive } from "./lite-motion";
 import { useEffect } from "react";
 import { countUp } from "./count-up";
 import { afterSplash } from "./splash";
@@ -11,8 +12,12 @@ function kpiFigure(card: Element) {
   return first instanceof Text ? first : null;
 }
 
+/** Reduced motion from the system, or light motion chosen for this browser. */
 export function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    liteMotionActive()
+  );
 }
 export function transitionWorkspace(update: () => void) {
   if (

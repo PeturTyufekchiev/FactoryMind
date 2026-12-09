@@ -20,6 +20,8 @@ import "./experience.css";
 import "./grid.css";
 import "./polish.css";
 import "./entrance.css";
+import { applyLiteMotion } from "./lib/lite-motion";
+applyLiteMotion();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <LocaleProvider>

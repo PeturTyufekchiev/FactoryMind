@@ -1,8 +1,15 @@
 import { IndustrialMachine } from "./IndustrialMachine";
 import { number } from "./ui";
-import { useId } from "react";
+import { useId, useRef, type CSSProperties } from "react";
 import { lineGeometry, routePath } from "../domain/layout";
+import {
+  downProgress,
+  downRemaining,
+  formatCountdown,
+  trackDownTotals,
+} from "../domain/repair-progress";
 import type {
+  MachineRuntime,
   SimConfig,
   SimState,
   MachineState,
@@ -241,6 +248,28 @@ function Machine({
     />
   );
 }
+/** Directions of the sparks over a machine that has broken down. */
+const SPARKS: readonly (readonly [number, number])[] = [
+  [-22, -18],
+  [18, -24],
+  [-10, -30],
+  [26, -10],
+  [-28, -6],
+  [6, -34],
+];
+
+/** Remembers how long each current stop is, for the repair countdown rings. */
+export function useDownTotals(machines: MachineRuntime[]) {
+  const totals = useRef<number[]>([]);
+  totals.current = trackDownTotals(totals.current, machines);
+  return totals.current;
+}
+
+/** Whether a machine in this state puts product on the belt after it. */
+export function machineFeeds(state: MachineState) {
+  return state !== "breakdown" && state !== "maintenance";
+}
+
 export function FactoryLine({
   config,
   state,
@@ -267,6 +296,7 @@ export function FactoryLine({
   );
   const uid = useId().replaceAll(":", "");
   const isActive = animate && state.seconds < config.durationMinutes * 60;
+  const downTotals = useDownTotals(state.machines);
   return (
     <div
       className={`factory-viewport ${compact ? "compact" : ""} ${isActive ? "is-moving" : ""} ${preview ? "layout-preview" : ""} layout-${factory.layout ?? "linear"}`}
@@ -310,8 +340,15 @@ export function FactoryLine({
         />
         {routes.map((points, i) => {
           const path = routePath(points);
+          // A machine that is down sends nothing onto the belt after it.
+          const feeding = machineFeeds(state.machines[i].state);
+          const beltMoving = isActive && feeding;
           return (
-            <g key={i} data-testid="flow-connection">
+            <g
+              key={i}
+              data-testid="flow-connection"
+              className={feeding ? undefined : "belt-stopped"}
+            >
               <path
                 d={path}
                 fill="none"
@@ -325,7 +362,7 @@ export function FactoryLine({
                 fill="none"
                 strokeWidth="1.5"
                 strokeDasharray="4 12"
-                className={`line-flow ${isActive ? "flow-path" : ""}`}
+                className={`line-flow ${beltMoving ? "flow-path" : ""}`}
               />
               <text
                 x={(points[0].x + points[1].x) / 2}
@@ -353,7 +390,7 @@ export function FactoryLine({
                   сек.
                 </text>
               )}
-              {[0, 1].map((j) => (
+              {feeding && [0, 1].map((j) => (
                 <g
                   key={j}
                   transform={
@@ -393,6 +430,7 @@ export function FactoryLine({
           const runtime = state.machines[i];
           const status = states[runtime.state];
           const { x, y } = positions[i];
+          const left = downRemaining(runtime);
           return (
             <g
               key={m.id}
@@ -432,21 +470,79 @@ export function FactoryLine({
                   />
                 </>
               )}
-              <Machine
-                index={i}
-                color={status.color}
-                visual={m.visual}
-                led={led}
-              />
-              <text
-                y="-106"
-                className="line-faint-text"
-                fontSize="10"
-                textAnchor="middle"
-                fontFamily="Inter, sans-serif"
+              <g
+                className={
+                  runtime.state === "breakdown"
+                    ? "machine-body shaking"
+                    : "machine-body"
+                }
               >
-                {String(i + 1).padStart(2, "0")} / {m.id.toUpperCase()}
-              </text>
+                <Machine
+                  index={i}
+                  color={status.color}
+                  visual={m.visual}
+                  led={led}
+                />
+              </g>
+              {runtime.state === "breakdown" && (
+                <g className="machine-sparks" aria-hidden="true">
+                  {SPARKS.map(([dx, dy], spark) => (
+                    <circle
+                      key={spark}
+                      cx="0"
+                      cy="-62"
+                      r="2.2"
+                      style={
+                        {
+                          "--dx": `${dx}px`,
+                          "--dy": `${dy}px`,
+                          animationDelay: `${spark * 0.13}s`,
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                </g>
+              )}
+              {left === null ? (
+                <text
+                  y="-106"
+                  className="line-faint-text"
+                  fontSize="10"
+                  textAnchor="middle"
+                  fontFamily="Inter, sans-serif"
+                >
+                  {String(i + 1).padStart(2, "0")} / {m.id.toUpperCase()}
+                </text>
+              ) : (
+                <g
+                  className={`repair-badge ${runtime.state}`}
+                  transform="translate(0,-110)"
+                >
+                  <title>
+                    {runtime.state === "breakdown" ? "Ремонт" : "Поддръжка"}:
+                    остават {formatCountdown(left)}
+                  </title>
+                  <rect x="-50" y="-12" width="100" height="24" rx="12" />
+                  <circle cx="-35" r="6.5" className="repair-ring-track" />
+                  <circle
+                    cx="-35"
+                    r="6.5"
+                    className="repair-ring"
+                    pathLength={1}
+                    strokeDasharray={`${downProgress(left, downTotals[i])} 1`}
+                    transform="rotate(-90 -35 0)"
+                  />
+                  <text
+                    x="-22"
+                    y="4"
+                    fontSize="10.5"
+                    fontFamily="Inter, sans-serif"
+                  >
+                    {runtime.state === "breakdown" ? "Ремонт" : "Сервиз"}{" "}
+                    {formatCountdown(left)}
+                  </text>
+                </g>
+              )}
               <text
                 y="78"
                 className={selected === i ? "line-name selected" : "line-name"}

@@ -5,10 +5,28 @@ import {
   TrendingDown,
   CheckCircle2,
   Activity,
+  FileDown,
 } from "lucide-react";
 import type { SimConfig, SimState } from "../domain/simulation";
 import type { summarizeSimulation } from "../domain/simulation-summary";
+import { stopBars, type StopInterval } from "../domain/stop-timeline";
+import { formatCountdown } from "../domain/repair-progress";
 import { number, percent, Note, Kpi, DownloadButton } from "./ui";
+import { uiLocale } from "../i18n/translate";
+import { unlock } from "../lib/achievements";
+
+/** Prints only the report; the browser's print window can save it as a PDF. */
+function printReport() {
+  const root = document.documentElement;
+  root.classList.add("print-summary");
+  window.addEventListener(
+    "afterprint",
+    () => root.classList.remove("print-summary"),
+    { once: true },
+  );
+  unlock("pdf-report");
+  window.print();
+}
 interface Analysis {
   base: SimState;
   summary: ReturnType<typeof summarizeSimulation>;
@@ -17,11 +35,13 @@ export function SimulationSummary({
   config,
   baseline,
   state,
+  stops,
   onClose,
 }: {
   config: SimConfig;
   baseline: SimConfig;
   state: SimState;
+  stops: StopInterval[];
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -67,6 +87,18 @@ export function SimulationSummary({
         onClose();
       }}
     >
+      <div className="print-only print-brand">
+        <strong>
+          factory<span>mind</span>
+        </strong>
+        <small>
+          Отчет от симулация ·{" "}
+          {new Date().toLocaleString(uiLocale(), {
+            dateStyle: "long",
+            timeStyle: "short",
+          })}
+        </small>
+      </div>
       <header className="summary-header">
         <div>
           <span className="eyebrow">SIMULATION REPORT</span>
@@ -204,6 +236,7 @@ export function SimulationSummary({
               </div>
             ))}
           </div>
+          <StopTimeline config={config} state={state} stops={stops} />
           <Note>
             Базата използва началните допускания на фабриката със същите период
             и seed, без ръчно добавените инциденти. Престоите по машини може да
@@ -212,6 +245,13 @@ export function SimulationSummary({
             сравнение, не отчет за реално производство. Финансова печалба или
             загуба не се изчислява без въведени цени и разходи.
           </Note>
+          <button
+            type="button"
+            className="button primary summary-pdf"
+            onClick={printReport}
+          >
+            <FileDown size={15} /> Изтегли PDF отчет
+          </button>
           <DownloadButton
             filename="factorymind-completed-simulation.json"
             label="Изтегли анализа"
@@ -231,5 +271,65 @@ export function SimulationSummary({
         </button>
       </footer>
     </dialog>
+  );
+}
+
+/** When each machine stood still during the run, as bars on a time axis. */
+function StopTimeline({
+  config,
+  state,
+  stops,
+}: {
+  config: SimConfig;
+  state: SimState;
+  stops: StopInterval[];
+}) {
+  const duration = Math.max(state.seconds, 1);
+  const bars = stopBars(stops, state.seconds, duration);
+  const marks = [0, 0.25, 0.5, 0.75, 1];
+  return (
+    <section className="stop-timeline">
+      <h3>Лента с престоите</h3>
+      {bars.length ? (
+        <>
+          <div className="stop-timeline-rows">
+            {config.machines.map((machine, index) => (
+              <div key={machine.id} className="stop-timeline-row">
+                <span>{machine.name}</span>
+                <div className="stop-timeline-track">
+                  {bars
+                    .filter((bar) => bar.machine === index)
+                    .map((bar, n) => (
+                      <i
+                        key={n}
+                        className={bar.kind}
+                        title={`${bar.kind === "breakdown" ? "Авария" : "Поддръжка"}: ${formatCountdown(bar.start)}–${formatCountdown(bar.start + bar.seconds)}`}
+                        style={{
+                          left: `${bar.left * 100}%`,
+                          width: `${bar.width * 100}%`,
+                          animationDelay: `${0.1 + n * 0.08}s`,
+                        }}
+                      />
+                    ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="stop-timeline-axis" aria-hidden="true">
+            {marks.map((mark) => (
+              <small key={mark} style={{ left: `${mark * 100}%` }}>
+                {formatCountdown(mark * duration)}
+              </small>
+            ))}
+          </div>
+          <p className="stop-timeline-legend">
+            <span className="breakdown">Авария</span>
+            <span className="maintenance">Поддръжка</span>
+          </p>
+        </>
+      ) : (
+        <p className="muted">Нито една машина не е спирала по време на симулацията.</p>
+      )}
+    </section>
   );
 }

@@ -352,3 +352,77 @@
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* Night shift: in the dark theme the 3D factory is lit like a plant at night. */
+html[data-theme="dark"] .scene3d-viewport {
+  background:
+    radial-gradient(1px 1px at 12% 18%, #fff9 50%, transparent 51%),
+    radial-gradient(1px 1px at 72% 12%, #fff7 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 88% 34%, #fff6 50%, transparent 51%),
+    radial-gradient(1px 1px at 34% 8%, #fff8 50%, transparent 51%),
+    radial-gradient(1px 1px at 54% 26%, #fff5 50%, transparent 51%),
+    radial-gradient(ellipse at 50% 110%, #1b3a5a 0%, #07111d 60%, #03070d 100%);
+}
+html[data-theme="dark"] .scene3d-floor {
+  background:
+    radial-gradient(ellipse at 50% 50%, #22d3ee14, transparent 60%),
+    linear-gradient(90deg, #22d3ee1c 1px, transparent 1px),
+    linear-gradient(#22d3ee1c 1px, transparent 1px),
+    #08131f;
+  background-size: auto, 40px 40px, 40px 40px, auto;
+  border-color: #22d3ee33;
+  box-shadow:
+    0 0 0 1px #22d3ee1a,
+    0 35px 120px #000c;
+}
+html[data-theme="dark"] .scene3d-belt {
+  background: repeating-linear-gradient(90deg, #1d3344 0 3px, #0b1824 3px 15px);
+  border-color: #2c4a60;
+  box-shadow: 0 0 14px #22d3ee22;
+}
+html[data-theme="dark"] .scene3d-belt.moving::after {
+  content: "";
+  position: absolute;
+  inset: 40% 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #22d3eecc, transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: night-belt-light 1.6s linear infinite;
+}
+html[data-theme="dark"] .scene3d-belt > i {
+  opacity: 1;
+  box-shadow:
+    0 0 8px #22d3ee,
+    -16px 0 14px -4px #22d3ee99,
+    -32px 0 18px -8px #22d3ee55;
+}
+html[data-theme="dark"] .scene3d-top > i {
+  background: linear-gradient(#fcd34d, #f59e0b);
+  border-color: #fde68a;
+  box-shadow: 0 0 12px #f59e0b99;
+}
+html[data-theme="dark"] .scene3d-top {
+  box-shadow: 0 0 34px color-mix(in srgb, var(--machine-color) 35%, transparent);
+}
+html[data-theme="dark"] .scene3d-front > i {
+  box-shadow:
+    0 0 10px var(--machine-color),
+    0 0 26px var(--machine-color);
+}
+@keyframes night-belt-light {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+html.lite-motion .scene3d-belt.moving::after {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="dark"] .scene3d-belt.moving::after {
+    animation: none;
+  }
+}
