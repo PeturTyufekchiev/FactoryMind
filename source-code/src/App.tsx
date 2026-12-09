@@ -1,11 +1,14 @@
 import { FactoryAbout } from "./components/FactoryAbout";
 import { Users } from "lucide-react";
 import { WorkspaceOnboarding } from "./components/WorkspaceOnboarding";
+import { PlatformConsole } from "./components/PlatformConsole";
+import { usePlatformOwner } from "./lib/platform";
 import { emptyParsed } from "./domain/onboarding";
 import { useFirstRun } from "./lib/first-run";
 import { useBootLoading } from "./lib/boot-loading";
 import { alphabetical } from "./lib/choice-order";
 import { LoadingMark } from "./components/InteractionMotion";
+import { LoadingScreen, SplashFlight } from "./components/SplashFlight";
 import { usePersonalTheme } from "./lib/personal-appearance";
 import { factoryReport } from "./domain/report";
 import { useContext } from "react";
@@ -49,6 +52,8 @@ import {
   Plus,
   Sparkles,
   GraduationCap,
+  FileText,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   loadHistorical,
@@ -137,6 +142,7 @@ export default function App() {
   const navRef = useRef<HTMLElement | null>(null);
   const [navScroll, setNavScroll] = useState({ up: false, down: false });
   const [user, setUser] = useState<User | null>(null);
+  const platformOwner = usePlatformOwner(user);
   const [role, setRole] = useState<Role | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [authReady, setAuthReady] = useState(!supabase);
@@ -265,9 +271,12 @@ export default function App() {
   const [period, setPeriod] = useState<Period>("after");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [config, setConfig] = useState<SimConfig>(() =>
     structuredClone(factory.baseline),
   );
+  /** Name of the scenario opened from Scenario Lab, shown in the simulator. */
+  const [scenarioName, setScenarioName] = useState<string | null>(null);
   const layoutStorageKey = `factorymind.layouts.${user?.id ?? "reference"}`;
   useEffect(() => {
     setLayouts(readLayoutSettings(layoutStorageKey, factories));
@@ -364,6 +373,7 @@ export default function App() {
   );
   useEffect(() => {
     setConfig(structuredClone(factory.baseline));
+    setScenarioName(null);
     setFrom("");
     setTo("");
     localStorage.setItem("factorymind.active-factory", factory.id);
@@ -530,23 +540,15 @@ export default function App() {
     !authReady ||
     (user && (!profileReady || profileFor !== user.id))
   )
-    return (
-      <div className="app-loading">
-        <Brand />
-        <LoadingMark />
-        <p>Проверка на сесията…</p>
-      </div>
-    );
+    return <LoadingScreen>Проверка на сесията…</LoadingScreen>;
   if (supabase && (!user || !role))
     return <Login error={authError} user={user} onLogout={logout} />;
   if (supabase && user && businesses.status === "loading")
-    return (
-      <div className="app-loading">
-        <Brand />
-        <LoadingMark />
-        <p>Зареждане на фирмения достъп…</p>
-      </div>
-    );
+    return <LoadingScreen>Зареждане на фирмения достъп…</LoadingScreen>;
+  if (supabase && user && !activeBusiness && platformOwner === null)
+    return <LoadingScreen>Зареждане на фирмения достъп…</LoadingScreen>;
+  if (supabase && user && !activeBusiness && platformOwner)
+    return <PlatformConsole key={user.id} user={user} logout={logout} />;
   if (supabase && user && !activeBusiness)
     return (
       <WorkspaceOnboarding
@@ -565,7 +567,22 @@ export default function App() {
     : null;
   const simProps = {
     config,
-    setConfig,
+    setConfig: (next: SimConfig) => {
+      setConfig(next);
+      setScenarioName(null);
+    },
+    scenarioName,
+    openScenario: (next: SimConfig, name: string) => {
+      setConfig(next);
+      setScenarioName(name);
+    },
+    workspace:
+      activeBusiness?.storage === "cloud"
+        ? {
+            id: activeBusiness.id,
+            isAdmin: activeBusiness.role === "administrator",
+          }
+        : null,
     onNavigate: (next: string) => {
       navigate(next);
       if (next === "settings") setSettingsTarget("factory-layout");
@@ -575,6 +592,7 @@ export default function App() {
   return (
     <FactoryContext.Provider value={factory}>
       <div className="app-shell">
+        <SplashFlight />
         <a
           className="skip-link"
           href="#main-content"
@@ -887,6 +905,16 @@ export default function App() {
                     {factory.datasets.after.label}
                   </button>
                 </div>
+                <button
+                  type="button"
+                  className="button subtle filter-toggle"
+                  aria-expanded={filtersOpen}
+                  onClick={() => setFiltersOpen((open) => !open)}
+                >
+                  <SlidersHorizontal size={14} /> Филтри
+                  {(from || to) && <span className="filter-dot" />}
+                </button>
+                <div className={`filter-extra ${filtersOpen ? "open" : ""}`}>
                 <div className="date-filters">
                   <label>
                     <span>От</span>
@@ -960,8 +988,9 @@ export default function App() {
                     )
                   }
                 >
-                  Обобщен отчет
+                  <FileText size={14} /> Обобщен отчет
                 </button>
+                </div>
               </div>
             )}
             {isHistorical && historical && (
@@ -1038,10 +1067,15 @@ export default function App() {
                 {page === "analytics" && props && <Analytics {...props} />}
                 {page === "diagnostics" && props && <Diagnostics {...props} />}
                 {!canViewPage(accessRole, page) && (
-                  <Panel title="Страницата не е достъпна за тази роля">
+                  <section className="locked-state">
+                    <span className="locked-state-icon" aria-hidden="true">
+                      <LockKeyhole size={26} />
+                    </span>
+                    <h2>Страницата не е достъпна за тази роля</h2>
                     <p className="muted">
                       Тази секция е достъпна само за администратор на избраната
-                      фабрика.
+                      фабрика. Ако ви трябва достъп, помолете администратора да
+                      промени ролята ви в секция „Екип“.
                     </p>
                     <button
                       className="button primary"
@@ -1049,7 +1083,7 @@ export default function App() {
                     >
                       Към обзора
                     </button>
-                  </Panel>
+                  </section>
                 )}
                 {page === "data" && canViewPage(accessRole, page) && (
                   <DataManager

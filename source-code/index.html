@@ -105,32 +105,64 @@
       .boot-loader strong span {
         color: var(--cyan, #45d8e9);
       }
+      .boot-loader strong {
+        animation: boot-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      /* The first-load conveyor matches the in-app loading mark. */
       .boot-loader > div {
-        display: flex;
-        gap: 7px;
+        position: relative;
+        width: 76px;
+        height: 12px;
+        overflow: hidden;
+        border-bottom: 2px solid var(--cyan, #45d8e9);
+        mask-image: linear-gradient(
+          90deg,
+          transparent,
+          #000 20%,
+          #000 80%,
+          transparent
+        );
       }
       .boot-loader i {
-        width: 7px;
+        position: absolute;
+        bottom: 2px;
+        left: 0;
+        width: 9px;
         height: 7px;
-        border-radius: 50%;
+        border-radius: 2px;
         background: var(--cyan, #45d8e9);
-        animation: boot-pulse 0.8s ease-in-out infinite alternate;
+        animation: boot-belt 1.8s linear infinite;
       }
       .boot-loader i:nth-child(2) {
-        animation-delay: 0.2s;
+        animation-delay: -0.6s;
       }
       .boot-loader i:nth-child(3) {
-        animation-delay: 0.4s;
+        animation-delay: -1.2s;
       }
-      @keyframes boot-pulse {
+      @keyframes boot-belt {
+        from {
+          transform: translateX(-12px);
+        }
         to {
-          opacity: 0.2;
-          transform: translateY(-7px);
+          transform: translateX(80px);
+        }
+      }
+      @keyframes boot-rise {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
         }
       }
       @media (prefers-reduced-motion: reduce) {
+        .boot-loader strong,
         .boot-loader i {
           animation: none;
+        }
+        .boot-loader i:nth-child(2) {
+          left: 32px;
+        }
+        .boot-loader i:nth-child(3) {
+          left: 64px;
         }
       }
     </style>

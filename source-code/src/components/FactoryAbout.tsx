@@ -9,43 +9,54 @@ export type Details = Pick<
   FactoryProfile,
   "name" | "product" | "sector" | "lineName"
 > & { about: About };
+/** Label, placeholder, maximum length and a short explanation of each field. */
 const examples = {
-  name: ["Име на фирмата", "Пример: VercelOOD", 200],
-  sector: ["Отрасъл", "Пример: Производство на пластмасови изделия", 100],
-  product: ["Основен продукт", "Пример: Пластмасови корпуси", 100],
-  lineName: ["Име на линията", "Пример: Линия за формоване", 100],
-  unit: ["Мерна единица", "Пример: бр.", 40],
+  name: ["Име на фирмата", "Пример: VercelOOD", 200, ""],
+  sector: ["Отрасъл", "Пример: Производство на пластмасови изделия", 100, ""],
+  product: ["Основен продукт", "Пример: Пластмасови корпуси", 100, ""],
+  lineName: [
+    "Име на линията",
+    "Пример: Линия за формоване",
+    100,
+    "Как наричате производствената линия, която ще симулирате. Показва се в заглавието на симулатора.",
+  ],
+  unit: [
+    "Мерна единица",
+    "Пример: бр.",
+    40,
+    "В какво броите продукцията: бр., кг, м или палети. Показва се до данните в обзора.",
+  ],
   description: [
     "Кратко описание",
     "Пример: Произвеждаме корпуси за електронни изделия.",
     800,
+    "Едно-две изречения какво произвежда фабриката. Вижда се от екипа.",
   ],
   goal: [
     "Какво искаме да подобрим?",
     "Пример: По-малко престои при смяна на матрица.",
     300,
+    "Основният проблем, който искате да решите с FactoryMind.",
   ],
   quality: [
     "Как разпознаваме годно изделие?",
     "Пример: Без пукнатини и с размери в зададения допуск.",
     300,
+    "Кога едно изделие се брои за годно. Помага на екипа да тълкува брака.",
   ],
   notes: [
     "Производствени бележки",
     "Пример: Проверяваме размерите след охлаждане.",
     800,
+    "Всичко полезно за колегите: проверки, смени, особености на линията.",
   ],
 } as const;
 type Key = keyof typeof examples;
 const primary = ["name", "sector", "product", "lineName"] as const;
-const required = new Set<Key>([
-  "name",
-  "sector",
-  "product",
-  "lineName",
-  "description",
-  "unit",
-]);
+/** The database requires these; everything else is optional context for the team. */
+const required = new Set<Key>(primary);
+const optional = ["unit", "description", "goal", "quality", "notes"] as const;
+const longText = new Set<Key>(["description", "goal", "quality", "notes"]);
 export const emptyDetails: Details = {
   name: "",
   product: "",
@@ -67,36 +78,51 @@ export function FactoryAboutFields({
   onChange: (d: Details) => void;
   lockName?: boolean;
 }) {
+  function field(key: Key) {
+    const [label, placeholder, maxLength, hint] = examples[key];
+    const props = {
+      placeholder,
+      maxLength,
+      required: required.has(key),
+      value: value(draft, key),
+      onChange: (
+        e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+      ) => {
+        const input = e.target.value;
+        onChange(
+          primary.some((item) => item === key)
+            ? { ...draft, [key]: input }
+            : { ...draft, about: { ...draft.about, [key]: input } },
+        );
+      },
+    };
+    return (
+      <div className={longText.has(key) ? "about-field wide" : "about-field"} key={key}>
+        <Field label={label} hint={hint || undefined}>
+          {longText.has(key) ? (
+            <textarea {...props} rows={3} />
+          ) : (
+            <input {...props} readOnly={key === "name" && lockName} />
+          )}
+        </Field>
+      </div>
+    );
+  }
   return (
     <div className="factory-about-fields">
-      {(Object.keys(examples) as Key[]).map((key) => {
-        const [label, placeholder, maxLength] = examples[key];
-        const props = {
-          placeholder,
-          maxLength,
-          required: required.has(key),
-          value: value(draft, key),
-          onChange: (
-            e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-          ) => {
-            const input = e.target.value;
-            onChange(
-              primary.some((item) => item === key)
-                ? { ...draft, [key]: input }
-                : { ...draft, about: { ...draft.about, [key]: input } },
-            );
-          },
-        };
-        return (
-          <Field key={key} label={label}>
-            {["description", "goal", "quality", "notes"].includes(key) ? (
-              <textarea {...props} rows={3} />
-            ) : (
-              <input {...props} readOnly={key === "name" && lockName} />
-            )}
-          </Field>
-        );
-      })}
+      <fieldset className="about-group">
+        <legend>Основни данни</legend>
+        <div className="about-grid">{primary.map(field)}</div>
+      </fieldset>
+      <fieldset className="about-group">
+        <legend>
+          Допълнително <span className="badge">по желание</span>
+        </legend>
+        <p className="micro muted">
+          Може да ги попълните и по-късно от „Настройки → За фабриката“.
+        </p>
+        <div className="about-grid">{optional.map(field)}</div>
+      </fieldset>
     </div>
   );
 }

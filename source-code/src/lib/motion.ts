@@ -1,4 +1,16 @@
 import { useEffect } from "react";
+import { countUp } from "./count-up";
+import { afterSplash } from "./splash";
+
+/** Delay between cards that enter together, and how many steps the stagger has. */
+const REVEAL_STEP_MS = 70;
+const REVEAL_STEPS = 6;
+
+function kpiFigure(card: Element) {
+  const first = card.querySelector(".kpi-value")?.firstChild;
+  return first instanceof Text ? first : null;
+}
+
 export function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -26,6 +38,7 @@ export function usePageMotion(
     let frame = 0;
     let activeRoot: HTMLElement | null = null;
     const observed = new WeakSet<Element>();
+    const countdowns = new Set<() => void>();
     function attach() {
       const root = document.getElementById("main-content");
       if (!root || disposed) return false;
@@ -41,6 +54,20 @@ export function usePageMotion(
             if (entry.isIntersecting) {
               entry.target.classList.add("scroll-revealed");
               reveal?.unobserve(entry.target);
+              const figure = entry.target.matches(".kpi")
+                ? kpiFigure(entry.target)
+                : null;
+              if (figure) {
+                let stop: (() => void) | null = null;
+                let cancelled = false;
+                afterSplash(() => {
+                  if (!cancelled) stop = countUp(figure);
+                });
+                countdowns.add(() => {
+                  cancelled = true;
+                  stop?.();
+                });
+              }
             }
         },
         { threshold: 0.06, rootMargin: "0px 0px -12px 0px" },
@@ -53,7 +80,7 @@ export function usePageMotion(
             observed.add(el);
             (el as HTMLElement).style.setProperty(
               "--reveal-delay",
-              `${Math.min(i % 4, 3) * 45}ms`,
+              `${(i % REVEAL_STEPS) * REVEAL_STEP_MS}ms`,
             );
             reveal?.observe(el);
           });
@@ -77,6 +104,7 @@ export function usePageMotion(
       arrival.disconnect();
       reveal?.disconnect();
       children?.disconnect();
+      countdowns.forEach((stop) => stop());
     };
   }, [page, factoryId, userId]);
 }

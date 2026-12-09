@@ -196,8 +196,17 @@
     transition: none;
   }
   .loading-mark,
-  .loading-mark > span {
+  .loading-mark > span,
+  .loading-orbit,
+  .loading-glow,
+  .loading-belt i {
     animation: none !important;
+  }
+  .loading-belt i:nth-child(2) {
+    left: 25px;
+  }
+  .loading-belt i:nth-child(3) {
+    left: 50px;
   }
   .machine-folder-row {
     transition: none;

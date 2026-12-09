@@ -1,0 +1,219 @@
+/* Entrance choreography: the start-up splash, the logo flight with the
+   circular reveal of the workspace, headline write-on, section changes and the
+   active menu icon. Colours come from the theme variables, which the boot
+   script restores from the palette the user last saved. */
+@property --splash-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* The loading screen centres a large logo above the wordmark. */
+.app-loading .brand {
+  flex-direction: column;
+  gap: 18px;
+  text-align: center;
+}
+.app-loading .brand-mark {
+  width: 64px;
+  height: 70px;
+  border-radius: 18px;
+}
+.app-loading .brand-mark svg {
+  width: 38px;
+  height: 38px;
+}
+
+/* Overlay that carries the logo to the sidebar and opens as a circle.
+   Doubled class so it outranks the splash's own `.app-loading` positioning. */
+.app-loading.splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--bg);
+  pointer-events: none;
+  mask-image: radial-gradient(
+    circle at var(--splash-x, 0) var(--splash-y, 0),
+    transparent var(--splash-r),
+    #000 calc(var(--splash-r) + 1px)
+  );
+}
+.splash-overlay,
+.splash-overlay *,
+.splash-overlay::before,
+.splash-overlay .brand-mark::after {
+  animation: none !important;
+}
+.splash-ring {
+  position: fixed;
+  z-index: 1001;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--cyan) 70%, transparent),
+    0 0 40px 6px color-mix(in srgb, var(--cyan) 35%, transparent),
+    inset 0 0 40px color-mix(in srgb, var(--cyan) 25%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Start-up splash: themed glow, logo spin-in, wordmark write-on, tagline settle. */
+  .app-loading {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .app-loading::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    z-index: -1;
+    background:
+      radial-gradient(
+        circle at 50% 44%,
+        color-mix(in srgb, var(--cyan) 20%, transparent),
+        transparent 42%
+      ),
+      radial-gradient(
+        circle at 50% 60%,
+        color-mix(in srgb, var(--theme-wash, var(--cyan)) 14%, transparent),
+        transparent 60%
+      );
+    animation: splash-breathe 3s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  .app-loading .brand-mark {
+    position: relative;
+    animation: splash-mark 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .app-loading .brand-mark::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 22px;
+    border: 1px solid var(--cyan);
+    animation: splash-ring 1.8s ease-out 0.4s infinite;
+    pointer-events: none;
+  }
+  .app-loading .brand > div {
+    animation: write-on 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards;
+  }
+  .app-loading .brand small {
+    animation: tagline-settle 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.4s backwards;
+  }
+  .app-loading > p {
+    animation: soft-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s backwards;
+  }
+
+  /* While the logo flies, the page waits; it enters as the circle opens. */
+  html.splash-active .scroll-revealed,
+  html.splash-active .route-enter > *,
+  html.splash-active .route-enter .intro h1,
+  html.splash-active .route-enter .intro h2 {
+    animation-play-state: paused;
+  }
+
+  /* Page headlines write on from left to right while coming into focus. */
+  .route-enter .intro h1,
+  .route-enter .intro h2 {
+    animation: write-on 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards;
+  }
+
+  /* Section changes: the old page blurs away, the new one comes into focus. */
+  ::view-transition-old(factory-workspace) {
+    animation: workspace-blur-out 0.26s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  ::view-transition-new(factory-workspace) {
+    animation: workspace-focus-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* The icon of the selected menu item pops and glows when it becomes active. */
+  .nav-item.active > svg {
+    animation: nav-icon-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    filter: drop-shadow(
+      0 0 6px color-mix(in srgb, var(--cyan) 60%, transparent)
+    );
+  }
+}
+
+@keyframes splash-breathe {
+  from {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+@keyframes splash-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-25deg);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes splash-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes write-on {
+  from {
+    opacity: 0.2;
+    clip-path: inset(-20% 100% -20% 0);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-20% -5% -20% 0);
+    filter: none;
+  }
+}
+@keyframes tagline-settle {
+  from {
+    opacity: 0;
+    letter-spacing: 0.6em;
+  }
+}
+@keyframes soft-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes workspace-blur-out {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+    filter: blur(8px);
+  }
+}
+@keyframes workspace-focus-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+    filter: blur(10px);
+  }
+}
+@keyframes nav-icon-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

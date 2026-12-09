@@ -101,7 +101,16 @@ export function Note({
   );
 }
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="empty">{children}</div>;
+  return (
+    <div className="empty">
+      <span className="empty-mark" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <div>{children}</div>
+    </div>
+  );
 }
 export function Field({
   label,

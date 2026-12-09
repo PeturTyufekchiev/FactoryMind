@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import { archiveCsv } from "../domain/dataset-archive";
+import { DataGuide } from "./DataGuide";
 import { DatasetActivation } from "./DatasetActivation";
 import type { Business } from "../lib/businesses";
 import { builtinFactories, type FactoryProfile } from "../domain/factories";
@@ -122,6 +124,7 @@ export function TrendChart({
           <YAxis unit="%" {...axis} />
           <Tooltip
             contentStyle={tooltipStyle}
+            cursor={{ stroke: c.cyan, strokeDasharray: "4 4", strokeOpacity: 0.6 }}
             labelFormatter={(v) => monthDate(String(v))}
             formatter={(value) => [
               `${number(Number(value), 2)}%`,
@@ -255,7 +258,11 @@ export function Overview({
           </div>
           <div className="hero-process-track" aria-hidden="true">
             {factory.baseline.machines.slice(0, 8).map((machine, i) => (
-              <span key={machine.id}>
+              <span
+                key={machine.id}
+                title={machine.name}
+                style={{ "--i": i } as CSSProperties}
+              >
                 <i />
                 <b>{String(i + 1).padStart(2, "0")}</b>
               </span>
@@ -1162,6 +1169,7 @@ export function DataManager({
         title="Център за данни"
         description="Всеки показател започва с проверен източник. Оригиналите остават непроменени."
       />
+      <DataGuide />
       <div className="two-columns">
         <Panel title="Проверка на CSV файл">
           <select
