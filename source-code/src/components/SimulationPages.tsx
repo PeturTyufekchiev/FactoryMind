@@ -3,6 +3,10 @@ import { fieldExample } from "../domain/field-examples";
 import { FieldExample } from "./FieldExample";
 import { uiText } from "../i18n/translate";
 import { SimulationSummary } from "./SimulationSummary";
+import { LiveComparison } from "./LiveComparison";
+import { formatCountdown } from "../domain/repair-progress";
+import { unlock } from "../lib/achievements";
+import { trackStops, type StopInterval } from "../domain/stop-timeline";
 import { advanceToFailure, stateGuidance } from "../domain/simulation-guidance";
 import { randomScenario } from "../domain/random-scenario";
 import { ExperimentHistory } from "./ExperimentHistory";
@@ -28,6 +32,8 @@ import {
   Download,
   Upload,
   X,
+  Presentation,
+  Minimize2,
 } from "lucide-react";
 import {
   AreaChart,
@@ -148,6 +154,37 @@ export function Simulator({
     { time: number; machine: string; type: string; minutes: number }[]
   >([]);
   const fractional = useRef(0);
+  const [stops, setStops] = useState<StopInterval[]>([]);
+  // Presentation mode: the factory view fills the screen with the key numbers.
+  const stage = useRef<HTMLDivElement>(null);
+  const [presenting, setPresenting] = useState(false);
+  useEffect(() => {
+    const sync = () =>
+      setPresenting(
+        !!stage.current && document.fullscreenElement === stage.current,
+      );
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  function present() {
+    unlock("presenter");
+    setView("3d");
+    const element = stage.current;
+    if (element?.requestFullscreen)
+      void element.requestFullscreen().catch(() => setPresenting(true));
+    else setPresenting(true);
+  }
+  function stopPresenting() {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    setPresenting(false);
+  }
+  const observed = useRef<SimState | null>(null);
+  useEffect(() => {
+    const previous = observed.current;
+    if (state.seconds === 0) setStops([]);
+    else setStops((list) => trackStops(list, previous, state));
+    observed.current = state;
+  }, [state]);
   const previousConfig = useRef(config);
   useEffect(() => {
     if (previousConfig.current !== config) {
@@ -186,6 +223,7 @@ export function Simulator({
       if (pauseOnFailure) setRunning(false);
       setFailureNotice(true);
       setFailureOpen(true);
+      unlock("first-breakdown");
       const index = state.machines.findIndex((m) => m.state === "breakdown");
       if (index >= 0) setSelected(index);
     }
@@ -201,6 +239,7 @@ export function Simulator({
     ) {
       completionShown.current = true;
       setSummaryOpen(true);
+      unlock("first-simulation");
     }
   }, [state.seconds, config.durationMinutes]);
   const machine = config.machines[selected],
@@ -257,6 +296,7 @@ export function Simulator({
           config={config}
           baseline={factory.baseline}
           state={state}
+          stops={stops}
           onClose={() => setSummaryOpen(false)}
         />
       )}
@@ -407,6 +447,55 @@ export function Simulator({
           }}
         />
       </div>
+      <div
+        ref={stage}
+        className={`presentation-stage ${presenting ? "presenting" : ""}`}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && presenting) stopPresenting();
+        }}
+      >
+      {presenting && (
+        <div className="presentation-hud">
+          <div className="presentation-title">
+            <span className="eyebrow">FACTORYMIND · ХИПОТЕТИЧЕН МОДЕЛ</span>
+            <strong>{factory.name}</strong>
+            <small>{factory.lineName}</small>
+          </div>
+          <div className="presentation-numbers">
+            <div>
+              <span>Време</span>
+              <strong>{formatCountdown(state.seconds)}</strong>
+            </div>
+            <div>
+              <span>Годни изделия</span>
+              <strong>{number(state.good)}</strong>
+            </div>
+            <div>
+              <span>Брак</span>
+              <strong>{number(state.scrap)}</strong>
+            </div>
+            <div>
+              <span>Откази</span>
+              <strong>
+                {state.machines.reduce((sum, m) => sum + m.failures, 0)}
+              </strong>
+            </div>
+          </div>
+          <div className="presentation-actions">
+            <button
+              className="button primary"
+              disabled={state.seconds >= Math.round(config.durationMinutes * 60)}
+              onClick={() => setRunning((value) => !value)}
+            >
+              {running ? <Pause size={16} /> : <Play size={16} />}{" "}
+              {running ? "Пауза" : "Старт"}
+            </button>
+            <button className="button subtle" onClick={stopPresenting}>
+              <Minimize2 size={16} /> Изход
+            </button>
+          </div>
+        </div>
+      )}
       <Panel className="factory-panel">
         <div className="factory-panel-top">
           <span className="eyebrow">
@@ -415,6 +504,11 @@ export function Simulator({
           <span className="micro muted">
             Фиксирана стъпка 1 сек. · seed {config.seed}
           </span>
+          {!presenting && (
+            <button className="button subtle present-button" onClick={present}>
+              <Presentation size={15} /> Презентация
+            </button>
+          )}
         </div>
         <div className="segmented" aria-label="Изглед на фабриката">
           <button
@@ -466,6 +560,7 @@ export function Simulator({
           {stateGuidance[guidance].cause} {stateGuidance[guidance].action}
         </Note>
       </Panel>
+      </div>
       <div className="kpi-grid">
         <Kpi
           accent
@@ -769,6 +864,7 @@ export function ScenarioLab({
       });
       const alternative = runSimulation(draft);
       setResult({ base, alternative, config: structuredClone(draft) });
+      unlock("first-experiment");
       setError("");
       setMessage("");
     } catch (e) {
@@ -974,6 +1070,14 @@ export function ScenarioLab({
           {draft.scenarioBreakdown && <button className="button subtle" onClick={apply}>Отвори сценария в симулатора <ArrowRight size={15}/></button>}
         </div>
         {draft.scenarioBreakdown && <Note>Заредена авария за {draft.machines.find(machine => machine.id === draft.scenarioBreakdown?.machineId)?.name}, на {draft.scenarioBreakdown.atSecond} сек. от старта.</Note>}
+      </Panel>
+      <Panel title="Сравнение на живо">
+        <p className="muted">
+          Пуснете базата и експеримента едновременно и вижте коя линия
+          произвежда повече. Променете параметрите по-долу и сравнението
+          започва отначало.
+        </p>
+        <LiveComparison base={factory.baseline} alternative={draft} />
       </Panel>
       <Panel
         title="Параметри на експеримента"

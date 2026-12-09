@@ -2,7 +2,13 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { SimConfig, SimState } from "../domain/simulation";
 import { lineGeometry } from "../domain/layout";
 import { useFactory } from "../lib/factory-context";
-import { states } from "./FactoryLine";
+import { machineFeeds, states, useDownTotals } from "./FactoryLine";
+import { unlock } from "../lib/achievements";
+import {
+  downProgress,
+  downRemaining,
+  formatCountdown,
+} from "../domain/repair-progress";
 export function FactoryScene3D({
   config,
   state,
@@ -20,6 +26,10 @@ export function FactoryScene3D({
     pointers = useRef(new Map<number, { x: number; y: number }>()),
     suppressClick = useRef(false),
     dragTravel = useRef(0);
+  const downTotals = useDownTotals(state.machines);
+  useEffect(() => {
+    if (document.documentElement.dataset.theme === "dark") unlock("night-shift");
+  }, []);
   const [pan, setPan] = useState({ x: 0, y: 0 }),
     [cameraMode, setCameraMode] = useState<"pan" | "rotate">("pan");
   const clampZoom = (v: number) => Math.max(0.3, Math.min(4, v));
@@ -221,9 +231,10 @@ export function FactoryScene3D({
           {geometry.positions.slice(0, -1).map((p, i) => {
             const b = geometry.positions[i + 1],
               length = Math.hypot(b.x - p.x, b.y - p.y);
+            const feeding = machineFeeds(state.machines[i].state);
             return (
               <div
-                className={`scene3d-belt ${animate ? "moving" : ""}`}
+                className={`scene3d-belt ${animate && feeding ? "moving" : ""} ${feeding ? "" : "stopped"}`}
                 key={"belt" + i}
                 style={{
                   left: p.x,
@@ -239,14 +250,15 @@ export function FactoryScene3D({
                     <> · {config.machines[i].transport!.lengthMeters} м</>
                   )}
                 </span>
-                <i />
+                {feeding && <i />}
               </div>
             );
           })}
           {geometry.positions.map((p, i) => {
             const machine = config.machines[i],
               runtime = state.machines[i],
-              status = states[runtime.state];
+              status = states[runtime.state],
+              left = downRemaining(runtime);
             return (
               <button
                 key={machine.id}
@@ -276,11 +288,33 @@ export function FactoryScene3D({
                   <i />
                   <i />
                 </span>
+                {runtime.state === "breakdown" && (
+                  <b className="scene3d-sparks" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </b>
+                )}
                 <span className="scene3d-label">
                   <strong>{machine.name}</strong>
                   <small>
                     {status.label} · {runtime.processed} бр.
                   </small>
+                  {left !== null && (
+                    <span className="scene3d-repair">
+                      <span
+                        style={{
+                          width: `${downProgress(left, downTotals[i]) * 100}%`,
+                        }}
+                      />
+                      <em>
+                        {runtime.state === "breakdown" ? "Ремонт" : "Сервиз"}{" "}
+                        {formatCountdown(left)}
+                      </em>
+                    </span>
+                  )}
                 </span>
               </button>
             );

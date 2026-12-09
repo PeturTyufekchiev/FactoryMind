@@ -126,3 +126,65 @@ export function usePlatformOwner(user: User | null) {
   }, [user?.id]);
   return owner;
 }
+
+async function platformCall(name: string, args: Record<string, unknown>) {
+  const { error } = await client().rpc(name, args);
+  if (error) throw Error(error.message);
+}
+
+/** Reversible: the company stops working until it is restored. */
+export const suspendCompany = (workspaceId: string, note: string) =>
+  platformCall("platform_suspend_workspace", {
+    p_workspace: workspaceId,
+    p_note: note.trim() || null,
+  });
+
+export const restoreCompany = (workspaceId: string) =>
+  platformCall("platform_restore_workspace", { p_workspace: workspaceId });
+
+/** Permanent: the confirmation must be the company name, typed exactly. */
+export const deleteCompany = (workspaceId: string, confirmation: string) =>
+  platformCall("platform_delete_workspace", {
+    p_workspace: workspaceId,
+    p_confirmation: confirmation,
+  });
+
+export type PlatformActivityAction =
+  | "business_created"
+  | "business_resubmitted"
+  | "business_approved"
+  | "business_rejected"
+  | "business_suspended"
+  | "business_restored"
+  | "business_deleted_by_platform";
+
+export interface PlatformActivity {
+  at: string;
+  action: PlatformActivityAction;
+  workspaceId: string | null;
+  company: string | null;
+  actor: string | null;
+}
+
+/** Decisions on companies, newest first, for the console timeline. */
+export async function fetchPlatformActivity(limit = 60): Promise<PlatformActivity[]> {
+  const { data, error } = await client().rpc("platform_activity", {
+    p_limit: limit,
+  });
+  if (error) throw Error(error.message);
+  return (
+    (data ?? []) as {
+      at: string;
+      action: PlatformActivityAction;
+      workspace_id: string | null;
+      company: string | null;
+      actor: string | null;
+    }[]
+  ).map((row) => ({
+    at: row.at,
+    action: row.action,
+    workspaceId: row.workspace_id,
+    company: row.company,
+    actor: row.actor,
+  }));
+}

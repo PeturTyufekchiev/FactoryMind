@@ -13,6 +13,8 @@ import { rateLimitSnapshot } from "../lib/auth-rate-limit";
 import { SignupRateLimit, useSignupRateLimit } from "./SignupRateLimit";
 import { Field, Note, Panel } from "./ui";
 import { supabase } from "../lib/auth";
+import { PasswordResetRequest } from "./SecurityForms";
+import { LEAKED_PASSWORD_MESSAGE, isPasswordLeaked } from "../lib/pwned-password";
 import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_LENGTH_MESSAGE,
@@ -44,6 +46,8 @@ function authFailure(
     return "Достигнат е лимитът за изпращане на потвърждаващи имейли.";
   if (code === "over_request_rate_limit")
     return "Твърде много заявки за регистрация. Вижте времето за изчакване по-долу.";
+  if (code === "email_not_confirmed")
+    return "Имейлът още не е потвърден. Отворете линка от писмото, което ви изпратихме, и опитайте отново.";
   if (code === "signup_disabled")
     return "Създаването на нови акаунти временно е изключено.";
   if (
@@ -68,7 +72,7 @@ export function Login({
   user: User | null;
   onLogout: () => void;
 }) {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
   const [email, setEmail] = useState(""),
     [name, setName] = useState(""),
     [password, setPassword] = useState(""),
@@ -76,6 +80,8 @@ export function Login({
   const [localError, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
+  // Address still waiting for its confirmation email, so it can be sent again.
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
   const [intent, setIntent] = useState("wait"),
     [workspaceName, setWorkspaceName] = useState(""),
     [workspaceCode, setWorkspaceCode] = useState("");
@@ -83,8 +89,9 @@ export function Login({
   const rateLimit = useSignupRateLimit();
   const signupBlocked =
     signup && rateLimit.seconds !== null && rateLimit.seconds > 0;
-  function switchMode(next: "login" | "signup") {
+  function switchMode(next: "login" | "signup" | "reset") {
     setMode(next);
+    setUnconfirmed(null);
     setPassword("");
     setConfirmation("");
     setError("");
@@ -95,6 +102,7 @@ export function Login({
     if (!supabase || busy || signupBlocked) return;
     setError("");
     setMessage("");
+    setUnconfirmed(null);
     if (signup) {
       const issue = validateNewPassword(password, confirmation);
       if (issue) {
@@ -106,6 +114,10 @@ export function Login({
     setBusy(true);
     try {
       if (signup) {
+        if (await isPasswordLeaked(password)) {
+          setError(LEAKED_PASSWORD_MESSAGE);
+          return;
+        }
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -139,15 +151,42 @@ export function Login({
         setPassword("");
         setConfirmation("");
         if (data.session) window.location.hash = "settings";
-        else setMessage("Профилът е създаден. Влезте с имейла и паролата си.");
+        else if (data.user && !data.user.email_confirmed_at) {
+          setUnconfirmed(email.trim());
+          setMessage(
+            "Изпратихме писмо за потвърждение. Отворете линка в него, после влезте с имейла и паролата си.",
+          );
+        } else setMessage("Профилът е създаден. Влезте с имейла и паролата си.");
       } else {
         // Existing short passwords must remain usable so their owner can sign in and replace them.
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
         });
-        if (error) setError(authFailure(error.code, "login"));
+        if (error) {
+          if (error.code === "email_not_confirmed") setUnconfirmed(email.trim());
+          setError(authFailure(error.code, "login"));
+        }
       }
+    } catch {
+      setError("Няма връзка със сървъра. Опитайте отново.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function resendConfirmation() {
+    if (!supabase || !unconfirmed || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: unconfirmed,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (error) setError(authFailure(error.code, "signup", error.message));
+      else
+        setMessage("Изпратихме ново писмо. Проверете и папката за спам.");
     } catch {
       setError("Няма връзка със сървъра. Опитайте отново.");
     } finally {
@@ -203,11 +242,19 @@ export function Login({
           <span className="badge">
             <ShieldCheck size={13} /> Supabase Authentication
           </span>
-          <h2>{signup ? "Създайте своя профил." : "Добре дошли отново."}</h2>
+          <h2>
+            {signup
+              ? "Създайте своя профил."
+              : mode === "reset"
+                ? "Забравена парола."
+                : "Добре дошли отново."}
+          </h2>
           <p className="muted">
             {signup
               ? "Изберете как да започнете с фирмения си профил. След регистрация можете да влезете веднага."
-              : "Влезте в производствената лаборатория."}
+              : mode === "reset"
+                ? "Ще ви изпратим линк за нова парола."
+                : "Влезте в производствената лаборатория."}
           </p>
           {(localError || error) && (
             <div role="alert">
@@ -219,11 +266,26 @@ export function Login({
               <Note>{message}</Note>
             </div>
           )}
+          {unconfirmed && !user && (
+            <button
+              type="button"
+              className="button subtle full"
+              disabled={busy}
+              onClick={() => void resendConfirmation()}
+            >
+              Изпрати писмото за потвърждение отново
+            </button>
+          )}
           {signup && <SignupRateLimit {...rateLimit} />}
           {user ? (
             <button className="button primary full" onClick={onLogout}>
               Излез и влез с друг профил
             </button>
+          ) : mode === "reset" ? (
+            <PasswordResetRequest
+              initialEmail={email}
+              onBack={() => switchMode("login")}
+            />
           ) : (
             <>
               <div className="segmented auth-switch">
@@ -327,6 +389,15 @@ export function Login({
                     </small>
                   )}
                 </Field>
+                {!signup && (
+                  <button
+                    type="button"
+                    className="link-button forgot-password"
+                    onClick={() => switchMode("reset")}
+                  >
+                    Забравена парола?
+                  </button>
+                )}
                 {signup && (
                   <Field label="Потвърдете паролата">
                     <input
@@ -411,6 +482,10 @@ export function PasswordChangeForm() {
         setError(
           "Текущата парола е неправилна или входът е временно недостъпен.",
         );
+        return;
+      }
+      if (await isPasswordLeaked(password)) {
+        setError(LEAKED_PASSWORD_MESSAGE);
         return;
       }
       const { error } = await supabase.auth.updateUser({

@@ -103,11 +103,23 @@ export function Note({
 export function Empty({ children }: { children: ReactNode }) {
   return (
     <div className="empty">
-      <span className="empty-mark" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
+      <svg
+        className="empty-scene"
+        viewBox="0 0 132 60"
+        aria-hidden="true"
+      >
+        <circle className="empty-puff" cx="30" cy="12" r="4" />
+        <circle className="empty-puff second" cx="30" cy="12" r="3" />
+        <rect className="empty-chimney" x="26" y="14" width="8" height="14" rx="1.5" />
+        <path className="empty-machine" d="M10 50V28l14 -8v8l14 -8v30z" />
+        <rect className="empty-window" x="16" y="36" width="6" height="6" rx="1" />
+        <rect className="empty-window second" x="28" y="36" width="6" height="6" rx="1" />
+        <rect className="empty-belt" x="40" y="46" width="84" height="5" rx="2.5" />
+        <rect className="empty-box" x="44" y="38" width="9" height="8" rx="1.5" />
+        <circle className="empty-wheel" cx="46" cy="53.5" r="2" />
+        <circle className="empty-wheel" cx="82" cy="53.5" r="2" />
+        <circle className="empty-wheel" cx="118" cy="53.5" r="2" />
+      </svg>
       <div>{children}</div>
     </div>
   );

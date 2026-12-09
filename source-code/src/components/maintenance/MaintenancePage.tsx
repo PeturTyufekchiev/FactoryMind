@@ -1,3 +1,4 @@
+import { unlock } from "../../lib/achievements";
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { PageHeading } from "../HistoricalPages";
@@ -46,6 +47,9 @@ export function MaintenancePage({
     [incidentSeed, setIncidentSeed] = useState<Incident>(),
     [jobId, setJobId] = useState(""),
     [preventive, setPreventive] = useState("");
+  useEffect(() => {
+    if (selected) unlock("passport");
+  }, [selected]);
   useEffect(() => {
     const listener = () => {
       const p = params();

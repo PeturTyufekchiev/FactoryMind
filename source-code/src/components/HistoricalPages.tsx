@@ -5,6 +5,8 @@ import { DatasetActivation } from "./DatasetActivation";
 import type { Business } from "../lib/businesses";
 import { builtinFactories, type FactoryProfile } from "../domain/factories";
 import { HistoricalReplay } from "./HistoricalReplay";
+import { FactoryPulse } from "./FactoryPulse";
+import { WeeklySummary } from "./WeeklySummary";
 import { equipmentMode } from "../domain/equipment";
 import type { BusinessFiles, FileSlot } from "../domain/onboarding";
 import { useMemo, useState, type ChangeEvent } from "react";
@@ -320,6 +322,8 @@ export function Overview({
           ))}
         </details>
       </section>
+      <FactoryPulse shifts={shifts} />
+      <WeeklySummary shifts={shifts} stops={stops} />
       <div className="overview-section-label">
         <span>01 / ПРОИЗВОДСТВО В ЧИСЛА</span>
         <span>ИЗБРАНИЯТ ПЕРИОД · ИЗЧИСЛЕНИ ДАННИ</span>

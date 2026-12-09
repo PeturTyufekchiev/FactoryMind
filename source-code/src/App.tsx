@@ -2,6 +2,14 @@ import { FactoryAbout } from "./components/FactoryAbout";
 import { Users } from "lucide-react";
 import { WorkspaceOnboarding } from "./components/WorkspaceOnboarding";
 import { PlatformConsole } from "./components/PlatformConsole";
+import { AboutPage } from "./components/AboutPage";
+import { AchievementToast, AchievementsPanel } from "./components/Achievements";
+import { notePageVisit, setAchievementOwner } from "./lib/achievements";
+import {
+  CommandPalette,
+  shortcutLabel,
+  type Command,
+} from "./components/CommandPalette";
 import { usePlatformOwner } from "./lib/platform";
 import { emptyParsed } from "./domain/onboarding";
 import { useFirstRun } from "./lib/first-run";
@@ -37,6 +45,9 @@ import {
   Database,
   BookOpen,
   Settings2,
+  Search,
+  Cpu,
+  Palette,
   ChevronDown,
   ChevronUp,
   ArrowUpRight,
@@ -52,6 +63,7 @@ import {
   Plus,
   Sparkles,
   GraduationCap,
+  Info,
   FileText,
   SlidersHorizontal,
 } from "lucide-react";
@@ -79,6 +91,12 @@ import {
 import { Panel, Field, Note, download } from "./components/ui";
 import { supabase, can, canViewPage, roleLabels, type Role } from "./lib/auth";
 import { Brand, Login, PasswordChangeForm } from "./components/AuthForms";
+import {
+  MfaChallenge,
+  PasswordRecovery,
+  TwoFactorSettings,
+  useAssurance,
+} from "./components/SecurityForms";
 import {
   builtinFactories,
   clayFactory,
@@ -127,6 +145,7 @@ const nav = [
   { id: "methodology", name: "Методология", icon: BookOpen },
   { id: "maintenance", name: "Оборудване и сервиз", icon: Settings2 },
   { id: "training", name: "Първи стъпки", icon: GraduationCap },
+  { id: "about", name: "За FactoryMind", icon: Info },
 ];
 function route() {
   const value = window.location.hash.slice(1).split("?")[0];
@@ -149,6 +168,10 @@ export default function App() {
   const [profileReady, setProfileReady] = useState(false);
   const [profileFor, setProfileFor] = useState<string | null>(null);
   const [authError, setAuthError] = useState("");
+  // Set when the user arrives from a "forgotten password" link.
+  const [recovering, setRecovering] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const assurance = useAssurance(user);
   const businesses = useBusinesses(user?.id);
   const [wizard, setWizard] = useState(false);
   const factoryOwner = user?.id ?? "reference";
@@ -255,6 +278,10 @@ export default function App() {
     firstRun.mark,
   );
   usePageMotion(page, baseFactory.id, user?.id);
+  useEffect(() => {
+    setAchievementOwner(user?.id ?? null, user?.user_metadata?.factorymind_badges_v1);
+  }, [user?.id]);
+  useEffect(() => notePageVisit(page), [page, user?.id]);
   const [layouts, setLayouts] = useState<Record<string, LayoutSettings>>({});
   const factory = useMemo(
     () =>
@@ -447,7 +474,9 @@ export default function App() {
       });
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      if (event === "SIGNED_OUT") setRecovering(false);
       setUser(session?.user ?? null);
       setAuthReady(true);
     });
@@ -501,6 +530,51 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: "instant" });
     });
   }
+  const commands: Command[] = [
+    ...nav
+      .filter(
+        (n) =>
+          canViewPage(accessRole, n.id) && (n.id !== "team" || !!activeBusiness),
+      )
+      .map((n) => ({
+        id: `page-${n.id}`,
+        label: n.name,
+        group: "Страници",
+        icon: n.icon,
+        run: () => navigate(n.id),
+      })),
+    {
+      id: "page-settings",
+      label: "Настройки",
+      group: "Страници",
+      hint: "профил, парола, тема",
+      icon: Settings2,
+      run: () => navigate("settings"),
+    },
+    ...factory.baseline.machines.map((m, i) => ({
+      id: `machine-${m.id}`,
+      label: m.name,
+      group: "Машини",
+      hint: `${String(i + 1).padStart(2, "0")} · паспорт и сервиз`,
+      icon: Cpu,
+      run: () => navigate(`maintenance?machine=${encodeURIComponent(m.id)}`),
+    })),
+    {
+      id: "action-theme",
+      label: theme === "dark" ? "Светла тема" : "Тъмна тема",
+      group: "Действия",
+      icon: Palette,
+      run: () => setTheme(theme === "dark" ? "light" : "dark"),
+    },
+    {
+      id: "action-experiment",
+      label: "Нов експеримент",
+      group: "Действия",
+      hint: "Scenario Lab",
+      icon: FlaskConical,
+      run: () => navigate("scenarios"),
+    },
+  ];
   function importFactory(p: FactoryProfile) {
     if (p.source.kind === "measured")
       p = {
@@ -541,6 +615,12 @@ export default function App() {
     (user && (!profileReady || profileFor !== user.id))
   )
     return <LoadingScreen>Проверка на сесията…</LoadingScreen>;
+  if (supabase && user && recovering)
+    return <PasswordRecovery onDone={() => setRecovering(false)} />;
+  if (supabase && user && assurance === "checking")
+    return <LoadingScreen>Проверка на сесията…</LoadingScreen>;
+  if (supabase && user && assurance === "needs-code")
+    return <MfaChallenge onLogout={() => void logout().catch(() => {})} />;
   if (supabase && (!user || !role))
     return <Login error={authError} user={user} onLogout={logout} />;
   if (supabase && user && businesses.status === "loading")
@@ -789,6 +869,15 @@ export default function App() {
               </strong>
             </div>
             <div className="topbar-actions">
+              <button
+                className="command-trigger"
+                aria-label="Бързо търсене"
+                onClick={() => setPaletteOpen(true)}
+              >
+                <Search size={15} />
+                <span>Търсене</span>
+                <kbd>{shortcutLabel}</kbd>
+              </button>
               <span className="research-badge">
                 <span className="small-dot" />
                 {supabase ? "Свързан профил" : "Референтен режим"}
@@ -821,6 +910,12 @@ export default function App() {
               />
             </div>
           </header>
+          <AchievementToast />
+          <CommandPalette
+            open={paletteOpen}
+            onOpenChange={setPaletteOpen}
+            commands={commands}
+          />
           <main
             data-page={page}
             id="main-content"
@@ -1030,6 +1125,8 @@ export default function App() {
               >
                 <MaintenancePage business={activeBusiness} userId={user?.id} />
               </Suspense>
+            ) : page === "about" ? (
+              <AboutPage />
             ) : page === "training" ? (
               <TrainingPage
                 training={training}
@@ -1279,6 +1376,8 @@ function Settings({
         workspace={business?.id ?? factory.id}
       />
       {user && <PasswordChangeForm />}
+      {user && <TwoFactorSettings />}
+      <AchievementsPanel />
       {business && (
         <BusinessBranding
           logo={logo}

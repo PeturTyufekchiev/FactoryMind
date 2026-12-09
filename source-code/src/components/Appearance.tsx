@@ -4,6 +4,7 @@ import { LocaleContext } from "../i18n/context";
 import { useEffect, useState } from "react";
 import { Panel, Field, Note } from "./ui";
 import { SoundToggle } from "./SoundToggle";
+import { LiteMotionToggle } from "./LiteMotionToggle";
 import {
   readAppearance,
   appearanceKey,
@@ -66,6 +67,7 @@ export function Appearance({
         темата на колегите.
       </p>
       <SoundToggle />
+      <LiteMotionToggle />
       <div className="appearance-options">
         {[
           ...alphabetical(

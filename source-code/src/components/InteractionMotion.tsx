@@ -1,5 +1,7 @@
 import { useEffect } from "react";
+import { liteMotionActive } from "../lib/lite-motion";
 import { playClickSound, type ClickSoundKind } from "../lib/click-sound";
+import { watchOpenedContent } from "../lib/section-reveal";
 
 const INTERACTIVE_SELECTOR =
   "button,a[href],summary,select,input[type=checkbox],input[type=radio],[role=button],[role=tab],[role=menuitem],[role=switch]";
@@ -35,7 +37,7 @@ export function InteractionMotion() {
       if (!target || target.matches(":disabled,[aria-disabled=true]")) return;
       // Sound is independent of the reduced-motion preference; it has its own switch.
       playClickSound(soundFor(target));
-      if (media.matches) return;
+      if (media.matches || liteMotionActive()) return;
       animations.get(target)?.cancel();
       const animation = target.animate(
         [
@@ -72,6 +74,16 @@ export function InteractionMotion() {
         burst.oncancel = remove;
       }
     }
+    // Content a click opens (tabs, view switches, expanded blocks) fades in.
+    function opened(event: MouseEvent) {
+      if (media.matches || liteMotionActive()) return;
+      const target =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>(INTERACTIVE_SELECTOR)
+          : null;
+      if (target && !target.matches(":disabled,[aria-disabled=true]"))
+        watchOpenedContent(target);
+    }
     function onPreference() {
       if (media.matches) {
         animations.forEach((a) => a.cancel());
@@ -82,10 +94,12 @@ export function InteractionMotion() {
     }
     document.addEventListener("pointerdown", feedback, true);
     document.addEventListener("keydown", feedback, true);
+    document.addEventListener("click", opened, true);
     media.addEventListener("change", onPreference);
     return () => {
       document.removeEventListener("pointerdown", feedback, true);
       document.removeEventListener("keydown", feedback, true);
+      document.removeEventListener("click", opened, true);
       media.removeEventListener("change", onPreference);
       animations.forEach((a) => a.cancel());
       particles.forEach((p) => p.remove());
