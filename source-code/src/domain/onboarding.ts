@@ -39,7 +39,7 @@ export const fileSlots: {
     key: "beforeDowntime",
     label: "Престои · основен период",
     kind: "downtime",
-    required: true,
+    required: false,
   },
   {
     key: "afterOee",
@@ -134,9 +134,9 @@ export function parseBusinessFiles(files: BusinessFiles): Historical {
   for (const slot of fileSlots.filter((s) => s.required))
     if (!files[slot.key]?.text.trim())
       throw Error(`Липсва файл: ${slot.label}.`);
-  if (!!files.afterOee !== !!files.afterDowntime)
+  if (files.afterDowntime && !files.afterOee)
     throw Error(
-      "За сравнение добавете и двата файла за втория период или премахнете и двата.",
+      "Файлът с престои за втория период изисква и файл със смени за същия период.",
     );
   const total = new TextEncoder().encode(JSON.stringify(files)).byteLength;
   if (total > 15000000)
@@ -165,7 +165,8 @@ export function parseBusinessFiles(files: BusinessFiles): Historical {
   return {
     before: {
       shifts: result.beforeOee as Parsed<Shift>,
-      stops: result.beforeDowntime as Parsed<Downtime>,
+      stops:
+        (result.beforeDowntime as Parsed<Downtime>) ?? emptyParsed<Downtime>(),
     },
     after: {
       shifts: (result.afterOee as Parsed<Shift>) ?? emptyParsed<Shift>(),
@@ -173,6 +174,12 @@ export function parseBusinessFiles(files: BusinessFiles): Historical {
         (result.afterDowntime as Parsed<Downtime>) ?? emptyParsed<Downtime>(),
     },
   };
+}
+/** Whether any stops file came with the upload. */
+export function stopsUploaded(files: BusinessFiles) {
+  return Boolean(
+    files.beforeDowntime?.text.trim() || files.afterDowntime?.text.trim(),
+  );
 }
 export function detectedMachines(data: Historical) {
   return [
@@ -191,6 +198,33 @@ export function detectedMachines(data: Historical) {
     repairMinutes: 5,
   }));
 }
+
+export const MIN_MACHINES = 2;
+export const MAX_MACHINES = 20;
+
+/** One more station with the same starting assumptions as a detected machine. */
+export function newMachine(taken: readonly { id: string }[], name?: string) {
+  const ids = new Set(taken.map((m) => m.id));
+  let n = taken.length + 1;
+  while (ids.has(`station-${n}`)) n++;
+  return {
+    id: `station-${n}`,
+    name: name ?? `Машина ${n}`,
+    visual: "generic" as const,
+    rate: 10,
+    buffer: 10,
+    mtbfMinutes: 0,
+    repairMinutes: 5,
+  };
+}
+
+/** Stations to start from when no stops file names the machines. */
+export function placeholderMachines(count: number) {
+  const list: ReturnType<typeof newMachine>[] = [];
+  for (let i = 0; i < count; i++) list.push(newMachine(list));
+  return list;
+}
+
 export function buildBusinessProfile(options: {
   id: string;
   name: string;
@@ -216,12 +250,17 @@ export function buildBusinessProfile(options: {
       data.before.shifts,
       data.before.stops,
       ...(options.files.afterOee ? [data.after.shifts, data.after.stops] : []),
-    ];
+    ].filter((r) => r.data.length);
     const allSynthetic = entries.every(
       (r) => r.report.sourceKind === "synthetic",
     );
-    const machines = detectedMachines(data);
-    if (machines.length < 2 || machines.length > 20)
+    const fromStops = detectedMachines(data);
+    // Without a stops file nothing names the machines, so the line starts with
+    // placeholder stations that the administrator names and orders next.
+    const machines = stopsUploaded(options.files)
+      ? fromStops
+      : placeholderMachines(3);
+    if (machines.length < MIN_MACHINES || machines.length > MAX_MACHINES)
       throw Error(
         "Престоите трябва да посочват между 2 и 20 различни машини. Проверете StopLocation.",
       );
@@ -253,8 +292,9 @@ export function buildBusinessProfile(options: {
         downtime: `/data/imports/${p.id}/downtime-comparison.csv`,
       },
     };
-    p.assumptions =
-      "Машините са разпознати от колоната за оборудване. Редът, изображенията, скоростта 10 бр./мин., буферите 10 бр. и ремонтът 5 мин. са начални допускания, които трябва да се потвърдят. Случайните откази са изключени. Историческите данни не калибрират автоматично модела.";
+    p.assumptions = stopsUploaded(options.files)
+      ? "Машините са разпознати от колоната за оборудване. Редът, изображенията, скоростта 10 бр./мин., буферите 10 бр. и ремонтът 5 мин. са начални допускания, които трябва да се потвърдят. Случайните откази са изключени. Историческите данни не калибрират автоматично модела."
+      : "Няма качен файл с престои, затова машините, редът и изображенията са въведени ръчно. Скоростта 10 бр./мин., буферите 10 бр. и ремонтът 5 мин. са начални допускания, които трябва да се потвърдят. Случайните откази са изключени. Историческите данни не калибрират автоматично модела.";
   } else {
     if (!template)
       throw Error("За собствено производство добавете CSV файловете.");

@@ -648,7 +648,7 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
           </ResponsiveContainer>
         </div>
       </Panel>
-      <HistoricalReplay stops={stops} />
+      {stops.length > 0 && <HistoricalReplay stops={stops} />}
       <ShiftTable shifts={shifts} />
     </>
   );
@@ -811,13 +811,27 @@ export function Diagnostics({ stops, shifts }: HistoricalProps) {
   const chartData = ranked
     .slice(0, 8)
     .map((r) => ({ ...r, label: labelFor(r.name) }));
+  const heading = (
+    <PageHeading
+      eyebrow="ОТ ПРЕСТОЙ КЪМ ДЕЙСТВИЕ"
+      title="Интелигентна диагностика"
+      description="Класирайте загубите по време, проверете причините и определете следващата стъпка."
+    />
+  );
+  if (!stops.length)
+    return (
+      <>
+        {heading}
+        <Empty>
+          Няма качени данни за престои за този период. Ефективността, смените и
+          симулацията работят и без тях. За причините за спиранията добавете
+          файл с престои от Център за данни.
+        </Empty>
+      </>
+    );
   return (
     <>
-      <PageHeading
-        eyebrow="ОТ ПРЕСТОЙ КЪМ ДЕЙСТВИЕ"
-        title="Интелигентна диагностика"
-        description="Класирайте загубите по време, проверете причините и определете следващата стъпка."
-      />
+      {heading}
       <div className="kpi-grid">
         <Kpi label="Регистрирани събития" value={number(d.events)} />
         <Kpi

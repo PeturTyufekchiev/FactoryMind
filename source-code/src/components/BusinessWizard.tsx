@@ -12,6 +12,7 @@ import {
   LoaderCircle,
   Plus,
   Sparkles,
+  Trash2,
   UploadCloud,
   X,
 } from "lucide-react";
@@ -20,23 +21,28 @@ import {
   buildBusinessProfile,
   csvHeaders,
   fileSlots,
+  MAX_MACHINES,
+  MIN_MACHINES,
+  newMachine,
   parseBusinessFiles,
+  stopsUploaded,
   templateFiles,
   type BusinessFiles,
   type FileSlot,
 } from "../domain/onboarding";
 import {
   layoutOptions,
-  machineVisualOptions,
   moveMachine,
+  normalizeBuffers,
 } from "../domain/layout";
 import {
   validateFactoryProfile,
   type FactoryProfile,
 } from "../domain/factories";
-import { createSimulation, type MachineVisual } from "../domain/simulation";
+import { createSimulation } from "../domain/simulation";
 import { FactoryContext } from "../lib/factory-context";
 import { FactoryLine } from "./FactoryLine";
+import { MachinePicker } from "./MachineCatalog";
 import { Field, Note, download } from "./ui";
 const steps = [
   "Производство",
@@ -167,6 +173,31 @@ export function BusinessWizard({
     } finally {
       setBusy(false);
     }
+  }
+  const manualMachines = mode === "upload" && !stopsUploaded(files);
+  function setMachines(
+    update: (
+      machines: FactoryProfile["baseline"]["machines"],
+    ) => FactoryProfile["baseline"]["machines"],
+  ) {
+    if (profile)
+      setProfile({
+        ...profile,
+        baseline: {
+          ...profile.baseline,
+          machines: update(profile.baseline.machines),
+        },
+      });
+  }
+  function addMachine() {
+    if (!profile || profile.baseline.machines.length >= MAX_MACHINES) return;
+    setMachines((list) => normalizeBuffers([...list, newMachine(list)]));
+    setSelected(profile.baseline.machines.length);
+  }
+  function removeMachine(index: number) {
+    if (!profile || profile.baseline.machines.length <= MIN_MACHINES) return;
+    setMachines((list) => normalizeBuffers(list.filter((_, j) => j !== index)));
+    setSelected((s) => Math.max(0, Math.min(s, profile.baseline.machines.length - 2)));
   }
   function move(from: number, to: number) {
     if (profile)
@@ -322,9 +353,9 @@ export function BusinessWizard({
               <>
                 <h3>Започнете с проверени файлове.</h3>
                 <p className="muted">
-                  Минимумът е един CSV за производствените смени и един за
-                  престоите за същия период. Втори чифт е нужен само за
-                  сравнение.
+                  Нужен е само CSV с производствените смени. Файлът с престои е
+                  по желание: без него машините се въвеждат ръчно. Втори период
+                  е нужен само за сравнение.
                 </p>
                 {template.profile && (
                   <div className="segmented data-mode">
@@ -391,7 +422,9 @@ export function BusinessWizard({
                             <small>
                               {slot.required
                                 ? "Задължителен"
-                                : "По желание · за сравнение"}
+                                : slot.key === "beforeDowntime"
+                                  ? "По желание · без него машините се въвеждат ръчно"
+                                  : "По желание · за сравнение"}
                             </small>
                             <span>
                               {files[slot.key]?.name ?? "Избери CSV UTF-8"}
@@ -513,9 +546,11 @@ export function BusinessWizard({
               <>
                 <h3>Подредете вашия процес.</h3>
                 <p className="muted">
-                  {mode === "upload"
-                    ? "Машините са разпознати от StopLocation. Редът е по първа поява, а не доказан технологичен процес."
-                    : "Началната последователност е от избрания шаблон."}{" "}
+                  {manualMachines
+                    ? "Няма файл с престои, затова машините се въвеждат ръчно. Дайте им имена, изберете изображение от каталога и ги подредете по реда на процеса."
+                    : mode === "upload"
+                      ? "Машините са разпознати от StopLocation. Редът е по първа поява, а не доказан технологичен процес."
+                      : "Началната последователност е от избрания шаблон."}{" "}
                   Потвърдете реда, изображенията и капацитетите.
                 </p>
                 <div className="layout-choices">
@@ -562,33 +597,33 @@ export function BusinessWizard({
                   {profile.baseline.machines.map((m, i) => (
                     <li key={m.id}>
                       <span className="machine-number">{i + 1}</span>
-                      <strong>{m.name}</strong>
-                      <select
-                        aria-label={`Тип на станция ${i + 1}`}
-                        value={m.visual}
-                        onChange={(e) =>
-                          setProfile({
-                            ...profile,
-                            baseline: {
-                              ...profile.baseline,
-                              machines: profile.baseline.machines.map((v, j) =>
-                                i === j
-                                  ? {
-                                      ...v,
-                                      visual: e.target.value as MachineVisual,
-                                    }
-                                  : v,
+                      {manualMachines ? (
+                        <input
+                          className="machine-name-input"
+                          aria-label={`Име на станция ${i + 1}`}
+                          maxLength={60}
+                          value={m.name}
+                          onChange={(e) =>
+                            setMachines((list) =>
+                              list.map((v, j) =>
+                                i === j ? { ...v, name: e.target.value } : v,
                               ),
-                            },
-                          })
+                            )
+                          }
+                        />
+                      ) : (
+                        <strong>{m.name}</strong>
+                      )}
+                      <MachinePicker
+                        label={`Тип на станция ${i + 1}`}
+                        machineName={m.name}
+                        value={m.visual ?? "generic"}
+                        onChange={(visual) =>
+                          setMachines((list) =>
+                            list.map((v, j) => (i === j ? { ...v, visual } : v)),
+                          )
                         }
-                      >
-                        {machineVisualOptions.map(([v, l]) => (
-                          <option key={v} value={v}>
-                            {l}
-                          </option>
-                        ))}
-                      </select>
+                      />
                       <input
                         aria-label={`Капацитет на станция ${i + 1}`}
                         type="number"
@@ -632,9 +667,30 @@ export function BusinessWizard({
                       >
                         <ArrowDown size={14} />
                       </button>
+                      {manualMachines && (
+                        <button
+                          className="icon-button"
+                          disabled={
+                            profile.baseline.machines.length <= MIN_MACHINES
+                          }
+                          aria-label={`Премахни: ${m.name}`}
+                          onClick={() => removeMachine(i)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ol>
+                {manualMachines && (
+                  <button
+                    className="button secondary add-machine"
+                    disabled={profile.baseline.machines.length >= MAX_MACHINES}
+                    onClick={addMachine}
+                  >
+                    <Plus size={15} /> Добави машина
+                  </button>
+                )}
                 <Note tone="warning">
                   Капацитетите, редът, буферите и отказите са моделни
                   допускания. Проверете ги с технолог. Допълнителните параметри

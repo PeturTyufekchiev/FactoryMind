@@ -27,6 +27,18 @@ export const machineVisualTypes = [
   "inspection",
   "press",
   "palletizer",
+  "furnace",
+  "forming",
+  "lehr",
+  "silo",
+  "filler",
+  "labeler",
+  "shrink",
+  "wrapper",
+  "injection",
+  "welder",
+  "paint",
+  "saw",
 ] as const;
 export type MachineVisual = (typeof machineVisualTypes)[number];
 export interface ConveyorConfig {

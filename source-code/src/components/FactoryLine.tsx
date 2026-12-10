@@ -1,4 +1,5 @@
 import { IndustrialMachine } from "./IndustrialMachine";
+import { ExtraMachine, isExtraMachine } from "./ExtraMachines";
 import { number } from "./ui";
 import { useId, useRef, type CSSProperties } from "react";
 import { lineGeometry, routePath } from "../domain/layout";
@@ -195,7 +196,8 @@ function ClayMachine({ index, color }: { index: number; color: string }) {
     </g>
   );
 }
-function Machine({
+/** The drawing of one machine, as the line and the picture catalog show it. */
+export function Machine({
   index,
   color,
   visual,
@@ -206,6 +208,8 @@ function Machine({
   visual?: MachineVisual;
   led: boolean;
 }) {
+  if (visual && isExtraMachine(visual))
+    return <ExtraMachine kind={visual} color={color} />;
   if (
     visual &&
     [
