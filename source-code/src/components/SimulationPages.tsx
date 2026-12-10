@@ -131,6 +131,8 @@ function readSaved(factoryId: string): SavedScenario[] {
     return [];
   }
 }
+const VIEW_KEY = "factorymind.simulator.view";
+
 export function Simulator({
   config,
   setConfig,
@@ -150,7 +152,18 @@ export function Simulator({
   const [pauseOnFailure, setPauseOnFailure] = useState(true);
   const [failureNotice, setFailureNotice] = useState(false);
   const seenFailures = useRef(0);
-  const [view, setView] = useState("2d");
+  // The 2D/3D choice is the user's; presentation mode keeps it.
+  const [view, setViewState] = useState(() =>
+    localStorage.getItem(VIEW_KEY) === "3d" ? "3d" : "2d",
+  );
+  const setView = (next: "2d" | "3d") => {
+    setViewState(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      /* the choice just won't be remembered */
+    }
+  };
   const [state, setState] = useState(() => createSimulation(config));
   const [running, setRunning] = useState(false);
   const [speed, setSpeed] = useState(60);
@@ -177,7 +190,6 @@ export function Simulator({
   }, []);
   function present() {
     unlock("presenter");
-    setView("3d");
     const element = stage.current;
     if (element?.requestFullscreen)
       void element.requestFullscreen().catch(() => setPresenting(true));

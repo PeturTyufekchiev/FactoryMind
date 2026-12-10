@@ -1981,5 +1981,8 @@
   "Няма променени числа.": "No numbers changed.",
   "от Scenario Lab": "from Scenario Lab",
   "ръчно в Настройки": "entered in Settings",
-  "одобрено предложение": "approved proposal"
+  "одобрено предложение": "approved proposal",
+  "Не показвай повече за тези машини": "Don't show again for these machines",
+  "Използвани са базови машини": "Base machines were used",
+  "Капацитетите, отказите и ремонтите им са моделни допускания, а не потвърдени характеристики на реалното оборудване.": "Their capacities, failures and repairs are model assumptions, not confirmed characteristics of the real equipment."
 }

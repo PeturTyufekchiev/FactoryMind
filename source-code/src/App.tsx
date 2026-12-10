@@ -294,6 +294,10 @@ export default function App() {
     setAchievementOwner(user?.id ?? null, user?.user_metadata?.factorymind_badges_v1);
   }, [user?.id]);
   useEffect(() => notePageVisit(page), [page, user?.id]);
+  // Each visit to the simulator or Scenario Lab shows the base-machine notice
+  // once; staying on the page and editing values does not.
+  const [gateVisit, setGateVisit] = useState(0);
+  useEffect(() => setGateVisit((v) => v + 1), [page, factoryId]);
   const [layouts, setLayouts] = useState<Record<string, LayoutSettings>>({});
   const factory = useMemo(
     () =>
@@ -1263,6 +1267,7 @@ export default function App() {
       <TrainingCoach training={training} page={page} />
       {["simulator", "scenarios"].includes(page) && (
         <EquipmentGate
+          key={`${page}.${gateVisit}`}
           config={config}
           workspace={activeBusiness?.id}
           userId={user?.id}

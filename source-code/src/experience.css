@@ -3432,3 +3432,73 @@ html.lite-motion .achievement-toast.leaving {
 .role-notice-list li svg { flex: none; margin-top: 3px; }
 .role-notice-list.kept { color: var(--muted); }
 .role-notice > .button { margin-top: 20px; width: 100%; justify-content: center; }
+/* Base-machine notice: eases in, and the backdrop fades instead of snapping. */
+.notice-motion[open] {
+  animation: notice-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.notice-motion[open]::backdrop {
+  animation: notice-backdrop-in 0.32s ease-out both;
+}
+.notice-motion.closing::backdrop {
+  animation: notice-backdrop-out 0.22s ease-in both;
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes notice-backdrop-in {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+}
+@keyframes notice-backdrop-out {
+  to {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice-motion[open],
+  .notice-motion[open]::backdrop,
+  .notice-motion.closing::backdrop {
+    animation: none;
+  }
+}
+.notice-forever {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+.notice-forever input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--amber);
+}
+.base-machines-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 14px 0 6px;
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.base-machines-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--amber);
+}

@@ -8,6 +8,7 @@ import {
   FileDown,
 } from "lucide-react";
 import type { SimConfig, SimState } from "../domain/simulation";
+import { BaseMachinesNote } from "./GenericEquipmentNotice";
 import type { summarizeSimulation } from "../domain/simulation-summary";
 import { stopBars, type StopInterval } from "../domain/stop-timeline";
 import { formatCountdown } from "../domain/repair-progress";
@@ -237,6 +238,7 @@ export function SimulationSummary({
             ))}
           </div>
           <StopTimeline config={config} state={state} stops={stops} />
+          <BaseMachinesNote configs={[config]} />
           <Note>
             Базата използва началните допускания на фабриката със същите период
             и seed, без ръчно добавените инциденти. Престоите по машини може да
