@@ -10,6 +10,7 @@ import { FactoryLine } from "./FactoryLine";
 import { Note, number } from "./ui";
 import { formatCountdown } from "../domain/repair-progress";
 import { unlock } from "../lib/achievements";
+import { BaseMachinesNote } from "./GenericEquipmentNotice";
 
 interface Pair {
   base: SimState;
@@ -204,6 +205,7 @@ export function LiveComparison({
           </section>
         ))}
       </div>
+      <BaseMachinesNote configs={[base, alternative]} />
       <p className="micro muted">
         Двете линии ползват същия модел и seed като отчета за сравнение. Това е
         хипотетичен модел, не реално производство.

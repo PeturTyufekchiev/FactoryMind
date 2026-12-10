@@ -15,8 +15,24 @@ export function EquipmentGate({
   onSettings: () => void;
 }) {
   const signature = genericSignature(config.machines);
-  const key = `factorymind.generic-ack.${userId ?? "reference"}.${config.factoryId}.${signature}`;
-  const [accepted, setAccepted] = useState("");
+  // Stays hidden for this set of base machines once the user ticks the box.
+  // Keyed by which stations are base machines, not their numbers, so a new
+  // scenario or edited speeds do not undo the user's choice.
+  const genericIds = config.machines
+    .filter((m) => equipmentMode(m) === "generic")
+    .map((m) => m.id)
+    .join(",");
+  const foreverKey = `factorymind.generic-ack.forever.${userId ?? "reference"}.${config.factoryId}.${genericIds}`;
+  // Shown once per visit to the page: the app remounts the gate on each visit,
+  // so editing values in Scenario Lab does not bring it back.
+  const [accepted, setAccepted] = useState(false);
+  // Only the stations that claim an exact model need a manual check, so
+  // changing speeds or buffers does not start the check again.
+  const exactKey = JSON.stringify(
+    config.machines
+      .filter((m) => equipmentMode(m) === "exact")
+      .map((m) => [m.id, m.name, m.manufacturer, m.model]),
+  );
   const [missing, setMissing] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -65,8 +81,10 @@ export function EquipmentGate({
     return () => {
       active = false;
     };
-  }, [config, workspace]);
-  if (loading || error || missing.length)
+  }, [exactKey, workspace]);
+  // While checking, show nothing: no flash of a second dialog.
+  if (loading) return null;
+  if (error || missing.length)
     return (
       <ManualRequired
         loading={loading}
@@ -75,16 +93,18 @@ export function EquipmentGate({
         onSettings={onSettings}
       />
     );
-  if (
-    signature !== "[]" &&
-    accepted !== key &&
-    sessionStorage.getItem(key) !== "yes"
-  )
+  if (signature !== "[]" && !accepted && localStorage.getItem(foreverKey) !== "yes")
     return (
       <GenericEquipmentNotice
-        onAccept={() => {
-          sessionStorage.setItem(key, "yes");
-          setAccepted(key);
+        onAccept={(forever) => {
+          if (forever) {
+            try {
+              localStorage.setItem(foreverKey, "yes");
+            } catch {
+              /* shown again next visit */
+            }
+          }
+          setAccepted(true);
         }}
       />
     );
