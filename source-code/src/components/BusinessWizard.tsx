@@ -44,13 +44,11 @@ import {
 } from "../domain/factories";
 import { createSimulation } from "../domain/simulation";
 import {
-  emptyShift,
-  shiftsCsv,
-  stopsCsv,
-  type ManualShift,
-  type ManualStop,
+  newPeriods,
+  periodFiles,
+  type ManualPeriods,
 } from "../domain/manual-entry";
-import { ManualEntry } from "./ManualEntry";
+import { PeriodEntry } from "./ManualEntry";
 import { FactoryContext } from "../lib/factory-context";
 import { FactoryLine } from "./FactoryLine";
 import { MachinePicker } from "./MachineCatalog";
@@ -78,10 +76,7 @@ export function BusinessWizard({
     [mode, setMode] = useState<"demo" | "upload">("demo"),
     [files, setFiles] = useState<BusinessFiles>({}),
     [entry, setEntry] = useState<"file" | "manual">("manual"),
-    [manualShifts, setManualShifts] = useState<ManualShift[]>(() => [
-      emptyShift(),
-    ]),
-    [manualStops, setManualStops] = useState<ManualStop[]>([]),
+    [manualPeriods, setManualPeriods] = useState<ManualPeriods>(newPeriods),
     [profile, setProfile] = useState<FactoryProfile | null>(null),
     [selected, setSelected] = useState(0),
     [error, setError] = useState(""),
@@ -161,7 +156,7 @@ export function BusinessWizard({
           mode === "demo" && template.profile
             ? await templateFiles(template.profile)
             : entry === "manual"
-              ? manualFiles(manualShifts, manualStops)
+              ? periodFiles(manualPeriods).files
               : files;
         parseBusinessFiles(selectedFiles);
         setFiles(selectedFiles);
@@ -472,13 +467,11 @@ export function BusinessWizard({
                       </button>
                     </div>
                     {entry === "manual" ? (
-                      <ManualEntry
-                        shifts={manualShifts}
-                        stops={manualStops}
+                      <PeriodEntry
+                        periods={manualPeriods}
                         product={product}
-                        onChange={(sh, st) => {
-                          setManualShifts(sh);
-                          setManualStops(st);
+                        onChange={(p) => {
+                          setManualPeriods(p);
                           setProfile(null);
                         }}
                       />
@@ -973,17 +966,4 @@ function CheckFindings({ issues }: { issues: Issue[] }) {
       </div>
     </div>
   );
-}
-
-/** Typed-in shifts and stops, as the two files an upload would give. */
-function manualFiles(shifts: ManualShift[], stops: ManualStop[]): BusinessFiles {
-  const files: BusinessFiles = {
-    beforeOee: { name: "ръчно-въведени-смени.csv", text: shiftsCsv(shifts) },
-  };
-  if (stops.length)
-    files.beforeDowntime = {
-      name: "ръчно-въведени-престои.csv",
-      text: stopsCsv(stops),
-    };
-  return files;
 }

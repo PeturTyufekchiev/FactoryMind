@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { parseDowntime, parseOee } from "./data";
 import {
   appendRows,
+  newPeriods,
+  periodFiles,
+  parsePastedShifts,
+  shiftsAlreadyOn,
   emptyShift,
   emptyStop,
   evaluateShift,
@@ -79,9 +83,57 @@ describe("adding typed shifts to a factory's data", () => {
     expect(rows[1].totalQuantity).toBe(182088);
   });
 
-  it("refuses a date the factory already has", () => {
-    expect(() =>
-      appendRows(existing, "oee", shiftsCsv([{ ...rubin, date: "2026-12-09" }])),
-    ).toThrow(/вече има/);
+  it("accepts another shift on the same date but not the same shift twice", () => {
+    const other = { ...rubin, date: "2026-12-09", total: 170000 };
+    expect(parseOee(appendRows(existing, "oee", shiftsCsv([other]))).data).toHaveLength(2);
+    const twin = { ...rubin, date: "2026-12-09", total: 181440, good: 181440 };
+    expect(() => appendRows(existing, "oee", shiftsCsv([twin]))).toThrow(/вече е/);
+    expect(shiftsAlreadyOn(existing, ["2026-12-09"]).get("2026-12-09")).toBe(1);
+  });
+});
+
+describe("shift names and pasted rows", () => {
+  it("needs A, B or C when a date has several shifts", () => {
+    const a = { ...rubin, shift: "A" as const };
+    expect(() => shiftsCsv([a, { ...rubin, shift: "" as const }])).toThrow(/A, B или C/);
+    expect(() => shiftsCsv([a, { ...a }])).toThrow(/вече е въведена/);
+    expect(parseOee(shiftsCsv([a, { ...rubin, shift: "B" as const }])).data).toHaveLength(2);
+  });
+
+  it("moves A to B on the same day and C to the next day", () => {
+    const b = emptyShift({ ...rubin, shift: "A" });
+    expect([b.date, b.shift]).toEqual(["2026-12-10", "B"]);
+    const next = emptyShift({ ...rubin, shift: "C" });
+    expect([next.date, next.shift]).toEqual(["2026-12-11", "A"]);
+  });
+
+  it("reads rows pasted from a Bulgarian Excel sheet", () => {
+    const { shifts, errors } = parsePastedShifts(
+      "Дата\tСмяна\tПланирано\tСкорост\tПроизведени\tГодни\tПрестой\n" +
+        "10.12.2026\tB\t480\t420\t182 088\t\t45\n" +
+        "11.12.2026\tА\t480\t420,5\t180000\t179000\t\n" +
+        "вчера\t\t480\n",
+    );
+    expect(shifts).toHaveLength(2);
+    expect(shifts[0]).toMatchObject({ date: "2026-12-10", shift: "B", total: 182088, good: null, unplannedStopMinutes: 45 });
+    expect(shifts[1]).toMatchObject({ shift: "A", speed: 420.5, good: 179000 });
+    expect(errors).toEqual([expect.stringMatching(/Ред 4/)]);
+  });
+});
+
+describe("periods", () => {
+  it("adds the comparison period only when it has data", () => {
+    const p = newPeriods();
+    p.before.shifts = [rubin];
+    expect(Object.keys(periodFiles(p).files)).toEqual(["beforeOee"]);
+    p.after.shifts = [{ ...rubin, date: "2026-12-20" }];
+    expect(Object.keys(periodFiles(p).files).sort()).toEqual(["afterOee", "beforeOee"]);
+  });
+
+  it("names the period in an error", () => {
+    const p = newPeriods();
+    p.before.shifts = [rubin];
+    p.after.shifts = [{ ...rubin, speed: null }];
+    expect(() => periodFiles(p)).toThrow(/Период за сравнение/);
   });
 });

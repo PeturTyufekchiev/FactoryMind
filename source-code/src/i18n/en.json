@@ -2086,5 +2086,21 @@
   "Провери и добави смените": "Check and add the shifts",
   "Да добавя въведените смени към данните на фирмата?": "Add the entered shifts to the company's data?",
   "Начин на добавяне": "How to add",
-  "Начин на въвеждане": "How to enter"
+  "Начин на въвеждане": "How to enter",
+  "Смяна": "Shift",
+  "При 2 или 3 смени на ден изберете A, B или C": "With 2 or 3 shifts a day, pick A, B or C",
+  "Една смяна на ден": "One shift a day",
+  "Смяна A": "Shift A",
+  "Смяна B": "Shift B",
+  "Смяна C": "Shift C",
+  "Добави следваща смяна": "Add the next shift",
+  "Постави редове от Excel": "Paste rows from Excel",
+  "Копирай много смени наведнъж и ги постави тук.": "Copy many shifts at once and paste them here.",
+  "Колони в този ред: ": "Columns in this order: ",
+  "Прочети редовете": "Read the rows",
+  "Добавени смени: ": "Shifts added: ",
+  "Редове от Excel": "Rows from Excel",
+  "Период за сравнение": "Comparison period",
+  "Смени след подобрение, например след смяна на калъпите. Приложението сравнява двата периода. Оставете празно, ако нямате такъв.": "Shifts after an improvement, for example after a mould change. The app compares the two periods. Leave it empty if you have none.",
+  "Въведете поне една смяна.": "Enter at least one shift."
 }
