@@ -340,14 +340,16 @@ export function ManualEntry({
   shifts,
   stops,
   product,
+  knownMachines = [],
   onChange,
 }: {
   shifts: ManualShift[];
   stops: ManualStop[];
   product: string;
+  knownMachines?: string[];
   onChange: (shifts: ManualShift[], stops: ManualStop[]) => void;
 }) {
-  const machines = [...new Set(stops.map((s) => s.machine.trim()).filter(Boolean))];
+  const machines = [...new Set([...knownMachines, ...stops.map((s) => s.machine.trim())].filter(Boolean))];
   const last = shifts.at(-1);
   return (
     <div className="manual-entry">

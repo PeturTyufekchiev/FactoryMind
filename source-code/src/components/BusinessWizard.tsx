@@ -77,7 +77,7 @@ export function BusinessWizard({
     [product, setProduct] = useState("LED крушки"),
     [mode, setMode] = useState<"demo" | "upload">("demo"),
     [files, setFiles] = useState<BusinessFiles>({}),
-    [entry, setEntry] = useState<"file" | "manual">("file"),
+    [entry, setEntry] = useState<"file" | "manual">("manual"),
     [manualShifts, setManualShifts] = useState<ManualShift[]>(() => [
       emptyShift(),
     ]),
@@ -369,11 +369,15 @@ export function BusinessWizard({
             )}
             {step === 2 && (
               <>
-                <h3>Започнете с проверени файлове.</h3>
+                <h3>
+                  {mode === "upload" && entry === "manual"
+                    ? "Въведете данните от смените."
+                    : "Започнете с проверени файлове."}
+                </h3>
                 <p className="muted">
-                  Нужен е само CSV с производствените смени. Файлът с престои е
-                  по желание: без него машините се въвеждат ръчно. Втори период
-                  е нужен само за сравнение.
+                  {mode === "upload" && entry === "manual"
+                    ? "Нужни са само смените: дата, време, скорост и бройки. Престоите са по желание. OEE се изчислява автоматично."
+                    : "Нужен е само CSV с производствените смени. Файлът с престои е по желание: без него машините се въвеждат ръчно. Втори период е нужен само за сравнение."}
                 </p>
                 {template.profile && (
                   <div className="segmented data-mode">
@@ -431,26 +435,40 @@ export function BusinessWizard({
                   </div>
                 ) : (
                   <>
-                    <div className="segmented data-mode entry-mode">
+                    <div
+                      className="entry-choice"
+                      role="group"
+                      aria-label="Начин на въвеждане"
+                    >
                       <button
-                        className={entry === "file" ? "active" : ""}
-                        aria-pressed={entry === "file"}
-                        onClick={() => {
-                          setEntry("file");
-                          setProfile(null);
-                        }}
-                      >
-                        <UploadCloud size={14} /> Качи CSV файл
-                      </button>
-                      <button
-                        className={entry === "manual" ? "active" : ""}
+                        type="button"
+                        className={entry === "manual" ? "selected" : ""}
                         aria-pressed={entry === "manual"}
                         onClick={() => {
                           setEntry("manual");
                           setProfile(null);
                         }}
                       >
-                        <PenLine size={14} /> Въведи смени ръчно
+                        <PenLine size={20} />
+                        <strong>Попълни тук</strong>
+                        <small>
+                          Поле по поле, с подсказки. Без файлове и без грешки
+                          във формата.
+                        </small>
+                        <span className="badge">Препоръчано</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={entry === "file" ? "selected" : ""}
+                        aria-pressed={entry === "file"}
+                        onClick={() => {
+                          setEntry("file");
+                          setProfile(null);
+                        }}
+                      >
+                        <UploadCloud size={20} />
+                        <strong>Качи CSV</strong>
+                        <small>Ако вече имаш таблица във формата на шаблона.</small>
                       </button>
                     </div>
                     {entry === "manual" ? (
@@ -466,6 +484,17 @@ export function BusinessWizard({
                       />
                     ) : (
                     <>
+                    <button
+                      type="button"
+                      className="entry-switch"
+                      onClick={() => {
+                        setEntry("manual");
+                        setProfile(null);
+                      }}
+                    >
+                      <PenLine size={14} /> Нямаш файл? Попълни данните
+                      направо тук →
+                    </button>
                     <div className="upload-grid">
                       {fileSlots.map((slot) => (
                         <div className="setup-upload" key={slot.key}>

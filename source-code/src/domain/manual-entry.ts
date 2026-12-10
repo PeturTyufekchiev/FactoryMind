@@ -1,4 +1,6 @@
 import { csvHeaders } from "./onboarding";
+import Papa from "papaparse";
+import { downtimeAliases, oeeAliases, parseDowntime, parseOee } from "./data";
 import type { StopType } from "./data";
 
 /**
@@ -339,4 +341,48 @@ export function stopMinutesByDate(stops: ManualStop[]) {
       byDate.set(s.date, (byDate.get(s.date) ?? 0) + m);
   }
   return byDate;
+}
+
+/**
+ * Adds typed rows to a factory's existing file, in that file's own column
+ * order, so earlier rows stay exactly as they were. A shift on a date the file
+ * already has is refused rather than counted twice.
+ */
+export function appendRows(
+  existing: string | undefined,
+  kind: "oee" | "downtime",
+  added: string,
+): string {
+  if (!existing?.trim()) return added;
+  const aliases: Record<string, string[]> =
+    kind === "oee" ? oeeAliases : downtimeAliases;
+  const keyOf = (name: string) =>
+    Object.entries(aliases).find(([, names]) => names.includes(name.trim()))?.[0];
+  const read = (text: string) =>
+    Papa.parse<string[]>(text.replace(/^\uFEFF/, ""), { skipEmptyLines: true })
+      .data;
+  const old = read(existing),
+    header = old[0].map((h) => h.trim()),
+    fresh = read(added),
+    freshHeader = fresh[0];
+  if (kind === "oee") {
+    const known = new Set(parseOee(existing).data.map((r) => r.date));
+    for (const r of parseOee(added).data)
+      if (known.has(r.date))
+        throw Error(
+          `Смяна за ${r.date} вече има в данните на фабриката. Изберете друга дата.`,
+        );
+  } else parseDowntime(existing);
+  const factoryColumn = header.indexOf("FactoryId");
+  const factoryId = factoryColumn >= 0 ? (old[1]?.[factoryColumn] ?? "") : "";
+  const rows = fresh.slice(1).map((row) =>
+    header.map((h) => {
+      if (h === "FactoryId") return factoryId;
+      const key = keyOf(h);
+      const index = key ? freshHeader.findIndex((f) => keyOf(f) === key) : -1;
+      return cell(index >= 0 ? row[index] : "");
+    }),
+  );
+  const ending = /\r?\n$/.test(existing) ? "" : "\r\n";
+  return existing + ending + rows.map((r) => r.join(",")).join("\r\n") + "\r\n";
 }

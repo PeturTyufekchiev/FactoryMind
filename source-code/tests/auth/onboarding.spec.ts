@@ -132,6 +132,7 @@ test("own CSVs are activated with a genuinely empty optional comparison period (
     .getByLabel("Продукт на новата фабрика", { exact: true })
     .fill("Електронни модули");
   await w.getByRole("button", { name: "Продължи", exact: true }).click();
+  await w.getByRole("button", { name: /Качи CSV/ }).click();
   await w.getByRole("button", { name: "Продължи", exact: true }).click();
   await expect(w.getByRole("alert")).toContainText("Липсва файл");
   await w
