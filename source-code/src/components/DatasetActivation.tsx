@@ -1,5 +1,11 @@
 import { confirmTranslated } from "../i18n/translate";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  Fragment,
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import type { Business } from "../lib/businesses";
 import {
   fileSlots,
@@ -14,7 +20,14 @@ import {
   type DatasetVersion,
 } from "../lib/dataset-versions";
 import { Panel, Note, DownloadButton } from "./ui";
-import { PenLine, UploadCloud } from "lucide-react";
+import { ChevronDown, PenLine, Trash2, UploadCloud } from "lucide-react";
+import {
+  draftLabel,
+  readDrafts,
+  removeDraft,
+  saveDraft,
+  type ShiftDraft,
+} from "../lib/shift-drafts";
 import { Collapsible, PeriodEntry } from "./ManualEntry";
 import {
   emptyShift,
@@ -23,6 +36,7 @@ import {
   shiftsAlreadyOn,
   nameOf,
   savedShifts,
+  stopsOn,
   type ManualPeriods,
 } from "../domain/manual-entry";
 import type { FactoryProfile } from "../domain/factories";
@@ -47,7 +61,28 @@ export function DatasetActivation({
     [message, setMessage] = useState(""),
     [entry, setEntry] = useState<"manual" | "file">("manual"),
     [periods, setPeriods] = useState<ManualPeriods>(newPeriods),
-    [showAll, setShowAll] = useState(false);
+    [showAll, setShowAll] = useState(false),
+    [drafts, setDrafts] = useState<ShiftDraft[]>([]),
+    [draftId, setDraftId] = useState<string | null>(null),
+    [formKey, setFormKey] = useState(0);
+  useEffect(() => {
+    setDrafts(owner && business ? readDrafts(owner, business.id) : []);
+    setDraftId(null);
+  }, [owner, business?.id]);
+  function keepDraft() {
+    if (!owner || !business) return;
+    setError("");
+    try {
+      const d = saveDraft(owner, business.id, periods, draftId ?? undefined);
+      setDraftId(d.id);
+      setDrafts(readDrafts(owner, business.id));
+      setMessage(
+        "Смяната е запазена като незавършена. Заредете я по-късно, за да я довършите.",
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
   useEffect(() => {
     setVersions([]);
     if (business && owner)
@@ -156,6 +191,11 @@ export function DatasetActivation({
           ? `Смени: ${names.join(", ")}`
           : `Смени: ${names.slice(0, 2).join(", ")} и още ${names.length - 2}`,
       );
+      if (draftId && owner && business) {
+        removeDraft(owner, business.id, draftId);
+        setDrafts(readDrafts(owner, business.id));
+        setDraftId(null);
+      }
       setPeriods({
         before: {
           shifts: [emptyShift(periods.before.shifts.at(-1))],
@@ -290,21 +330,84 @@ export function DatasetActivation({
             Новите смени се добавят към сегашните. Старите остават непроменени,
             а предишната версия се архивира.
           </p>
-          <SavedShifts text={business.files.beforeOee?.text} />
+          {drafts.length > 0 && (
+            <Collapsible
+              title="Незавършени смени"
+              count={drafts.length}
+              hint="Смени, които още текат или не са попълнени докрай. Заредете, довършете и добавете."
+            >
+              <ul className="draft-list">
+                {drafts.map((d) => (
+                  <li key={d.id} className={d.id === draftId ? "current" : ""}>
+                    <span>
+                      <strong>{draftLabel(d)}</strong>
+                      <small>
+                        Запазена {new Date(d.saved).toLocaleString("bg-BG")}
+                      </small>
+                    </span>
+                    <button
+                      type="button"
+                      className="button subtle"
+                      onClick={() => {
+                        setPeriods(structuredClone(d.periods));
+                        setDraftId(d.id);
+                        setFormKey((k) => k + 1);
+                        setMessage(
+                          "Незавършената смяна е заредена. Довършете я и я добавете.",
+                        );
+                      }}
+                    >
+                      {d.id === draftId ? "Заредена" : "Зареди"}
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label={`Изтрий незавършената смяна ${draftLabel(d)}`}
+                      onClick={() => {
+                        if (
+                          !confirmTranslated(
+                            "Да изтрия ли тази незавършена смяна? Не може да се възстанови.",
+                          )
+                        )
+                          return;
+                        removeDraft(owner, business.id, d.id);
+                        setDrafts(readDrafts(owner, business.id));
+                        if (d.id === draftId) setDraftId(null);
+                      }}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Collapsible>
+          )}
+          <SavedShifts files={business.files} />
           <PeriodEntry
+            key={formKey}
             periods={periods}
             product={business.profile.product}
             knownMachines={business.profile.baseline.machines.map((m) => m.name)}
             onChange={setPeriods}
           />
-          <button
-            type="button"
-            className="button primary"
-            disabled={busy}
-            onClick={() => void addTyped()}
-          >
-            Провери и добави смените
-          </button>
+          <div className="button-group">
+            <button
+              type="button"
+              className="button primary"
+              disabled={busy}
+              onClick={() => void addTyped()}
+            >
+              Провери и добави смените
+            </button>
+            <button
+              type="button"
+              className="button subtle"
+              disabled={busy}
+              onClick={keepDraft}
+            >
+              Запази като незавършена
+            </button>
+          </div>
         </div>
       ) : (
       <form
@@ -436,20 +539,30 @@ export function DatasetActivation({
 }
 
 /** The shifts already in the factory's data, folded away until asked for. */
-function SavedShifts({ text }: { text?: string }) {
-  const rows = (() => {
+function SavedShifts({ files }: { files: BusinessFiles }) {
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const read = (period: "before" | "after") => {
     try {
-      return savedShifts(text);
+      return savedShifts(files[`${period}Oee`]?.text).map((r) => ({
+        ...r,
+        period,
+      }));
     } catch {
       return [];
     }
-  })();
+  };
+  const rows = [...read("before"), ...read("after")];
   if (!rows.length) return null;
+  const hasAfter = rows.some((r) => r.period === "after");
+  const min = (seconds: number) =>
+    `${Math.round(seconds / 60).toLocaleString("bg-BG")} мин.`;
+  const pc = (v: number) => `${(v * 100).toFixed(1)} %`;
+  const day = (iso: string) => iso.split("-").reverse().join(".");
   return (
     <Collapsible
       title="Вече записани смени"
       count={rows.length}
-      hint="Най-новите са най-отгоре. Еднаква смяна не се записва втори път."
+      hint="Натиснете смяна, за да видите всичко за нея. Еднаква смяна не се записва втори път."
     >
       <div className="saved-shifts">
         <table>
@@ -457,21 +570,116 @@ function SavedShifts({ text }: { text?: string }) {
             <tr>
               <th>Дата</th>
               <th>Смяна</th>
+              {hasAfter && <th>Период</th>}
               <th>Произведени</th>
               <th>Годни</th>
               <th>OEE</th>
+              <th aria-label="Подробности" />
             </tr>
           </thead>
           <tbody>
-            {rows.slice(0, 60).map((r, i) => (
-              <tr key={i}>
-                <td>{r.date.split("-").reverse().join(".")}</td>
-                <td>{r.name || "—"}</td>
-                <td>{r.total.toLocaleString("bg-BG")}</td>
-                <td>{r.good.toLocaleString("bg-BG")}</td>
-                <td>{(r.oee * 100).toFixed(1)} %</td>
-              </tr>
-            ))}
+            {rows.slice(0, 60).map((r) => {
+              const key = `${r.period}-${r.sourceRow}`;
+              const open = openRow === key;
+              const stops = open
+                ? stopsOn(files[`${r.period}Downtime`]?.text, r.date)
+                : [];
+              return (
+                <Fragment key={key}>
+                  <tr
+                    className={`saved-row ${open ? "open" : ""}`}
+                    tabIndex={0}
+                    aria-expanded={open}
+                    onClick={() => setOpenRow(open ? null : key)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setOpenRow(open ? null : key);
+                      }
+                    }}
+                  >
+                    <td>{day(r.date)}</td>
+                    <td>{r.name || "—"}</td>
+                    {hasAfter && (
+                      <td>{r.period === "after" ? "Сравнение" : "Основен"}</td>
+                    )}
+                    <td>{r.total.toLocaleString("bg-BG")}</td>
+                    <td>{r.good.toLocaleString("bg-BG")}</td>
+                    <td>{pc(r.oee)}</td>
+                    <td>
+                      <ChevronDown className="saved-chevron" size={14} />
+                    </td>
+                  </tr>
+                  {open && (
+                    <tr className="saved-detail">
+                      <td colSpan={hasAfter ? 7 : 6}>
+                        <div className="saved-detail-grid">
+                          <div>
+                            <span>Наличност</span>
+                            <b>{pc(r.availability)}</b>
+                          </div>
+                          <div>
+                            <span>Производителност</span>
+                            <b>{pc(r.performance)}</b>
+                          </div>
+                          <div>
+                            <span>Качество</span>
+                            <b>{pc(r.quality)}</b>
+                          </div>
+                          <div>
+                            <span>OEE</span>
+                            <b>{pc(r.oee)}</b>
+                          </div>
+                          <div>
+                            <span>Работно време</span>
+                            <b>{min(r.plannedSeconds)}</b>
+                          </div>
+                          <div>
+                            <span>Непланиран престой</span>
+                            <b>{min(r.unplannedStopSeconds)}</b>
+                          </div>
+                          <div>
+                            <span>Планиран престой</span>
+                            <b>{min(r.plannedStopSeconds)}</b>
+                          </div>
+                          <div>
+                            <span>Бавна работа</span>
+                            <b>{min(r.slowSeconds)}</b>
+                          </div>
+                          <div>
+                            <span>Възможни бройки</span>
+                            <b>{Math.round(r.idealQuantity).toLocaleString("bg-BG")}</b>
+                          </div>
+                          <div>
+                            <span>Брак</span>
+                            <b>{(r.total - r.good).toLocaleString("bg-BG")}</b>
+                          </div>
+                        </div>
+                        <h5>Престои на {day(r.date)}</h5>
+                        {stops.length ? (
+                          <ul className="saved-stops">
+                            {stops.map((st) => (
+                              <li key={st.sourceRow}>
+                                <span>
+                                  {st.start.slice(11)}–{st.end.slice(11)}
+                                </span>
+                                <strong>{st.location}</strong>
+                                <span>{st.cause}</span>
+                                <b>{st.minutes} мин.</b>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="micro">
+                            Няма записани отделни престои за този ден.
+                          </p>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
         {rows.length > 60 && (

@@ -6487,3 +6487,113 @@ body {
     transform: none;
   }
 }
+/* Saved shift details and unfinished shifts */
+.saved-row {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.saved-row:hover,
+.saved-row:focus-visible {
+  background: #45d8e90d;
+  outline: none;
+}
+.saved-chevron {
+  color: var(--muted);
+  transition: transform 0.25s var(--ease-premium);
+}
+.saved-row.open .saved-chevron {
+  transform: rotate(180deg);
+}
+.saved-row.open td {
+  border-bottom-color: transparent;
+  color: var(--text);
+}
+.saved-detail td {
+  padding: 4px 8px 16px;
+  background: #45d8e906;
+}
+.saved-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.saved-detail-grid > div {
+  display: grid;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.saved-detail-grid span {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+.saved-detail-grid b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.saved-detail h5 {
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.saved-stops {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.saved-stops li {
+  display: grid;
+  grid-template-columns: 90px minmax(90px, 160px) 1fr auto;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 10.5px;
+}
+.saved-stops b {
+  color: var(--amber);
+}
+.draft-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.draft-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.draft-list li.current {
+  border-color: var(--cyan);
+}
+.draft-list li > span {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.draft-list strong {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.draft-list small {
+  font-size: 10px;
+  color: var(--muted);
+}
+@media (max-width: 640px) {
+  .saved-stops li {
+    grid-template-columns: 1fr auto;
+  }
+}
