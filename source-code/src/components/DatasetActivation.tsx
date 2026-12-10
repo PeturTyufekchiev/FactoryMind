@@ -14,6 +14,16 @@ import {
   type DatasetVersion,
 } from "../lib/dataset-versions";
 import { Panel, Note, DownloadButton } from "./ui";
+import { PenLine, UploadCloud } from "lucide-react";
+import { ManualEntry } from "./ManualEntry";
+import {
+  appendRows,
+  emptyShift,
+  shiftsCsv,
+  stopsCsv,
+  type ManualShift,
+  type ManualStop,
+} from "../domain/manual-entry";
 import type { FactoryProfile } from "../domain/factories";
 export function DatasetActivation({
   business,
@@ -33,7 +43,10 @@ export function DatasetActivation({
     [versions, setVersions] = useState<DatasetVersion[]>([]),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [entry, setEntry] = useState<"manual" | "file">("manual"),
+    [shifts, setShifts] = useState<ManualShift[]>(() => [emptyShift()]),
+    [stops, setStops] = useState<ManualStop[]>([]);
   useEffect(() => {
     setVersions([]);
     if (business && owner)
@@ -93,6 +106,49 @@ export function DatasetActivation({
       );
       form.reset();
       setSelection({});
+    });
+  }
+  async function addTyped() {
+    if (
+      busy ||
+      !confirmTranslated(
+        "Да добавя въведените смени към данните на фирмата?",
+      )
+    )
+      return;
+    await guarded(async () => {
+      const files = await currentFiles();
+      files.beforeOee = {
+        name: files.beforeOee?.name ?? "ръчно-въведени-смени.csv",
+        text: appendRows(files.beforeOee?.text, "oee", shiftsCsv(shifts)),
+      };
+      if (stops.length)
+        files.beforeDowntime = {
+          name: files.beforeDowntime?.name ?? "ръчно-въведени-престои.csv",
+          text: appendRows(
+            files.beforeDowntime?.text,
+            "downtime",
+            stopsCsv(stops),
+          ),
+        };
+      const count = shifts.length;
+      await apply(
+        files,
+        {
+          kind: "user",
+          label: "Потребителски активиран набор",
+          attribution:
+            "Смени, въведени ръчно от фирмения администратор; произходът изисква проверка.",
+          license: "User provided — verify rights",
+        },
+        `Ръчно добавени смени (${count})`,
+      );
+      const last = shifts.at(-1);
+      setShifts([emptyShift(last)]);
+      setStops([]);
+      setMessage(
+        `Добавени са ${count} смени. Предишната версия е архивирана в този браузър.`,
+      );
     });
   }
   async function currentFiles() {
@@ -185,6 +241,55 @@ export function DatasetActivation({
         профил; изтегляйте архив преди смяна на устройство. Сървърният архив на
         отделни импорти е показан по-долу.
       </Note>
+      <div className="entry-choice" role="group" aria-label="Начин на добавяне">
+        <button
+          type="button"
+          className={entry === "manual" ? "selected" : ""}
+          aria-pressed={entry === "manual"}
+          onClick={() => setEntry("manual")}
+        >
+          <PenLine size={20} />
+          <strong>Добави смени тук</strong>
+          <small>Попълни полетата на място. Без файлове.</small>
+          <span className="badge">Препоръчано</span>
+        </button>
+        <button
+          type="button"
+          className={entry === "file" ? "selected" : ""}
+          aria-pressed={entry === "file"}
+          onClick={() => setEntry("file")}
+        >
+          <UploadCloud size={20} />
+          <strong>Качи CSV набор</strong>
+          <small>Замества целия набор с нови файлове.</small>
+        </button>
+      </div>
+      {entry === "manual" ? (
+        <div className="dataset-manual">
+          <p className="muted">
+            Новите смени се добавят към сегашните. Старите остават непроменени,
+            а предишната версия се архивира.
+          </p>
+          <ManualEntry
+            shifts={shifts}
+            stops={stops}
+            product={business.profile.product}
+            knownMachines={business.profile.baseline.machines.map((m) => m.name)}
+            onChange={(sh, st) => {
+              setShifts(sh);
+              setStops(st);
+            }}
+          />
+          <button
+            type="button"
+            className="button primary"
+            disabled={busy}
+            onClick={() => void addTyped()}
+          >
+            Провери и добави смените
+          </button>
+        </div>
+      ) : (
       <form
         key={business.id}
         onSubmit={activateSet}
@@ -214,6 +319,7 @@ export function DatasetActivation({
           Провери и активирай набора
         </button>
       </form>
+      )}
       {preview && Object.keys(business.files).length > 0 && (
         <div className="am-toolbar">
           <label>

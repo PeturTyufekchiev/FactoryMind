@@ -59,7 +59,7 @@ export interface Parsed<T> {
   data: T[];
   report: QualityReport;
 }
-const oeeAliases: Record<
+export const oeeAliases: Record<
   keyof Omit<Shift, "sourceRow" | "provenance" | "factoryId">,
   string[]
 > = {
@@ -77,7 +77,7 @@ const oeeAliases: Record<
   goodQuantity: ["Sum of goodQty"],
   totalQuantity: ["Sum of totalQty"],
 };
-const downtimeAliases: Record<
+export const downtimeAliases: Record<
   keyof Omit<Downtime, "sourceRow" | "provenance" | "factoryId">,
   string[]
 > = {

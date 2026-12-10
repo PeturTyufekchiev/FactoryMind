@@ -6014,3 +6014,91 @@ body {
     flex-wrap: wrap;
   }
 }
+.entry-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 4px 0 22px;
+}
+.entry-choice > button {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface2);
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    transform 0.25s var(--ease-premium),
+    box-shadow 0.25s;
+}
+.entry-choice > button:hover {
+  border-color: #45d8e966;
+  transform: translateY(-2px);
+}
+.entry-choice > button svg {
+  color: var(--cyan);
+  margin-bottom: 4px;
+}
+.entry-choice strong {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.entry-choice small {
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+.entry-choice .badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #45d8e91f;
+  color: var(--cyan);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+.entry-choice > button.selected {
+  border-color: var(--cyan);
+  background: linear-gradient(160deg, #45d8e914, transparent 70%), var(--surface2);
+  box-shadow: 0 10px 30px -18px #45d8e9aa;
+}
+.entry-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px dashed #45d8e966;
+  border-radius: 10px;
+  background: #45d8e90a;
+  color: var(--cyan);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.entry-switch:hover {
+  background: #45d8e914;
+}
+.dataset-manual {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.dataset-manual > .button {
+  justify-self: start;
+}
+@media (max-width: 640px) {
+  .entry-choice {
+    grid-template-columns: 1fr;
+  }
+}

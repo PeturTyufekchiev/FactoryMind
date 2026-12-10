@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseDowntime, parseOee } from "./data";
 import {
+  appendRows,
   emptyShift,
   emptyStop,
   evaluateShift,
@@ -62,5 +63,25 @@ describe("manual entry", () => {
     expect(parsed.data[0].minutes).toBe(15);
     expect(parsed.data[0].end).toBe("2026-12-11T00:05");
     expect(parsed.data[0].cause).toBe("Смяна на калъп, ред 2");
+  });
+});
+
+describe("adding typed shifts to a factory's data", () => {
+  const existing =
+    "Note,shiftDate,OEE,Availability,Performance,Quality,Sumof goodProductionTimeSec,Sum of slowProductionTimeSec,Sumof plannedTime,Sumof idealProductionQuantity,Sum of plannedStopsTimeSec,Sum of unplannedStopsTimeSec,Sum of goodQty,Sum of totalQty\r\n" +
+    "first,12/9/2026,0.9,1,0.9,1,28800,0,28800,201600,0,0,181440,181440\r\n";
+
+  it("keeps the old rows and column order", () => {
+    const merged = appendRows(existing, "oee", shiftsCsv([rubin]));
+    expect(merged.startsWith(existing)).toBe(true);
+    const rows = parseOee(merged).data;
+    expect(rows.map((r) => r.date)).toEqual(["2026-12-09", "2026-12-10"]);
+    expect(rows[1].totalQuantity).toBe(182088);
+  });
+
+  it("refuses a date the factory already has", () => {
+    expect(() =>
+      appendRows(existing, "oee", shiftsCsv([{ ...rubin, date: "2026-12-09" }])),
+    ).toThrow(/вече има/);
   });
 });

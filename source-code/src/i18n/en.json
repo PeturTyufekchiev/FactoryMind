@@ -2069,5 +2069,22 @@
   "Почистване / поддръжка": "Cleaning / maintenance",
   "Организация / друго": "Organisation / other",
   "Смяна ": "Shift ",
-  "Престой ": "Stop "
+  "Престой ": "Stop ",
+  "Попълни тук": "Fill in here",
+  "Поле по поле, с подсказки. Без файлове и без грешки във формата.": "Field by field, with hints. No files and no format errors.",
+  "Препоръчано": "Recommended",
+  "Качи CSV": "Upload CSV",
+  "Ако вече имаш таблица във формата на шаблона.": "If you already have a table in the template format.",
+  "Нямаш файл? Попълни данните направо тук →": "No file? Fill in the data right here →",
+  "Въведете данните от смените.": "Enter your shift data.",
+  "Нужни са само смените: дата, време, скорост и бройки. Престоите са по желание. OEE се изчислява автоматично.": "Only the shifts are needed: date, time, speed and counts. Stops are optional. OEE is worked out automatically.",
+  "Добави смени тук": "Add shifts here",
+  "Попълни полетата на място. Без файлове.": "Fill in the fields right here. No files.",
+  "Качи CSV набор": "Upload a CSV set",
+  "Замества целия набор с нови файлове.": "Replaces the whole set with new files.",
+  "Новите смени се добавят към сегашните. Старите остават непроменени, а предишната версия се архивира.": "New shifts are added to the current ones. Old ones stay unchanged and the previous version is archived.",
+  "Провери и добави смените": "Check and add the shifts",
+  "Да добавя въведените смени към данните на фирмата?": "Add the entered shifts to the company's data?",
+  "Начин на добавяне": "How to add",
+  "Начин на въвеждане": "How to enter"
 }
