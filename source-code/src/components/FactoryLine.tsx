@@ -15,6 +15,11 @@ import type {
   MachineState,
   MachineVisual,
 } from "../domain/simulation";
+import {
+  beltActivity,
+  machineFeeds,
+  type BeltMemory,
+} from "../domain/belt-activity";
 import { useFactory } from "../lib/factory-context";
 import { LedMachine, LedBulb } from "./LedMachine";
 export const states: Record<MachineState, { label: string; color: string }> = {
@@ -265,9 +270,18 @@ export function useDownTotals(machines: MachineRuntime[]) {
   return totals.current;
 }
 
-/** Whether a machine in this state puts product on the belt after it. */
-export function machineFeeds(state: MachineState) {
-  return state !== "breakdown" && state !== "maintenance";
+export { machineFeeds };
+
+/** Which belts carry product now; remembers the last render's counts. */
+export function useBeltActivity(config: SimConfig, state: SimState) {
+  const memory = useRef<BeltMemory | null>(null);
+  const next = beltActivity(
+    memory.current,
+    state,
+    config.machines.map((m) => m.rate),
+  );
+  memory.current = next.memory;
+  return next.active;
 }
 
 export function FactoryLine({
@@ -297,6 +311,7 @@ export function FactoryLine({
   const uid = useId().replaceAll(":", "");
   const isActive = animate && state.seconds < config.durationMinutes * 60;
   const downTotals = useDownTotals(state.machines);
+  const belts = useBeltActivity(config, state);
   return (
     <div
       className={`factory-viewport ${compact ? "compact" : ""} ${isActive ? "is-moving" : ""} ${preview ? "layout-preview" : ""} layout-${factory.layout ?? "linear"}`}
@@ -340,8 +355,8 @@ export function FactoryLine({
         />
         {routes.map((points, i) => {
           const path = routePath(points);
-          // A machine that is down sends nothing onto the belt after it.
-          const feeding = machineFeeds(state.machines[i].state);
+          // A belt moves only while the machine before it still passes product on.
+          const feeding = belts[i] ?? false;
           const beltMoving = isActive && feeding;
           return (
             <g

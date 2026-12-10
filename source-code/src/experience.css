@@ -3168,13 +3168,29 @@ html.lite-motion .achievement-toast {
   display: flex;
   gap: 8px;
 }
-.live-lane .factory-viewport {
-  overflow: hidden;
+/* Each lane shows the whole line across its width, whatever the layout. Tall
+   layouts (vertical, U, grid) stop at a readable height and scroll; the lanes
+   scroll together. Beats the simulator's own sizes for every layout. */
+.live-lane .factory-viewport,
+.live-lane .factory-viewport.layout-vertical,
+.live-lane .factory-viewport.layout-u-shaped,
+.live-lane .factory-viewport.layout-grid {
+  max-height: min(560px, 68vh);
+  margin: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-radius: 10px;
+  overscroll-behavior: contain;
 }
-.live-lane .factory-viewport svg {
+.live-lane .factory-viewport svg,
+.live-lane .factory-viewport.layout-vertical svg,
+.live-lane .factory-viewport.layout-u-shaped svg,
+.live-lane .factory-viewport.layout-grid svg {
   width: 100%;
   min-width: 0;
+  max-height: none;
   height: auto;
+  margin: 0;
 }
 /* view-transition-name makes main its own layer, which would keep the
    presentation under the sidebar; drop it while presenting. */
@@ -3188,3 +3204,231 @@ html.lite-motion .achievement-toast {
   color: inherit;
   font-size: inherit;
 }
+/* Optional side-by-side comparison in the simulator. */
+.live-comparison-section {
+  margin: 0 0 22px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+}
+.live-comparison-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+.live-comparison-section > summary::-webkit-details-marker {
+  display: none;
+}
+.live-comparison-section > summary > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+}
+.live-comparison-section > summary small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.live-comparison-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+}
+.live-comparison-chevron {
+  color: var(--muted);
+  transition: transform 0.25s ease;
+}
+.live-comparison-section[open] .live-comparison-chevron {
+  transform: rotate(180deg);
+}
+.live-comparison-section > .live-comparison,
+.live-comparison-empty {
+  padding: 0 20px 20px;
+}
+.live-comparison-empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+/* The badge toast fades and sinks away before it is removed. */
+.achievement-toast.leaving {
+  animation: achievement-out 0.45s ease forwards;
+}
+@keyframes achievement-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .achievement-toast.leaving {
+    animation: achievement-fade 0.3s ease forwards;
+  }
+}
+html.lite-motion .achievement-toast.leaving {
+  animation: achievement-fade 0.3s ease forwards;
+}
+@keyframes achievement-fade {
+  to {
+    opacity: 0;
+  }
+}
+/* Company baseline: confirm step in the lab, reminder in the simulator. */
+.baseline-confirm {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--amber) 8%, var(--surface));
+}
+.baseline-reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  padding: 16px 20px;
+  margin: 0 0 18px;
+  border: 1px solid color-mix(in srgb, var(--cyan) 40%, var(--border));
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 0% 50%, color-mix(in srgb, var(--cyan) 14%, transparent), transparent 60%),
+    var(--surface);
+}
+.baseline-reminder > div:nth-child(2) {
+  display: grid;
+  flex: 1 1 320px;
+  gap: 3px;
+}
+.baseline-reminder > div:nth-child(2) span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.baseline-reminder-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+}
+/* Large screens. A 2K or 4K monitor at 100% system scaling would show the app
+   at laptop size with wide empty margins, so the whole page is scaled up.
+   Screens that already scale (Retina, Windows 150–200%) report a smaller CSS
+   width and are left alone; so is anyone who zooms the browser themselves. */
+@media (min-width: 2300px) and (min-height: 1250px) {
+  html { zoom: 1.25; }
+}
+@media (min-width: 3200px) and (min-height: 1750px) {
+  html { zoom: 1.6; }
+}
+@media (min-width: 4800px) and (min-height: 2600px) {
+  html { zoom: 2; }
+}
+.baseline-diff {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.baseline-diff li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.baseline-diff b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.baseline-list {
+  display: grid;
+  gap: 12px;
+}
+.baseline-item {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.baseline-item header,
+.baseline-item summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 14px;
+  cursor: default;
+}
+.baseline-item summary {
+  cursor: pointer;
+}
+.baseline-note {
+  margin: 0;
+  font-style: italic;
+}
+/* Role change notice */
+.role-notice {
+  margin: auto;
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text);
+  background: linear-gradient(145deg, var(--surface2), var(--surface));
+  box-shadow: 0 25px 120px #0008;
+}
+.role-notice::backdrop {
+  background: #030814bb;
+  backdrop-filter: blur(6px);
+}
+.role-notice.up { border-color: color-mix(in srgb, var(--green, #3ecf8e) 55%, var(--border)); }
+.role-notice.down { border-color: color-mix(in srgb, var(--amber) 55%, var(--border)); }
+.role-notice-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+}
+.role-notice.up .role-notice-icon {
+  color: var(--green, #3ecf8e);
+  background: color-mix(in srgb, var(--green, #3ecf8e) 15%, transparent);
+}
+.role-notice.down .role-notice-icon {
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 15%, transparent);
+}
+.role-notice h2 { margin: 0 0 10px; font-size: 22px; }
+.role-notice h3 { margin: 18px 0 8px; font-size: 14px; color: var(--muted); }
+.role-notice p { margin: 0; line-height: 1.55; }
+.role-notice-list {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.role-notice-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.45;
+}
+.role-notice-list li svg { flex: none; margin-top: 3px; }
+.role-notice-list.kept { color: var(--muted); }
+.role-notice > .button { margin-top: 20px; width: 100%; justify-content: center; }

@@ -5,6 +5,16 @@ import { PlatformConsole } from "./components/PlatformConsole";
 import { AboutPage } from "./components/AboutPage";
 import { AchievementToast, AchievementsPanel } from "./components/Achievements";
 import { notePageVisit, setAchievementOwner } from "./lib/achievements";
+import { RoleChangeNotice } from "./components/RoleChangeNotice";
+import {
+  BaselineHistory,
+  BaselineProposals,
+  CompanyBaselineForm,
+} from "./components/CompanyBaselinePanel";
+import {
+  useCompanyBaseline,
+  type CompanyBaseline,
+} from "./lib/company-baseline";
 import {
   CommandPalette,
   shortcutLabel,
@@ -208,6 +218,8 @@ export default function App() {
   const activeBusiness = businesses.items.find(
     (b) => b.profile.id === baseFactory.id,
   );
+  // The active company's reference point, its history and editors' proposals.
+  const companyBaseline = useCompanyBaseline(activeBusiness, businesses);
   const appearanceScope = activeBusiness?.id ?? baseFactory.id;
   const appearanceReady =
     authReady &&
@@ -646,6 +658,7 @@ export default function App() {
     ? { shifts, stops, all: historical, period, onNavigate: navigate }
     : null;
   const simProps = {
+    companyBaseline,
     config,
     setConfig: (next: SimConfig) => {
       setConfig(next);
@@ -911,6 +924,7 @@ export default function App() {
             </div>
           </header>
           <AchievementToast />
+          <RoleChangeNotice userId={user?.id ?? null} />
           <CommandPalette
             open={paletteOpen}
             onOpenChange={setPaletteOpen}
@@ -1224,6 +1238,7 @@ export default function App() {
                     onSaveLayout={saveLayout}
                     onResetLayout={resetLayout}
                     business={activeBusiness}
+                    companyBaseline={companyBaseline}
                     theme={theme}
                     setTheme={setTheme}
                     user={user}
@@ -1276,6 +1291,7 @@ function Settings({
   onSaveLayout,
   onResetLayout,
   business,
+  companyBaseline,
   theme,
   setTheme,
   user,
@@ -1284,6 +1300,7 @@ function Settings({
   setName,
   onLogout,
 }: {
+  companyBaseline: CompanyBaseline | null;
   logo: BusinessLogo;
   onSaveLogo: (logo: BusinessLogo) => Promise<void>;
   logoError: string;
@@ -1401,6 +1418,16 @@ function Settings({
         role={role}
         onImport={onImportFactory}
       />
+      {companyBaseline && (
+        <>
+          <BaselineProposals company={companyBaseline} />
+          <CompanyBaselineForm
+            company={companyBaseline}
+            baseline={factory.baseline}
+          />
+          <BaselineHistory company={companyBaseline} />
+        </>
+      )}
       <Panel title="Състояние на системата">
         <div className="stat-row">
           <span>Исторически данни</span>

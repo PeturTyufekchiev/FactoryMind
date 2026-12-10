@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { liteMotionActive } from "../lib/lite-motion";
 import { playClickSound, type ClickSoundKind } from "../lib/click-sound";
 import { watchOpenedContent } from "../lib/section-reveal";
+import { pageZoom } from "../lib/page-zoom";
 
 const INTERACTIVE_SELECTOR =
   "button,a[href],summary,select,input[type=checkbox],input[type=radio],[role=button],[role=tab],[role=menuitem],[role=switch]";
@@ -54,8 +55,9 @@ export function InteractionMotion() {
       if (event instanceof PointerEvent) {
         const ring = document.createElement("span");
         ring.className = "interaction-ring";
-        ring.style.left = `${event.clientX}px`;
-        ring.style.top = `${event.clientY}px`;
+        const scale = pageZoom();
+        ring.style.left = `${event.clientX / scale}px`;
+        ring.style.top = `${event.clientY / scale}px`;
         ring.setAttribute("aria-hidden", "true");
         (target.closest("dialog") ?? document.body).append(ring);
         particles.add(ring);

@@ -107,22 +107,36 @@ export function useEarned() {
   return earned;
 }
 
-/** The badge just earned, for a short toast. */
+/** How long the toast stays, and how long it takes to fade away. */
+const TOAST_MS = 4200,
+  FADE_MS = 450;
+
+/** The badge just earned, for a short toast that fades out at the end. */
 export function useNewAchievement() {
-  const [latest, setLatest] = useState<AchievementId | null>(null);
+  const [latest, setLatest] = useState<{
+    id: AchievementId;
+    leaving: boolean;
+  } | null>(null);
   useEffect(() => {
-    let timer = 0;
+    let fade = 0,
+      hide = 0;
     const show = (event: Event) => {
       const id = (event as CustomEvent<AchievementId | undefined>).detail;
       if (!id) return;
-      setLatest(id);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setLatest(null), 4200);
+      setLatest({ id, leaving: false });
+      window.clearTimeout(fade);
+      window.clearTimeout(hide);
+      fade = window.setTimeout(
+        () => setLatest((current) => current && { ...current, leaving: true }),
+        TOAST_MS - FADE_MS,
+      );
+      hide = window.setTimeout(() => setLatest(null), TOAST_MS);
     };
     window.addEventListener(EVENT, show);
     return () => {
       window.removeEventListener(EVENT, show);
-      window.clearTimeout(timer);
+      window.clearTimeout(fade);
+      window.clearTimeout(hide);
     };
   }, []);
   return latest;

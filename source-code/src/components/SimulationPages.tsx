@@ -1,9 +1,14 @@
-import { breakdownDemoName, demoFailureHypothesis, makeBreakdownDemo } from "../domain/breakdown-demo";
+import { breakdownDemoName, demoFailureHypothesis, hasBreakdownDemo, makeBreakdownDemo } from "../domain/breakdown-demo";
 import { fieldExample } from "../domain/field-examples";
 import { FieldExample } from "./FieldExample";
 import { uiText } from "../i18n/translate";
 import { SimulationSummary } from "./SimulationSummary";
-import { LiveComparison } from "./LiveComparison";
+import { LiveComparisonSection } from "./LiveComparison";
+import { BaselineReminder, CompanyBaselinePanel } from "./CompanyBaselinePanel";
+import {
+  useBaselineReminder,
+  type CompanyBaseline,
+} from "../lib/company-baseline";
 import { formatCountdown } from "../domain/repair-progress";
 import { unlock } from "../lib/achievements";
 import { trackStops, type StopInterval } from "../domain/stop-timeline";
@@ -88,6 +93,8 @@ export interface SimProps {
   workspace: ScenarioWorkspace | null;
   onNavigate: (p: string) => void;
   role: Role | null;
+  /** The active company's baseline; null for public demo factories. */
+  companyBaseline: CompanyBaseline | null;
 }
 interface SavedScenario {
   id: string;
@@ -129,8 +136,10 @@ export function Simulator({
   setConfig,
   scenarioName,
   onNavigate,
+  companyBaseline,
 }: SimProps) {
   const factory = useFactory();
+  const reminder = useBaselineReminder(companyBaseline);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const completionShown = useRef(false);
   const [failureOpen, setFailureOpen] = useState(false);
@@ -240,6 +249,7 @@ export function Simulator({
       completionShown.current = true;
       setSummaryOpen(true);
       unlock("first-simulation");
+      reminder.noteRun();
     }
   }, [state.seconds, config.durationMinutes]);
   const machine = config.machines[selected],
@@ -440,6 +450,12 @@ export function Simulator({
           onPassport={() => onNavigate(`maintenance?machine=${encodeURIComponent(config.machines[selected].id)}`)}
         />
       )}
+      {reminder.due && (
+        <BaselineReminder
+          onOpenLab={() => onNavigate("scenarios")}
+          onDismiss={reminder.putOff}
+        />
+      )}
       <div className="sim-progress">
         <span
           style={{
@@ -561,6 +577,12 @@ export function Simulator({
         </Note>
       </Panel>
       </div>
+      <LiveComparisonSection
+        base={factory.baseline}
+        current={config}
+        scenarioName={scenarioName}
+        onOpenLab={() => onNavigate("scenarios")}
+      />
       <div className="kpi-grid">
         <Kpi
           accent
@@ -758,6 +780,10 @@ export function Simulator({
   );
 }
 export function ScenarioLab({
+  companyBaseline,
+  config,
+  setConfig,
+  scenarioName,
   openScenario,
   workspace,
   onNavigate,
@@ -768,10 +794,11 @@ export function ScenarioLab({
     factory.id === "heavy-clay"
       ? "factorymind.scenarios"
       : `factorymind.scenarios.${factory.id}`;
-  // Every new experiment starts from the factory's own baseline, never from
-  // whatever scenario the simulator happens to be running.
+  // Coming back to the lab continues the scenario it last sent to the
+  // simulator. Values changed in the simulator itself are not picked up: then
+  // the lab starts from the factory's own baseline.
   const [draft, setDraft] = useState<SimConfig>(() =>
-    structuredClone(factory.baseline),
+    structuredClone(scenarioName ? config : factory.baseline),
   );
   const [shareWithTeam, setShareWithTeam] = useState(false);
   const [result, setResult] = useState<{
@@ -784,7 +811,36 @@ export function ScenarioLab({
   const [cloudRefresh, setCloudRefresh] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [name, setName] = useState("Моят сценарий");
+  const [name, setName] = useState(scenarioName ?? "Моят сценарий");
+  // Every valid change goes to the simulator on its own, shortly after the
+  // last keystroke, so the simulator always runs what the lab shows.
+  const sent = useRef(`${JSON.stringify(draft)}\n${name}`);
+  // App passes new callbacks on every render; keep the latest without
+  // restarting the wait each time.
+  const send = useRef({ openScenario, setConfig });
+  send.current = { openScenario, setConfig };
+  const latest = useRef({ draft, name, baseline: factory.baseline });
+  latest.current = { draft, name, baseline: factory.baseline };
+  const flush = useRef(() => {
+    const { draft: d, name: n, baseline } = latest.current;
+    const snapshot = `${JSON.stringify(d)}\n${n}`;
+    if (snapshot === sent.current) return;
+    try {
+      validateConfig(d);
+    } catch {
+      return; // The form already shows what is wrong.
+    }
+    sent.current = snapshot;
+    if (JSON.stringify(d) === JSON.stringify(baseline))
+      send.current.setConfig(structuredClone(d));
+    else send.current.openScenario(structuredClone(d), n.trim() || "Без име");
+  });
+  useEffect(() => {
+    const timer = window.setTimeout(() => flush.current(), 400);
+    return () => window.clearTimeout(timer);
+  }, [draft, name]);
+  // Leaving the lab right after a change still sends it.
+  useEffect(() => () => flush.current(), []);
   const [saved, setSaved] = useState(() => readSaved(factory.id));
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState<ReturnType<
@@ -1063,22 +1119,21 @@ export function ScenarioLab({
           </button>
         }
       />
-      <Panel title="Демонстрационен сценарий: авария">
+      {companyBaseline && (
+        <CompanyBaselinePanel
+          company={companyBaseline}
+          baseline={factory.baseline}
+          draft={draft}
+        />
+      )}
+      {hasBreakdownDemo(factory.id) && <Panel title="Демонстрационен сценарий: авария">
         <p>Сравнете нормалната работа с авария на една станция. Готовият сценарий задава отказ на 1:00 и ремонт от 3 симулационни минути.</p>
         <div className="toolbar">
           <button className="button primary" onClick={() => { setDraft(makeBreakdownDemo(factory.baseline)); setName(breakdownDemoName); setResult(null); setSearch(null); setError(""); setMessage(""); }}>Зареди сценария с авария</button>
           {draft.scenarioBreakdown && <button className="button subtle" onClick={apply}>Отвори сценария в симулатора <ArrowRight size={15}/></button>}
         </div>
         {draft.scenarioBreakdown && <Note>Заредена авария за {draft.machines.find(machine => machine.id === draft.scenarioBreakdown?.machineId)?.name}, на {draft.scenarioBreakdown.atSecond} сек. от старта.</Note>}
-      </Panel>
-      <Panel title="Сравнение на живо">
-        <p className="muted">
-          Пуснете базата и експеримента едновременно и вижте коя линия
-          произвежда повече. Променете параметрите по-долу и сравнението
-          започва отначало.
-        </p>
-        <LiveComparison base={factory.baseline} alternative={draft} />
-      </Panel>
+      </Panel>}
       <Panel
         title="Параметри на експеримента"
         action={

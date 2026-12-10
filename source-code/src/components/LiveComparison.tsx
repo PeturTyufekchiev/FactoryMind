@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, RotateCcw } from "lucide-react";
+import { ArrowRight, ChevronDown, Pause, Play, RotateCcw, Swords } from "lucide-react";
 import {
   advanceSimulation,
   createSimulation,
@@ -31,9 +31,11 @@ function start(base: SimConfig, alternative: SimConfig): Pair {
 export function LiveComparison({
   base,
   alternative,
+  alternativeTitle = "Вашият експеримент",
 }: {
   base: SimConfig;
   alternative: SimConfig;
+  alternativeTitle?: string;
 }) {
   const key = useMemo(
     () => JSON.stringify([base, alternative]),
@@ -45,6 +47,34 @@ export function LiveComparison({
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(0);
   const fractional = useRef(0);
+  const lanesRef = useRef<HTMLDivElement>(null);
+  const ready = pair !== null;
+
+  // Tall layouts scroll inside each lane; both lanes scroll together so the
+  // same station always sits side by side.
+  useEffect(() => {
+    const root = lanesRef.current;
+    if (!root || !ready) return;
+    const views = [...root.querySelectorAll<HTMLElement>(".factory-viewport")];
+    let syncing = false;
+    const offs = views.map((view) => {
+      const follow = () => {
+        if (syncing) return;
+        syncing = true;
+        for (const other of views)
+          if (other !== view) {
+            other.scrollTop = view.scrollTop;
+            other.scrollLeft = view.scrollLeft;
+          }
+        requestAnimationFrame(() => {
+          syncing = false;
+        });
+      };
+      view.addEventListener("scroll", follow, { passive: true });
+      return () => view.removeEventListener("scroll", follow);
+    });
+    return () => offs.forEach((off) => off());
+  }, [ready]);
 
   useEffect(() => {
     setRunning(false);
@@ -97,7 +127,7 @@ export function LiveComparison({
   const lanes = pair
     ? [
         { title: "Базов сценарий", config: base, state: pair.base },
-        { title: "Вашият експеримент", config: alternative, state: pair.alternative },
+        { title: alternativeTitle, config: alternative, state: pair.alternative },
       ]
     : [];
   const difference = pair ? pair.alternative.good - pair.base.good : 0;
@@ -146,12 +176,12 @@ export function LiveComparison({
             className={`live-difference ${difference > 0 ? "up" : difference < 0 ? "down" : ""}`}
           >
             {difference > 0 ? "+" : ""}
-            {number(difference)} годни бр. за експеримента
+            {number(difference)} годни бр. за сценария
           </span>
         )}
       </div>
       {error && <Note tone="error">{error}</Note>}
-      <div className="live-comparison-lanes">
+      <div className="live-comparison-lanes" ref={lanesRef}>
         {lanes.map((lane) => (
           <section key={lane.title} className="live-lane">
             <header>
@@ -179,5 +209,79 @@ export function LiveComparison({
         хипотетичен модел, не реално производство.
       </p>
     </div>
+  );
+}
+
+const OPEN_KEY = "factorymind.liveComparison.open";
+
+/**
+ * The simulator's optional side-by-side view: the baseline next to the
+ * scenario the simulator runs. Folded away by default; the choice is kept.
+ */
+export function LiveComparisonSection({
+  base,
+  current,
+  scenarioName,
+  onOpenLab,
+}: {
+  base: SimConfig;
+  current: SimConfig;
+  scenarioName: string | null;
+  onOpenLab: () => void;
+}) {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(OPEN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const same = JSON.stringify(base) === JSON.stringify(current);
+  return (
+    <details
+      className="live-comparison-section"
+      open={open}
+      onToggle={(e) => {
+        const next = e.currentTarget.open;
+        setOpen(next);
+        try {
+          localStorage.setItem(OPEN_KEY, next ? "1" : "0");
+        } catch {
+          /* The choice is kept for this visit only. */
+        }
+      }}
+    >
+      <summary>
+        <span className="live-comparison-icon" aria-hidden="true">
+          <Swords size={17} />
+        </span>
+        <span>
+          <strong>Сравнение на две симулации в реално време</strong>
+          <small>
+            Базовият сценарий и този в симулатора, един до друг
+          </small>
+        </span>
+        <ChevronDown size={18} className="live-comparison-chevron" aria-hidden="true" />
+      </summary>
+      {open &&
+        (same ? (
+          <div className="live-comparison-empty">
+            <Note>
+              Симулаторът работи с базовите стойности, затова двете линии
+              биха били еднакви. Заредете или променете сценарий в Scenario
+              Lab и той ще се появи тук.
+            </Note>
+            <button type="button" className="button subtle" onClick={onOpenLab}>
+              Към Scenario Lab <ArrowRight size={15} />
+            </button>
+          </div>
+        ) : (
+          <LiveComparison
+            base={base}
+            alternative={current}
+            alternativeTitle={scenarioName ?? "Текущи стойности"}
+          />
+        ))}
+    </details>
   );
 }

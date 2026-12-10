@@ -1,5 +1,13 @@
 import type { SimConfig } from './simulation';
 
+/** The demo is written for the three showcase factories only. New companies
+ * start from their own data and do not get it. */
+const DEMO_FACTORIES = new Set(['heavy-clay', 'lumos-led', 'verde-pack']);
+
+export function hasBreakdownDemo(factoryId: string) {
+  return DEMO_FACTORIES.has(factoryId);
+}
+
 export const breakdownDemoName = 'Демо: авария на производствената линия';
 
 export function makeBreakdownDemo(baseline: SimConfig): SimConfig {

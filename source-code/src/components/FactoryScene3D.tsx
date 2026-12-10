@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { SimConfig, SimState } from "../domain/simulation";
 import { lineGeometry } from "../domain/layout";
 import { useFactory } from "../lib/factory-context";
-import { machineFeeds, states, useDownTotals } from "./FactoryLine";
+import { states, useBeltActivity, useDownTotals } from "./FactoryLine";
 import { unlock } from "../lib/achievements";
+import { pageZoom } from "../lib/page-zoom";
 import {
   downProgress,
   downRemaining,
@@ -27,6 +28,7 @@ export function FactoryScene3D({
     suppressClick = useRef(false),
     dragTravel = useRef(0);
   const downTotals = useDownTotals(state.machines);
+  const belts = useBeltActivity(config, state);
   useEffect(() => {
     if (document.documentElement.dataset.theme === "dark") unlock("night-shift");
   }, []);
@@ -149,8 +151,9 @@ export function FactoryScene3D({
           const old = [...pointers.current.values()];
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           const now = [...pointers.current.values()];
-          const dx = e.clientX - previous.x,
-            dy = e.clientY - previous.y;
+          const scale = pageZoom(),
+            dx = (e.clientX - previous.x) / scale,
+            dy = (e.clientY - previous.y) / scale;
           dragTravel.current += Math.hypot(dx, dy);
           if (dragTravel.current > 4) {
             suppressClick.current = true;
@@ -163,8 +166,8 @@ export function FactoryScene3D({
             const before = d(old);
             if (before > 0) setZoom((z) => clampZoom((z * d(now)) / before));
             move(
-              (now[0].x + now[1].x - old[0].x - old[1].x) / 2,
-              (now[0].y + now[1].y - old[0].y - old[1].y) / 2,
+              (now[0].x + now[1].x - old[0].x - old[1].x) / 2 / scale,
+              (now[0].y + now[1].y - old[0].y - old[1].y) / 2 / scale,
             );
           } else if (cameraMode === "rotate" || e.shiftKey) {
             setRotation(
@@ -231,7 +234,7 @@ export function FactoryScene3D({
           {geometry.positions.slice(0, -1).map((p, i) => {
             const b = geometry.positions[i + 1],
               length = Math.hypot(b.x - p.x, b.y - p.y);
-            const feeding = machineFeeds(state.machines[i].state);
+            const feeding = belts[i] ?? false;
             return (
               <div
                 className={`scene3d-belt ${animate && feeding ? "moving" : ""} ${feeding ? "" : "stopped"}`}
