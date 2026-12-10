@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CalendarDays,
   ChevronDown,
+  ClipboardPaste,
   Plus,
   Timer,
   Trash2,
@@ -13,6 +14,13 @@ import {
   evaluateShift,
   evaluateStop,
   stopGroups,
+  shiftNames,
+  parsePastedShifts,
+  type ShiftName,
+  isUntouched,
+  periodLabels,
+  type ManualPeriods,
+  type Period,
   stopTypes,
   type ManualShift,
   type ManualStop,
@@ -168,6 +176,22 @@ function ShiftCard({
             />
             <CalendarDays size={14} />
           </span>
+        </Field>
+        <Field
+          label="Смяна"
+          hint="При 2 или 3 смени на ден изберете A, B или C"
+        >
+          <select
+            aria-label={`Смяна · смяна ${index + 1}`}
+            value={shift.shift}
+            onChange={(e) => set({ shift: e.target.value as ShiftName })}
+          >
+            {shiftNames.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
         </Field>
         {num("plannedMinutes", "Планирано време", "Пример: 480 – смяна от 8 часа", "мин")}
         {num("speed", "Номинална скорост", "Пример: 420 – ряза 140 × 3 капки", "бр./мин")}
@@ -335,6 +359,77 @@ function StopCard({
   );
 }
 
+/** A box for rows copied from Excel; each line becomes one shift card. */
+function PasteBox({ onRead }: { onRead: (shifts: ManualShift[]) => void }) {
+  const [open, setOpen] = useState(false),
+    [text, setText] = useState(""),
+    [result, setResult] = useState<{ count: number; errors: string[] } | null>(
+      null,
+    );
+  return (
+    <div className={`entry-paste ${open ? "open" : ""}`}>
+      <button
+        type="button"
+        className="entry-paste-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <ClipboardPaste size={16} />
+        <span>
+          <strong>Постави редове от Excel</strong>
+          <small>Копирай много смени наведнъж и ги постави тук.</small>
+        </span>
+        <ChevronDown size={15} />
+      </button>
+      {open && (
+        <div className="entry-paste-body">
+          <p>
+            Колони в този ред: <b>Дата</b> · <b>Смяна</b> (A/B/C или празно) ·{" "}
+            <b>Планирано, мин</b> · <b>Скорост, бр./мин</b> ·{" "}
+            <b>Произведени</b> · <b>Годни</b> · <b>Непланиран престой, мин</b>
+          </p>
+          <textarea
+            aria-label="Редове от Excel"
+            rows={5}
+            value={text}
+            placeholder={"10.12.2026\tB\t480\t420\t182088\t\t45"}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <div className="entry-actions">
+            <button
+              type="button"
+              className="button primary"
+              disabled={!text.trim()}
+              onClick={() => {
+                const r = parsePastedShifts(text);
+                setResult({ count: r.shifts.length, errors: r.errors });
+                if (r.shifts.length) {
+                  onRead(r.shifts);
+                  if (!r.errors.length) setText("");
+                }
+              }}
+            >
+              Прочети редовете
+            </button>
+          </div>
+          {result && (
+            <div className="entry-paste-result" role="status">
+              {result.count > 0 && (
+                <p className="ok">Добавени смени: {result.count}.</p>
+              )}
+              {result.errors.map((e) => (
+                <p className="bad" key={e}>
+                  {e}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Shifts and stops typed in field by field, with hints and checks. */
 export function ManualEntry({
   shifts,
@@ -358,6 +453,15 @@ export function ManualEntry({
           <h4>Смени</h4>
           <small>Всяка карта е една смяна. OEE се изчислява сам.</small>
         </div>
+        <PasteBox
+          onRead={(read) => {
+            const blank =
+              shifts.length === 1 &&
+              shifts[0].total === null &&
+              shifts[0].speed === null;
+            onChange(blank ? read : [...shifts, ...read], stops);
+          }}
+        />
         {shifts.map((s, i) => (
           <ShiftCard
             key={s.id}
@@ -376,7 +480,7 @@ export function ManualEntry({
             className="button subtle"
             onClick={() => onChange([...shifts, emptyShift(last)], stops)}
           >
-            <Plus size={14} /> Добави смяна за следващия ден
+            <Plus size={14} /> Добави следваща смяна
           </button>
         </div>
       </section>
@@ -415,5 +519,59 @@ export function ManualEntry({
         </div>
       </section>
     </div>
+  );
+}
+
+/** Main period and comparison period, each with its own shifts and stops. */
+export function PeriodEntry({
+  periods,
+  product,
+  knownMachines,
+  onChange,
+}: {
+  periods: ManualPeriods;
+  product: string;
+  knownMachines?: string[];
+  onChange: (periods: ManualPeriods) => void;
+}) {
+  const [period, setPeriod] = useState<Period>("before");
+  const current = periods[period];
+  return (
+    <>
+      <div className="segmented entry-periods" role="tablist">
+        {(["before", "after"] as const).map((p) => (
+          <button
+            type="button"
+            role="tab"
+            key={p}
+            aria-selected={period === p}
+            className={period === p ? "active" : ""}
+            onClick={() => setPeriod(p)}
+          >
+            {periodLabels[p]}
+            {p === "after" && <em>по желание</em>}
+            {!isUntouched(periods[p]) && (
+              <b>{periods[p].shifts.length}</b>
+            )}
+          </button>
+        ))}
+      </div>
+      {period === "after" && (
+        <p className="muted entry-period-note">
+          Смени след подобрение, например след смяна на калъпите. Приложението
+          сравнява двата периода. Оставете празно, ако нямате такъв.
+        </p>
+      )}
+      <ManualEntry
+        key={period}
+        shifts={current.shifts}
+        stops={current.stops}
+        product={product}
+        knownMachines={knownMachines}
+        onChange={(shifts, stops) =>
+          onChange({ ...periods, [period]: { shifts, stops } })
+        }
+      />
+    </>
   );
 }

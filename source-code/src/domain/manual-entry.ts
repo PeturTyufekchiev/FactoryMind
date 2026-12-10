@@ -1,7 +1,8 @@
 import { csvHeaders } from "./onboarding";
 import Papa from "papaparse";
 import { downtimeAliases, oeeAliases, parseDowntime, parseOee } from "./data";
-import type { StopType } from "./data";
+import type { Shift, StopType } from "./data";
+import type { BusinessFiles } from "./onboarding";
 
 /**
  * Shifts and stops typed into the app instead of uploaded. They are turned
@@ -10,6 +11,8 @@ import type { StopType } from "./data";
  */
 export interface ManualShift {
   id: string;
+  /** "" for one shift a day, otherwise A, B or C. Not part of the file. */
+  shift: ShiftName;
   /** ISO date, YYYY-MM-DD. */
   date: string;
   plannedMinutes: number | null;
@@ -22,6 +25,15 @@ export interface ManualShift {
   plannedStopMinutes: number | null;
   slowMinutes: number | null;
 }
+
+export type ShiftName = "" | "A" | "B" | "C";
+export const shiftNames: [ShiftName, string][] = [
+  ["", "Една смяна на ден"],
+  ["A", "Смяна A"],
+  ["B", "Смяна B"],
+  ["C", "Смяна C"],
+];
+const shiftKey = (s: ManualShift) => `${s.date}|${s.shift}`;
 
 export interface ManualStop {
   id: string;
@@ -247,15 +259,26 @@ const firstError = (errors: FieldErrors, labels: Record<string, string>) => {
 /** The shift file, in the importer's own column names. */
 export function shiftsCsv(shifts: ManualShift[]) {
   if (!shifts.length) throw Error("Добавете поне една смяна.");
-  const dates = new Set<string>();
+  const taken = new Map<string, number>();
+  const perDate = new Map<string, ManualShift[]>();
+  for (const s of shifts)
+    perDate.set(s.date, [...(perDate.get(s.date) ?? []), s]);
   const rows = shifts.map((s, i) => {
     const r = evaluateShift(s);
     const v = r.values;
     if (!v)
       throw Error(`Смяна ${i + 1} · ${firstError(r.errors, shiftLabels)}`);
-    if (dates.has(s.date))
-      throw Error(`Смяна ${i + 1}: датата ${s.date} вече е въведена в друга смяна.`);
-    dates.add(s.date);
+    const same = perDate.get(s.date)!;
+    if (same.length > 1 && same.some((x) => x.shift === ""))
+      throw Error(
+        `Смяна ${i + 1}: за ${s.date} има няколко смени. Изберете A, B или C за всяка от тях.`,
+      );
+    const earlier = taken.get(shiftKey(s));
+    if (earlier !== undefined)
+      throw Error(
+        `Смяна ${i + 1}: ${s.date}${s.shift ? `, смяна ${s.shift}` : ""} вече е въведена като смяна ${earlier + 1}.`,
+      );
+    taken.set(shiftKey(s), i);
     return [
       usDate(s.date),
       fixed(v.oee),
@@ -301,11 +324,18 @@ let counter = 0;
 const uid = () => `${Date.now().toString(36)}-${(counter++).toString(36)}`;
 
 export function emptyShift(previous?: ManualShift): ManualShift {
-  const date = previous?.date && validDate(previous.date)
-    ? addDays(previous.date, 1)
-    : new Date().toISOString().slice(0, 10);
+  const sameDay = previous?.shift === "A" || previous?.shift === "B";
+  const shift: ShiftName =
+    previous?.shift === "A" ? "B" : previous?.shift === "B" ? "C" : previous?.shift === "C" ? "A" : "";
+  const date =
+    previous?.date && validDate(previous.date)
+      ? sameDay
+        ? previous.date
+        : addDays(previous.date, 1)
+      : new Date().toISOString().slice(0, 10);
   return {
     id: uid(),
+    shift,
     date,
     plannedMinutes: previous?.plannedMinutes ?? 480,
     speed: previous?.speed ?? null,
@@ -366,11 +396,17 @@ export function appendRows(
     fresh = read(added),
     freshHeader = fresh[0];
   if (kind === "oee") {
-    const known = new Set(parseOee(existing).data.map((r) => r.date));
+    const same = (a: Shift, b: Shift) =>
+      a.date === b.date &&
+      a.totalQuantity === b.totalQuantity &&
+      a.goodQuantity === b.goodQuantity &&
+      a.plannedSeconds === b.plannedSeconds &&
+      a.unplannedStopSeconds === b.unplannedStopSeconds;
+    const known = parseOee(existing).data;
     for (const r of parseOee(added).data)
-      if (known.has(r.date))
+      if (known.some((k) => same(k, r)))
         throw Error(
-          `Смяна за ${r.date} вече има в данните на фабриката. Изберете друга дата.`,
+          `Смяната за ${r.date} с ${r.totalQuantity} бр. вече е в данните на фабриката.`,
         );
   } else parseDowntime(existing);
   const factoryColumn = header.indexOf("FactoryId");
@@ -385,4 +421,153 @@ export function appendRows(
   );
   const ending = /\r?\n$/.test(existing) ? "" : "\r\n";
   return existing + ending + rows.map((r) => r.join(",")).join("\r\n") + "\r\n";
+}
+
+/** How many shifts the factory's file already has on each of these dates. */
+export function shiftsAlreadyOn(existing: string | undefined, dates: string[]) {
+  const found = new Map<string, number>();
+  if (!existing?.trim()) return found;
+  for (const r of parseOee(existing).data)
+    if (dates.includes(r.date)) found.set(r.date, (found.get(r.date) ?? 0) + 1);
+  return found;
+}
+
+/**
+ * Rows copied from Excel or Google Sheets, one shift per line, in the order
+ * Дата · Смяна · Планирано (мин) · Скорост (бр./мин) · Произведени · Годни ·
+ * Непланиран престой (мин). A header line is skipped. Each line is checked on
+ * its own, so one bad line does not hide the good ones.
+ */
+export function parsePastedShifts(text: string): {
+  shifts: ManualShift[];
+  errors: string[];
+} {
+  const shifts: ManualShift[] = [],
+    errors: string[] = [];
+  const lines = text.replace(/\r/g, "").split("\n");
+  lines.forEach((line, i) => {
+    if (!line.trim()) return;
+    const cells = (line.includes("\t") ? line.split("\t") : line.split(";")).map(
+      (c) => c.trim(),
+    );
+    const date = pastedDate(cells[0]);
+    if (!date) {
+      if (i === 0) return; // header
+      errors.push(`Ред ${i + 1}: „${cells[0]}“ не е дата. Пример: 10.12.2026.`);
+      return;
+    }
+    const label = cells[1]?.toUpperCase().replace(/^СМЯНА\s*/, "") ?? "";
+    const shift = ({ "": "", A: "A", B: "B", C: "C", "А": "A", "В": "B", "С": "C" } as Record<string, ShiftName>)[label];
+    if (shift === undefined) {
+      errors.push(`Ред ${i + 1}: смяната трябва да е A, B, C или празна.`);
+      return;
+    }
+    const nums = cells.slice(2, 7).map(pastedNumber);
+    const bad = nums.findIndex((n) => Number.isNaN(n));
+    if (bad >= 0) {
+      errors.push(`Ред ${i + 1}: „${cells[bad + 2]}“ не е число.`);
+      return;
+    }
+    shifts.push({
+      id: uid(),
+      date,
+      shift,
+      plannedMinutes: nums[0] ?? null,
+      speed: nums[1] ?? null,
+      total: nums[2] ?? null,
+      good: nums[3] ?? null,
+      unplannedStopMinutes: nums[4] ?? null,
+      plannedStopMinutes: null,
+      slowMinutes: null,
+    });
+  });
+  return { shifts, errors };
+}
+
+function pastedDate(value = ""): string | null {
+  let m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value);
+  const iso = m
+    ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`
+    : (m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value))
+      ? value
+      : "";
+  return iso && validDate(iso) ? iso : null;
+}
+
+function pastedNumber(value: string | undefined): number | null {
+  const clean = (value ?? "").replace(/[\s\u00a0]/g, "").replace(",", ".");
+  if (!clean) return null;
+  const n = Number(clean);
+  return Number.isFinite(n) ? n : Number.NaN;
+}
+
+export type Period = "before" | "after";
+export const periodLabels: Record<Period, string> = {
+  before: "Основен период",
+  after: "Период за сравнение",
+};
+export interface PeriodEntry {
+  shifts: ManualShift[];
+  stops: ManualStop[];
+}
+export type ManualPeriods = Record<Period, PeriodEntry>;
+export const newPeriods = (): ManualPeriods => ({
+  before: { shifts: [emptyShift()], stops: [] },
+  after: { shifts: [emptyShift()], stops: [] },
+});
+
+/** True while nothing has been typed into the period yet. */
+export function isUntouched(p: PeriodEntry) {
+  return (
+    !p.stops.length &&
+    p.shifts.every(
+      (s) =>
+        s.speed === null &&
+        s.total === null &&
+        s.good === null &&
+        s.unplannedStopMinutes === null &&
+        s.plannedStopMinutes === null &&
+        s.slowMinutes === null,
+    )
+  );
+}
+
+/**
+ * The typed periods as the files an upload would give. With `existing`, the
+ * typed rows are added to those files instead of replacing them. The main
+ * period is required unless rows are being added to an existing factory.
+ */
+export function periodFiles(
+  periods: ManualPeriods,
+  existing?: BusinessFiles,
+): { files: BusinessFiles; added: number } {
+  const files: BusinessFiles = existing ? structuredClone(existing) : {};
+  let added = 0;
+  for (const period of ["before", "after"] as const) {
+    const p = periods[period];
+    if (isUntouched(p) && (existing || period === "after")) continue;
+    const oee = `${period}Oee` as const,
+      downtime = `${period}Downtime` as const;
+    try {
+      const shiftText = shiftsCsv(p.shifts);
+      files[oee] = {
+        name: files[oee]?.name ?? `ръчно-въведени-смени-${period}.csv`,
+        text: existing ? appendRows(files[oee]?.text, "oee", shiftText) : shiftText,
+      };
+      if (p.stops.length) {
+        const stopText = stopsCsv(p.stops);
+        files[downtime] = {
+          name: files[downtime]?.name ?? `ръчно-въведени-престои-${period}.csv`,
+          text: existing
+            ? appendRows(files[downtime]?.text, "downtime", stopText)
+            : stopText,
+        };
+      }
+    } catch (e) {
+      throw Error(`${periodLabels[period]} · ${(e as Error).message}`);
+    }
+    added += p.shifts.length;
+  }
+  if (!added) throw Error("Въведете поне една смяна.");
+  return { files, added };
 }

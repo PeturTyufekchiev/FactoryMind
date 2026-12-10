@@ -15,14 +15,13 @@ import {
 } from "../lib/dataset-versions";
 import { Panel, Note, DownloadButton } from "./ui";
 import { PenLine, UploadCloud } from "lucide-react";
-import { ManualEntry } from "./ManualEntry";
+import { PeriodEntry } from "./ManualEntry";
 import {
-  appendRows,
   emptyShift,
-  shiftsCsv,
-  stopsCsv,
-  type ManualShift,
-  type ManualStop,
+  newPeriods,
+  periodFiles,
+  shiftsAlreadyOn,
+  type ManualPeriods,
 } from "../domain/manual-entry";
 import type { FactoryProfile } from "../domain/factories";
 export function DatasetActivation({
@@ -45,8 +44,7 @@ export function DatasetActivation({
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [entry, setEntry] = useState<"manual" | "file">("manual"),
-    [shifts, setShifts] = useState<ManualShift[]>(() => [emptyShift()]),
-    [stops, setStops] = useState<ManualStop[]>([]);
+    [periods, setPeriods] = useState<ManualPeriods>(newPeriods);
   useEffect(() => {
     setVersions([]);
     if (business && owner)
@@ -117,21 +115,22 @@ export function DatasetActivation({
     )
       return;
     await guarded(async () => {
-      const files = await currentFiles();
-      files.beforeOee = {
-        name: files.beforeOee?.name ?? "ръчно-въведени-смени.csv",
-        text: appendRows(files.beforeOee?.text, "oee", shiftsCsv(shifts)),
-      };
-      if (stops.length)
-        files.beforeDowntime = {
-          name: files.beforeDowntime?.name ?? "ръчно-въведени-престои.csv",
-          text: appendRows(
-            files.beforeDowntime?.text,
-            "downtime",
-            stopsCsv(stops),
-          ),
-        };
-      const count = shifts.length;
+      const current = await currentFiles();
+      const dates = [...periods.before.shifts, ...periods.after.shifts]
+        .filter((s) => s.total !== null)
+        .map((s) => s.date);
+      const taken = [
+        ...shiftsAlreadyOn(current.beforeOee?.text, dates),
+        ...shiftsAlreadyOn(current.afterOee?.text, dates),
+      ];
+      if (
+        taken.length &&
+        !confirmTranslated(
+          `За ${taken.map(([d, n]) => `${d} (${n})`).join(", ")} вече има смени. Да добавя новите като допълнителни смени за тези дни?`,
+        )
+      )
+        return;
+      const { files, added: count } = periodFiles(periods, current);
       await apply(
         files,
         {
@@ -143,9 +142,13 @@ export function DatasetActivation({
         },
         `Ръчно добавени смени (${count})`,
       );
-      const last = shifts.at(-1);
-      setShifts([emptyShift(last)]);
-      setStops([]);
+      setPeriods({
+        before: {
+          shifts: [emptyShift(periods.before.shifts.at(-1))],
+          stops: [],
+        },
+        after: { shifts: [emptyShift(periods.after.shifts.at(-1))], stops: [] },
+      });
       setMessage(
         `Добавени са ${count} смени. Предишната версия е архивирана в този браузър.`,
       );
@@ -270,15 +273,11 @@ export function DatasetActivation({
             Новите смени се добавят към сегашните. Старите остават непроменени,
             а предишната версия се архивира.
           </p>
-          <ManualEntry
-            shifts={shifts}
-            stops={stops}
+          <PeriodEntry
+            periods={periods}
             product={business.profile.product}
             knownMachines={business.profile.baseline.machines.map((m) => m.name)}
-            onChange={(sh, st) => {
-              setShifts(sh);
-              setStops(st);
-            }}
+            onChange={setPeriods}
           />
           <button
             type="button"
