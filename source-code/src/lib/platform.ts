@@ -107,24 +107,30 @@ export async function reviewCompany(
 /**
  * Whether the signed-in account is a platform owner; null while checking.
  * Any failure (for example before the database change exists) means "no".
+ * The server only counts an owner with two-step sign-in once the code is in,
+ * so the answer is asked again for every new session object, as useAssurance
+ * does; a known answer for the same person stays on screen meanwhile.
  */
 export function usePlatformOwner(user: User | null) {
-  const [owner, setOwner] = useState<boolean | null>(null);
+  const [state, setState] = useState<{ id: string | null; owner: boolean | null }>({
+    id: null,
+    owner: null,
+  });
   useEffect(() => {
-    if (!supabase || !user) {
-      setOwner(false);
-      return;
-    }
+    if (!supabase || !user) return;
     let current = true;
-    setOwner(null);
     void supabase
       .rpc("am_platform_owner")
-      .then(({ data, error }) => current && setOwner(!error && data === true));
+      .then(
+        ({ data, error }) =>
+          current && setState({ id: user.id, owner: !error && data === true }),
+      );
     return () => {
       current = false;
     };
-  }, [user?.id]);
-  return owner;
+  }, [user]);
+  if (!supabase || !user) return false;
+  return state.id === user.id ? state.owner : null;
 }
 
 async function platformCall(name: string, args: Record<string, unknown>) {
