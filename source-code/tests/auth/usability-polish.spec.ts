@@ -112,6 +112,11 @@ for (const role of ["operator", "editor", "administrator"] as const)
     await expect(page).toHaveURL(/#overview$/);
     await page.reload();
     await expect(page).toHaveURL(/#overview$/);
+    // Help pages sit in a folded "Помощ" group in the sidebar.
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Помощ", exact: true })
+      .click();
     await page
       .getByRole("navigation")
       .getByRole("button", { name: "Първи стъпки", exact: true })

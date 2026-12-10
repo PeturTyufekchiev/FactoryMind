@@ -11,8 +11,10 @@ import type { BusinessFiles } from "./onboarding";
  */
 export interface ManualShift {
   id: string;
-  /** "" for one shift a day, otherwise A, B or C. Not part of the file. */
+  /** "" for one shift a day, otherwise A, B or C. */
   shift: ShiftName;
+  /** Free name, e.g. "Нощна, екип Иванов". Kept in the ShiftName column. */
+  name: string;
   /** ISO date, YYYY-MM-DD. */
   date: string;
   plannedMinutes: number | null;
@@ -34,6 +36,18 @@ export const shiftNames: [ShiftName, string][] = [
   ["C", "Смяна C"],
 ];
 const shiftKey = (s: ManualShift) => `${s.date}|${s.shift}`;
+/** The name kept with the shift: the typed name, else its letter. */
+export const nameOf = (s: ManualShift) =>
+  s.name.trim() || (s.shift ? `Смяна ${s.shift}` : "");
+const sameEntry = (a: ManualShift, b: ManualShift) =>
+  JSON.stringify({ ...a, id: "" }) === JSON.stringify({ ...b, id: "" });
+
+/** The list with exact repeats left out; the first copy stays. */
+export function withoutRepeats(shifts: ManualShift[]) {
+  return shifts.filter(
+    (s, i) => shifts.findIndex((x) => sameEntry(x, s)) === i,
+  );
+}
 
 export interface ManualStop {
   id: string;
@@ -274,6 +288,7 @@ export function shiftsCsv(shifts: ManualShift[]) {
         `Смяна ${i + 1}: за ${s.date} има няколко смени. Изберете A, B или C за всяка от тях.`,
       );
     const earlier = taken.get(shiftKey(s));
+    if (earlier !== undefined && sameEntry(shifts[earlier], s)) return null;
     if (earlier !== undefined)
       throw Error(
         `Смяна ${i + 1}: ${s.date}${s.shift ? `, смяна ${s.shift}` : ""} вече е въведена като смяна ${earlier + 1}.`,
@@ -293,9 +308,15 @@ export function shiftsCsv(shifts: ManualShift[]) {
       String(v.unplannedStopSeconds),
       String(v.good),
       String(v.total),
+      cell(nameOf(s)),
     ];
   });
-  return [csvHeaders.oee, ...rows].map((r) => r.join(",")).join("\r\n") + "\r\n";
+  const header = [...csvHeaders.oee, "ShiftName"];
+  return (
+    [header, ...rows.filter((r): r is string[] => r !== null)]
+      .map((r) => r.join(","))
+      .join("\r\n") + "\r\n"
+  );
 }
 
 /** The stops file, in the importer's own column names. */
@@ -336,6 +357,7 @@ export function emptyShift(previous?: ManualShift): ManualShift {
   return {
     id: uid(),
     shift,
+    name: "",
     date,
     plannedMinutes: previous?.plannedMinutes ?? 480,
     speed: previous?.speed ?? null,
@@ -375,52 +397,99 @@ export function stopMinutesByDate(stops: ManualStop[]) {
 
 /**
  * Adds typed rows to a factory's existing file, in that file's own column
- * order, so earlier rows stay exactly as they were. A shift on a date the file
- * already has is refused rather than counted twice.
+ * order. A row that is already in the file, with the same values, is skipped
+ * rather than counted twice. Old rows keep their values; only an empty
+ * ShiftName cell is added to them when the file had no such column.
  */
-export function appendRows(
+export function mergeRows(
   existing: string | undefined,
   kind: "oee" | "downtime",
   added: string,
-): string {
-  if (!existing?.trim()) return added;
+): { text: string; added: number; skipped: number } {
+  const read = (text: string) =>
+    Papa.parse<string[]>(text.replace(/^\uFEFF/, ""), { skipEmptyLines: true })
+      .data;
+  const fresh = read(added),
+    freshHeader = fresh[0].map((h) => h.trim());
+  if (!existing?.trim())
+    return { text: added, added: fresh.length - 1, skipped: 0 };
   const aliases: Record<string, string[]> =
     kind === "oee" ? oeeAliases : downtimeAliases;
   const keyOf = (name: string) =>
     Object.entries(aliases).find(([, names]) => names.includes(name.trim()))?.[0];
-  const read = (text: string) =>
-    Papa.parse<string[]>(text.replace(/^\uFEFF/, ""), { skipEmptyLines: true })
-      .data;
   const old = read(existing),
-    header = old[0].map((h) => h.trim()),
-    fresh = read(added),
-    freshHeader = fresh[0];
-  if (kind === "oee") {
-    const same = (a: Shift, b: Shift) =>
-      a.date === b.date &&
-      a.totalQuantity === b.totalQuantity &&
-      a.goodQuantity === b.goodQuantity &&
-      a.plannedSeconds === b.plannedSeconds &&
-      a.unplannedStopSeconds === b.unplannedStopSeconds;
-    const known = parseOee(existing).data;
-    for (const r of parseOee(added).data)
-      if (known.some((k) => same(k, r)))
-        throw Error(
-          `Смяната за ${r.date} с ${r.totalQuantity} бр. вече е в данните на фабриката.`,
+    header = old[0].map((h) => h.trim());
+  const fingerprints = (text: string) =>
+    kind === "oee"
+      ? parseOee(text).data.map((r: Shift) =>
+          [r.date, r.totalQuantity, r.goodQuantity, r.plannedSeconds, r.idealQuantity, r.unplannedStopSeconds].join("|"),
+        )
+      : parseDowntime(text).data.map((r) =>
+          [r.date, r.start, r.end, r.location, r.cause, r.type].join("|"),
         );
-  } else parseDowntime(existing);
+  const known = new Set(fingerprints(existing));
+  const freshKeys = fingerprints(added);
+  const extend =
+    freshHeader.includes("ShiftName") && !header.includes("ShiftName");
+  const outHeader = extend ? [...header, "ShiftName"] : header;
   const factoryColumn = header.indexOf("FactoryId");
   const factoryId = factoryColumn >= 0 ? (old[1]?.[factoryColumn] ?? "") : "";
-  const rows = fresh.slice(1).map((row) =>
-    header.map((h) => {
-      if (h === "FactoryId") return factoryId;
-      const key = keyOf(h);
-      const index = key ? freshHeader.findIndex((f) => keyOf(f) === key) : -1;
-      return cell(index >= 0 ? row[index] : "");
-    }),
-  );
-  const ending = /\r?\n$/.test(existing) ? "" : "\r\n";
-  return existing + ending + rows.map((r) => r.join(",")).join("\r\n") + "\r\n";
+  let skipped = 0;
+  const rows: string[][] = [];
+  fresh.slice(1).forEach((row, i) => {
+    if (known.has(freshKeys[i])) {
+      skipped++;
+      return;
+    }
+    known.add(freshKeys[i]);
+    rows.push(
+      outHeader.map((h) => {
+        if (h === "FactoryId") return factoryId;
+        if (h === "ShiftName")
+          return cell(row[freshHeader.indexOf("ShiftName")] ?? "");
+        const key = keyOf(h);
+        const index = key ? freshHeader.findIndex((f) => keyOf(f) === key) : -1;
+        return cell(index >= 0 ? row[index] : "");
+      }),
+    );
+  });
+  if (!rows.length) return { text: existing, added: 0, skipped };
+  const line = (r: string[]) => r.join(",");
+  const base = extend
+    ? [outHeader, ...old.slice(1).map((r) => [...r, ""])]
+        .map((r) => line(r.map(cell)))
+        .join("\r\n") + "\r\n"
+    : existing + (/\r?\n$/.test(existing) ? "" : "\r\n");
+  return {
+    text: base + rows.map(line).join("\r\n") + "\r\n",
+    added: rows.length,
+    skipped,
+  };
+}
+
+/** Shorthand for mergeRows when only the text is needed. */
+export const appendRows = (
+  existing: string | undefined,
+  kind: "oee" | "downtime",
+  added: string,
+) => mergeRows(existing, kind, added).text;
+
+/** The shifts already in a factory's file, newest first, with their names. */
+export function savedShifts(text: string | undefined) {
+  if (!text?.trim()) return [];
+  const rows = Papa.parse<string[]>(text.replace(/^\uFEFF/, ""), {
+    skipEmptyLines: false,
+  }).data;
+  const nameColumn = rows[0]?.map((h) => h.trim()).indexOf("ShiftName") ?? -1;
+  return parseOee(text)
+    .data.map((r) => ({
+      date: r.date,
+      name: nameColumn >= 0 ? (rows[r.sourceRow - 1]?.[nameColumn] ?? "").trim() : "",
+      total: r.totalQuantity,
+      good: r.goodQuantity,
+      oee: r.oee,
+    }))
+    .reverse();
 }
 
 /** How many shifts the factory's file already has on each of these dates. */
@@ -472,6 +541,7 @@ export function parsePastedShifts(text: string): {
       id: uid(),
       date,
       shift,
+      name: "",
       plannedMinutes: nums[0] ?? null,
       speed: nums[1] ?? null,
       total: nums[2] ?? null,
@@ -540,9 +610,10 @@ export function isUntouched(p: PeriodEntry) {
 export function periodFiles(
   periods: ManualPeriods,
   existing?: BusinessFiles,
-): { files: BusinessFiles; added: number } {
+): { files: BusinessFiles; added: number; skipped: number } {
   const files: BusinessFiles = existing ? structuredClone(existing) : {};
-  let added = 0;
+  let added = 0,
+    skipped = 0;
   for (const period of ["before", "after"] as const) {
     const p = periods[period];
     if (isUntouched(p) && (existing || period === "after")) continue;
@@ -550,10 +621,15 @@ export function periodFiles(
       downtime = `${period}Downtime` as const;
     try {
       const shiftText = shiftsCsv(p.shifts);
+      const merged = existing
+        ? mergeRows(files[oee]?.text, "oee", shiftText)
+        : { text: shiftText, added: p.shifts.length, skipped: 0 };
       files[oee] = {
         name: files[oee]?.name ?? `ръчно-въведени-смени-${period}.csv`,
-        text: existing ? appendRows(files[oee]?.text, "oee", shiftText) : shiftText,
+        text: merged.text,
       };
+      added += merged.added;
+      skipped += merged.skipped;
       if (p.stops.length) {
         const stopText = stopsCsv(p.stops);
         files[downtime] = {
@@ -566,8 +642,7 @@ export function periodFiles(
     } catch (e) {
       throw Error(`${periodLabels[period]} · ${(e as Error).message}`);
     }
-    added += p.shifts.length;
   }
-  if (!added) throw Error("Въведете поне една смяна.");
-  return { files, added };
+  if (!added && !skipped) throw Error("Въведете поне една смяна.");
+  return { files, added, skipped };
 }

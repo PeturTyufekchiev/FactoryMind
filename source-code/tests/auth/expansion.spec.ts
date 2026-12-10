@@ -132,6 +132,7 @@ test("admin activates a validated CSV, archives the previous bundle and restores
   await expect(
     page.getByRole("heading", { name: "Активни данни и версии", exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: /Архив на версиите/ }).click();
   await expect(
     page.getByText("activated.csv", { exact: true }).first(),
   ).toBeVisible();
@@ -150,9 +151,11 @@ test("admin activates a validated CSV, archives the previous bundle and restores
     .filter({ hasText: "Предишен активен набор" })
     .getByRole("button", { name: "Активирай версията", exact: true })
     .click();
+  // The set that was active is already in the archive, so only the restored
+  // one is added.
   await expect(
     page.getByRole("button", { name: "Активирай версията", exact: true }),
-  ).toHaveCount(4);
+  ).toHaveCount(3);
 });
 
 test("archived cloud import is factory-scoped and restored as a derived CSV for activation", async ({

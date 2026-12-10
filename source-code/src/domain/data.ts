@@ -173,7 +173,7 @@ function parse<T>(text: string, kind: DataKind): Parsed<T> {
   header.forEach((h, i) => {
     if (
       h &&
-      !["DataOrigin", "FactoryId"].includes(h) &&
+      !["DataOrigin", "FactoryId", "ShiftName"].includes(h) &&
       !Object.values(indices).includes(i)
     )
       problem(

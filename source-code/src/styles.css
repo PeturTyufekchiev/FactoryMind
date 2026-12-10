@@ -6198,3 +6198,292 @@ body {
   margin: -4px 0 14px;
   font-size: 10.5px;
 }
+/* Collapsible shift cards */
+.entry-card > header {
+  gap: 6px;
+}
+.entry-toggle {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.entry-title {
+  display: grid;
+  min-width: 0;
+}
+.entry-title strong {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry-title small {
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.entry-index.done {
+  background: var(--cyan);
+  color: #06202a;
+}
+.entry-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.3s var(--ease-premium);
+}
+.entry-card.open .entry-chevron {
+  transform: rotate(180deg);
+}
+.entry-card.collapsed {
+  padding: 12px 18px;
+  margin-bottom: 8px;
+  background: transparent;
+}
+.entry-card.collapsed > header {
+  margin-bottom: 0;
+}
+.entry-card.collapsed:hover {
+  border-color: #45d8e955;
+  background: var(--surface2);
+}
+/* Folded sections */
+.fold {
+  margin: 14px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface2);
+  overflow: hidden;
+}
+.fold-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold-toggle > span:first-child {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.fold-toggle strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.fold-toggle small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.fold-count {
+  min-width: 26px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #45d8e91f;
+  color: var(--cyan);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.fold-chevron {
+  color: var(--muted);
+  transition: transform 0.3s var(--ease-premium);
+}
+.fold.open .fold-chevron {
+  transform: rotate(180deg);
+}
+.fold-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s var(--ease-premium);
+}
+.fold.open .fold-body {
+  grid-template-rows: 1fr;
+}
+.fold-body > div {
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.fold.open .fold-body > div {
+  visibility: visible;
+  padding: 0 16px 14px;
+}
+.saved-shifts {
+  max-height: 320px;
+  overflow: auto;
+}
+.saved-shifts table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.saved-shifts th {
+  position: sticky;
+  top: 0;
+  background: var(--surface2);
+  color: var(--muted);
+  font-weight: 500;
+  text-align: left;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.saved-shifts td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Sidebar: grouped navigation, one factory switcher, collapse to icons */
+.app-shell .sidebar .factory-switcher {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface2);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.app-shell .sidebar .factory-switcher:hover,
+.app-shell .sidebar .factory-switcher:focus-within {
+  border-color: #45d8e966;
+}
+.app-shell .sidebar .factory-switcher > div {
+  flex: 1;
+  min-width: 0;
+}
+.app-shell .sidebar .factory-switcher strong,
+.app-shell .sidebar .factory-switcher small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.factory-switcher .switcher-icon {
+  flex: none;
+  color: var(--muted);
+}
+.app-shell .sidebar .factory-switcher select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 14px;
+}
+.app-shell .sidebar .new-business-button {
+  margin: 0 0 6px;
+}
+.nav-group + .nav-group {
+  margin-top: 12px;
+}
+.nav-group-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font: inherit;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+.nav-group-label.foldable {
+  cursor: pointer;
+}
+.nav-group-label.foldable:hover {
+  color: var(--muted);
+}
+.nav-group-label svg {
+  transition: transform 0.25s var(--ease-premium);
+  transform: rotate(-90deg);
+}
+.nav-group-label[aria-expanded="true"] svg {
+  transform: none;
+}
+.app-shell .sidebar .nav-item.active {
+  background: linear-gradient(90deg, #45d8e91f, #45d8e905);
+  color: var(--text);
+}
+.app-shell .sidebar .nav-item.active > svg {
+  color: var(--cyan);
+}
+.nav-collapse {
+  color: var(--muted);
+}
+@media (min-width: 761px) {
+  .app-shell.nav-collapsed .sidebar {
+    width: 76px;
+    padding-left: 12px;
+    padding-right: 12px;
+    align-items: stretch;
+  }
+  .app-shell.nav-collapsed .main-shell {
+    margin-left: 76px;
+    width: calc(100% - 76px);
+  }
+  .app-shell.nav-collapsed .sidebar .brand > div,
+  .app-shell.nav-collapsed .sidebar .factory-switcher > div,
+  .app-shell.nav-collapsed .sidebar .switcher-icon,
+  .app-shell.nav-collapsed .sidebar .new-business-button > span,
+  .app-shell.nav-collapsed .sidebar .new-business-button > svg:last-child,
+  .app-shell.nav-collapsed .sidebar .nav-item > span,
+  .app-shell.nav-collapsed .sidebar .user-card > span,
+  .app-shell.nav-collapsed .sidebar .user-card > svg,
+  .app-shell.nav-collapsed .sidebar .nav-scroll-cue span {
+    display: none;
+  }
+  .app-shell.nav-collapsed .sidebar .brand,
+  .app-shell.nav-collapsed .sidebar .factory-switcher,
+  .app-shell.nav-collapsed .sidebar .nav-item,
+  .app-shell.nav-collapsed .sidebar .new-business-button,
+  .app-shell.nav-collapsed .sidebar .user-card {
+    justify-content: center;
+  }
+  .app-shell.nav-collapsed .sidebar .factory-switcher {
+    padding: 8px;
+  }
+  .app-shell.nav-collapsed .sidebar .nav-item {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .app-shell.nav-collapsed .nav-group-label {
+    justify-content: center;
+    padding: 0;
+    font-size: 0;
+    height: 1px;
+    margin: 8px 10px;
+    background: var(--border);
+  }
+  .app-shell.nav-collapsed .nav-group-label svg {
+    display: none;
+  }
+  .app-shell.nav-collapsed .sidebar .nav-collapse > svg {
+    transform: none;
+  }
+}

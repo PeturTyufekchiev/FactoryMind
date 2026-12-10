@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { parseDowntime, parseOee } from "./data";
 import {
   appendRows,
+  mergeRows,
+  savedShifts,
   newPeriods,
   periodFiles,
   parsePastedShifts,
@@ -77,7 +79,9 @@ describe("adding typed shifts to a factory's data", () => {
 
   it("keeps the old rows and column order", () => {
     const merged = appendRows(existing, "oee", shiftsCsv([rubin]));
-    expect(merged.startsWith(existing)).toBe(true);
+    expect(merged.split("\r\n")[1]).toBe(
+      "first,12/9/2026,0.9,1,0.9,1,28800,0,28800,201600,0,0,181440,181440,",
+    );
     const rows = parseOee(merged).data;
     expect(rows.map((r) => r.date)).toEqual(["2026-12-09", "2026-12-10"]);
     expect(rows[1].totalQuantity).toBe(182088);
@@ -87,7 +91,11 @@ describe("adding typed shifts to a factory's data", () => {
     const other = { ...rubin, date: "2026-12-09", total: 170000 };
     expect(parseOee(appendRows(existing, "oee", shiftsCsv([other]))).data).toHaveLength(2);
     const twin = { ...rubin, date: "2026-12-09", total: 181440, good: 181440 };
-    expect(() => appendRows(existing, "oee", shiftsCsv([twin]))).toThrow(/вече е/);
+    const twin2 = { ...twin, total: 175000, good: 175000 };
+    const once = mergeRows(existing, "oee", shiftsCsv([twin2]));
+    const again = mergeRows(once.text, "oee", shiftsCsv([twin2]));
+    expect([once.added, again.added, again.skipped]).toEqual([1, 0, 1]);
+    expect(again.text).toBe(once.text);
     expect(shiftsAlreadyOn(existing, ["2026-12-09"]).get("2026-12-09")).toBe(1);
   });
 });
@@ -96,7 +104,7 @@ describe("shift names and pasted rows", () => {
   it("needs A, B or C when a date has several shifts", () => {
     const a = { ...rubin, shift: "A" as const };
     expect(() => shiftsCsv([a, { ...rubin, shift: "" as const }])).toThrow(/A, B или C/);
-    expect(() => shiftsCsv([a, { ...a }])).toThrow(/вече е въведена/);
+    expect(() => shiftsCsv([a, { ...a, id: "x", total: 1 }])).toThrow(/вече е въведена/);
     expect(parseOee(shiftsCsv([a, { ...rubin, shift: "B" as const }])).data).toHaveLength(2);
   });
 
@@ -135,5 +143,20 @@ describe("periods", () => {
     p.before.shifts = [rubin];
     p.after.shifts = [{ ...rubin, speed: null }];
     expect(() => periodFiles(p)).toThrow(/Период за сравнение/);
+  });
+});
+
+describe("names and identical shifts", () => {
+  it("keeps the shift name and lists saved shifts newest first", () => {
+    const a = { ...rubin, shift: "A" as const, name: "Нощна, екип 2" };
+    const b = { ...rubin, shift: "B" as const, name: "" };
+    const text = shiftsCsv([a, b]);
+    expect(parseOee(text).report.issues).toEqual([]);
+    expect(savedShifts(text).map((s) => s.name)).toEqual(["Смяна B", "Нощна, екип 2"]);
+  });
+
+  it("saves an identical shift typed twice only once", () => {
+    const a = { ...rubin, shift: "A" as const };
+    expect(parseOee(shiftsCsv([a, { ...a, id: "other" }])).data).toHaveLength(1);
   });
 });

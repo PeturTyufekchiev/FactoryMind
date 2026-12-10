@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CalendarDays,
   ChevronDown,
+  Check,
   ClipboardPaste,
   Plus,
   Timer,
@@ -17,6 +18,8 @@ import {
   shiftNames,
   parsePastedShifts,
   type ShiftName,
+  nameOf,
+  withoutRepeats,
   isUntouched,
   periodLabels,
   type ManualPeriods,
@@ -103,12 +106,16 @@ function ShiftCard({
   shift,
   index,
   canRemove,
+  open,
+  onToggle,
   onChange,
   onRemove,
 }: {
   shift: ManualShift;
   index: number;
   canRemove: boolean;
+  open: boolean;
+  onToggle: () => void;
   onChange: (s: ManualShift) => void;
   onRemove: () => void;
 }) {
@@ -137,23 +144,52 @@ function ShiftCard({
       />
     </Field>
   );
+  const title = nameOf(shift) || `Смяна ${index + 1}`;
+  const complete = !!r.values;
   return (
-    <article className="entry-card">
+    <article className={`entry-card ${open ? "open" : "collapsed"}`}>
       <header>
-        <span className="entry-index">{index + 1}</span>
-        <strong>Смяна {index + 1}</strong>
-        {r.values ? (
-          <span className="entry-kpis">
-            <span>Наличност {pct(r.values.availability)}</span>
-            <span>Производителност {pct(r.values.performance)}</span>
-            <span>Качество {pct(r.values.quality)}</span>
-            <b>OEE {pct(r.values.oee)}</b>
+        <button
+          type="button"
+          className="entry-toggle"
+          aria-expanded={open}
+          onClick={onToggle}
+        >
+          <span className={`entry-index ${complete ? "done" : ""}`}>
+            {complete ? <Check size={13} strokeWidth={3} /> : index + 1}
           </span>
-        ) : (
-          <span className="entry-kpis pending">
-            Попълнете полетата, за да видите OEE
+          <span className="entry-title">
+            <strong>{title}</strong>
+            <small>
+              {shift.date.split("-").reverse().join(".")}
+              {shift.shift && shift.name.trim() ? ` · смяна ${shift.shift}` : ""}
+              {!open && shift.total !== null && !Number.isNaN(shift.total)
+                ? ` · ${shift.total.toLocaleString("bg-BG")} бр.`
+                : ""}
+            </small>
           </span>
-        )}
+          {r.values ? (
+            open ? (
+              <span className="entry-kpis">
+                <span>Наличност {pct(r.values.availability)}</span>
+                <span>Производителност {pct(r.values.performance)}</span>
+                <span>Качество {pct(r.values.quality)}</span>
+                <b>OEE {pct(r.values.oee)}</b>
+              </span>
+            ) : (
+              <span className="entry-kpis">
+                <b>OEE {pct(r.values.oee)}</b>
+              </span>
+            )
+          ) : (
+            <span className="entry-kpis pending">
+              {open
+                ? "Попълнете полетата, за да видите OEE"
+                : "Непопълнена"}
+            </span>
+          )}
+          <ChevronDown className="entry-chevron" size={16} />
+        </button>
         {canRemove && (
           <button
             type="button"
@@ -165,7 +201,21 @@ function ShiftCard({
           </button>
         )}
       </header>
+      {open && (
+        <>
       <div className="entry-grid">
+        <Field
+          label="Име на смяната"
+          hint="По желание. Пример: Нощна, екип Иванов"
+          wide
+        >
+          <input
+            aria-label={`Име · смяна ${index + 1}`}
+            value={shift.name}
+            maxLength={60}
+            onChange={(e) => set({ name: e.target.value })}
+          />
+        </Field>
         <Field label="Дата" hint="Денят, в който е започнала смяната" error={r.errors.date}>
           <span className="entry-input">
             <input
@@ -227,6 +277,8 @@ function ShiftCard({
             "мин",
           )}
         </div>
+      )}
+        </>
       )}
     </article>
   );
@@ -360,12 +412,18 @@ function StopCard({
 }
 
 /** A box for rows copied from Excel; each line becomes one shift card. */
-function PasteBox({ onRead }: { onRead: (shifts: ManualShift[]) => void }) {
+function PasteBox({
+  onRead,
+}: {
+  onRead: (shifts: ManualShift[]) => number;
+}) {
   const [open, setOpen] = useState(false),
     [text, setText] = useState(""),
-    [result, setResult] = useState<{ count: number; errors: string[] } | null>(
-      null,
-    );
+    [result, setResult] = useState<{
+      count: number;
+      skipped: number;
+      errors: string[];
+    } | null>(null);
   return (
     <div className={`entry-paste ${open ? "open" : ""}`}>
       <button
@@ -402,11 +460,13 @@ function PasteBox({ onRead }: { onRead: (shifts: ManualShift[]) => void }) {
               disabled={!text.trim()}
               onClick={() => {
                 const r = parsePastedShifts(text);
-                setResult({ count: r.shifts.length, errors: r.errors });
-                if (r.shifts.length) {
-                  onRead(r.shifts);
-                  if (!r.errors.length) setText("");
-                }
+                const count = r.shifts.length ? onRead(r.shifts) : 0;
+                setResult({
+                  count,
+                  skipped: r.shifts.length - count,
+                  errors: r.errors,
+                });
+                if (r.shifts.length && !r.errors.length) setText("");
               }}
             >
               Прочети редовете
@@ -416,6 +476,9 @@ function PasteBox({ onRead }: { onRead: (shifts: ManualShift[]) => void }) {
             <div className="entry-paste-result" role="status">
               {result.count > 0 && (
                 <p className="ok">Добавени смени: {result.count}.</p>
+              )}
+              {result.skipped > 0 && (
+                <p>Пропуснати като еднакви: {result.skipped}.</p>
               )}
               {result.errors.map((e) => (
                 <p className="bad" key={e}>
@@ -446,6 +509,13 @@ export function ManualEntry({
 }) {
   const machines = [...new Set([...knownMachines, ...stops.map((s) => s.machine.trim())].filter(Boolean))];
   const last = shifts.at(-1);
+  const [openId, setOpenId] = useState<string | null>(last?.id ?? null);
+  const add = (next: ManualShift[]) => {
+    const unique = withoutRepeats(next);
+    setOpenId(unique.at(-1)?.id ?? null);
+    onChange(unique, stops);
+    return unique.length;
+  };
   return (
     <div className="manual-entry">
       <section>
@@ -459,7 +529,8 @@ export function ManualEntry({
               shifts.length === 1 &&
               shifts[0].total === null &&
               shifts[0].speed === null;
-            onChange(blank ? read : [...shifts, ...read], stops);
+            const before = blank ? 0 : shifts.length;
+            return add(blank ? read : [...shifts, ...read]) - before;
           }}
         />
         {shifts.map((s, i) => (
@@ -468,6 +539,8 @@ export function ManualEntry({
             shift={s}
             index={i}
             canRemove={shifts.length > 1}
+            open={openId === s.id}
+            onToggle={() => setOpenId(openId === s.id ? null : s.id)}
             onChange={(next) =>
               onChange(shifts.map((x) => (x.id === s.id ? next : x)), stops)
             }
@@ -478,7 +551,7 @@ export function ManualEntry({
           <button
             type="button"
             className="button subtle"
-            onClick={() => onChange([...shifts, emptyShift(last)], stops)}
+            onClick={() => add([...shifts, emptyShift(last)])}
           >
             <Plus size={14} /> Добави следваща смяна
           </button>
@@ -573,5 +646,40 @@ export function PeriodEntry({
         }
       />
     </>
+  );
+}
+
+/** A titled section with a count that opens and closes with an arrow. */
+export function Collapsible({
+  title,
+  count,
+  hint,
+  children,
+}: {
+  title: string;
+  count: number;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`fold ${open ? "open" : ""}`}>
+      <button
+        type="button"
+        className="fold-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span>
+          <strong>{title}</strong>
+          {hint && <small>{hint}</small>}
+        </span>
+        <span className="fold-count">{count}</span>
+        <ChevronDown className="fold-chevron" size={16} />
+      </button>
+      <div className="fold-body">
+        <div>{children}</div>
+      </div>
+    </div>
   );
 }
