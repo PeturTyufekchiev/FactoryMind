@@ -15,12 +15,14 @@ import {
 } from "../lib/dataset-versions";
 import { Panel, Note, DownloadButton } from "./ui";
 import { PenLine, UploadCloud } from "lucide-react";
-import { PeriodEntry } from "./ManualEntry";
+import { Collapsible, PeriodEntry } from "./ManualEntry";
 import {
   emptyShift,
   newPeriods,
   periodFiles,
   shiftsAlreadyOn,
+  nameOf,
+  savedShifts,
   type ManualPeriods,
 } from "../domain/manual-entry";
 import type { FactoryProfile } from "../domain/factories";
@@ -44,7 +46,8 @@ export function DatasetActivation({
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [entry, setEntry] = useState<"manual" | "file">("manual"),
-    [periods, setPeriods] = useState<ManualPeriods>(newPeriods);
+    [periods, setPeriods] = useState<ManualPeriods>(newPeriods),
+    [showAll, setShowAll] = useState(false);
   useEffect(() => {
     setVersions([]);
     if (business && owner)
@@ -130,7 +133,16 @@ export function DatasetActivation({
         )
       )
         return;
-      const { files, added: count } = periodFiles(periods, current);
+      const { files, added: count, skipped } = periodFiles(periods, current);
+      if (!count) {
+        setMessage(
+          "Тези смени вече са записани без промяна. Нищо не е добавено.",
+        );
+        return;
+      }
+      const names = [...periods.before.shifts, ...periods.after.shifts]
+        .filter((s) => s.total !== null)
+        .map((s) => `${s.date.split("-").reverse().join(".")}${nameOf(s) ? ` ${nameOf(s)}` : ""}`);
       await apply(
         files,
         {
@@ -140,7 +152,9 @@ export function DatasetActivation({
             "Смени, въведени ръчно от фирмения администратор; произходът изисква проверка.",
           license: "User provided — verify rights",
         },
-        `Ръчно добавени смени (${count})`,
+        names.length <= 3
+          ? `Смени: ${names.join(", ")}`
+          : `Смени: ${names.slice(0, 2).join(", ")} и още ${names.length - 2}`,
       );
       setPeriods({
         before: {
@@ -150,7 +164,7 @@ export function DatasetActivation({
         after: { shifts: [emptyShift(periods.after.shifts.at(-1))], stops: [] },
       });
       setMessage(
-        `Добавени са ${count} смени. Предишната версия е архивирана в този браузър.`,
+        `Добавени смени: ${count}.${skipped ? ` Пропуснати като вече записани: ${skipped}.` : ""}`,
       );
     });
   }
@@ -202,7 +216,10 @@ export function DatasetActivation({
     if (new TextEncoder().encode(JSON.stringify(files)).length > 15000000)
       throw Error("Общият размер надвишава 15 MB.");
     const previous = await currentFiles();
-    if (Object.keys(previous).length)
+    const already = versions.some(
+      (v) => JSON.stringify(v.files) === JSON.stringify(previous),
+    );
+    if (Object.keys(previous).length && !already)
       await archiveDataset({
         owner,
         workspace: business.id,
@@ -273,6 +290,7 @@ export function DatasetActivation({
             Новите смени се добавят към сегашните. Старите остават непроменени,
             а предишната версия се архивира.
           </p>
+          <SavedShifts text={business.files.beforeOee?.text} />
           <PeriodEntry
             periods={periods}
             product={business.profile.product}
@@ -370,32 +388,96 @@ export function DatasetActivation({
       )}
       {error && <Note tone="error">{error}</Note>}
       {message && <p role="status">{message}</p>}
-      {versions.map((version) => (
-        <div className="am-record" key={version.id}>
-          <strong>{version.name}</strong>
-          <small>
-            {version.created} · {version.source.label}
-          </small>
-          <div className="button-group">
+      {versions.length > 0 && (
+        <Collapsible
+          title="Архив на версиите"
+          count={versions.length}
+          hint="Всяко добавяне или качване пази предишното състояние."
+        >
+                {(showAll ? versions : versions.slice(0, 3)).map((version) => (
+            <div className="am-record" key={version.id}>
+              <strong>{version.name}</strong>
+              <small>
+                {version.created} · {version.source.label}
+              </small>
+              <div className="button-group">
+                <button
+                  className="button subtle"
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirmTranslated("Да възстановя тази версия за фирмата?"))
+                      void guarded(() =>
+                        apply(version.files, version.source, version.name),
+                      );
+                  }}
+                >
+                  Активирай версията
+                </button>
+                <DownloadButton
+                  filename={`dataset-${version.id}.json`}
+                  data={version}
+                />
+              </div>
+            </div>
+          ))}
+          {versions.length > 3 && (
             <button
-              className="button subtle"
-              disabled={busy}
-              onClick={() => {
-                if (confirmTranslated("Да възстановя тази версия за фирмата?"))
-                  void guarded(() =>
-                    apply(version.files, version.source, version.name),
-                  );
-              }}
+              type="button"
+              className="text-button"
+              onClick={() => setShowAll((v) => !v)}
             >
-              Активирай версията
+              {showAll ? "Покажи само последните 3" : `Покажи всички ${versions.length}`}
             </button>
-            <DownloadButton
-              filename={`dataset-${version.id}.json`}
-              data={version}
-            />
-          </div>
-        </div>
-      ))}
+          )}
+        </Collapsible>
+      )}
     </Panel>
+  );
+}
+
+/** The shifts already in the factory's data, folded away until asked for. */
+function SavedShifts({ text }: { text?: string }) {
+  const rows = (() => {
+    try {
+      return savedShifts(text);
+    } catch {
+      return [];
+    }
+  })();
+  if (!rows.length) return null;
+  return (
+    <Collapsible
+      title="Вече записани смени"
+      count={rows.length}
+      hint="Най-новите са най-отгоре. Еднаква смяна не се записва втори път."
+    >
+      <div className="saved-shifts">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Смяна</th>
+              <th>Произведени</th>
+              <th>Годни</th>
+              <th>OEE</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.slice(0, 60).map((r, i) => (
+              <tr key={i}>
+                <td>{r.date.split("-").reverse().join(".")}</td>
+                <td>{r.name || "—"}</td>
+                <td>{r.total.toLocaleString("bg-BG")}</td>
+                <td>{r.good.toLocaleString("bg-BG")}</td>
+                <td>{(r.oee * 100).toFixed(1)} %</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {rows.length > 60 && (
+          <p className="micro">Показани са последните 60 от {rows.length}.</p>
+        )}
+      </div>
+    </Collapsible>
   );
 }

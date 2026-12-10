@@ -61,6 +61,9 @@ import {
   ChevronDown,
   ChevronUp,
   ArrowUpRight,
+  ChevronsUpDown,
+  PanelLeftClose,
+  PanelLeftOpen,
   Sun,
   Moon,
   Menu,
@@ -144,19 +147,26 @@ import {
 } from "./domain/layout";
 
 const nav = [
-  { id: "overview", name: "Обзор", icon: LayoutDashboard },
-  { id: "simulator", name: "Фабричен симулатор", icon: Factory },
-  { id: "scenarios", name: "Scenario Lab", icon: FlaskConical },
-  { id: "analytics", name: "Производствен анализ", icon: ChartNoAxesCombined },
-  { id: "diagnostics", name: "Диагностика", icon: Activity },
-  { id: "finance", name: "Финансов анализ", icon: CircleDollarSign },
-  { id: "data", name: "Център за данни", icon: Database },
-  { id: "team", name: "Екип", icon: Users },
-  { id: "methodology", name: "Методология", icon: BookOpen },
-  { id: "maintenance", name: "Оборудване и сервиз", icon: Settings2 },
-  { id: "training", name: "Първи стъпки", icon: GraduationCap },
-  { id: "about", name: "За FactoryMind", icon: Info },
+  { id: "overview", name: "Обзор", icon: LayoutDashboard, group: "analysis" },
+  { id: "simulator", name: "Фабричен симулатор", icon: Factory, group: "simulation" },
+  { id: "scenarios", name: "Scenario Lab", icon: FlaskConical, group: "simulation" },
+  { id: "analytics", name: "Производствен анализ", icon: ChartNoAxesCombined, group: "analysis" },
+  { id: "diagnostics", name: "Диагностика", icon: Activity, group: "analysis" },
+  { id: "finance", name: "Финансов анализ", icon: CircleDollarSign, group: "analysis" },
+  { id: "data", name: "Център за данни", icon: Database, group: "data" },
+  { id: "team", name: "Екип", icon: Users, group: "data" },
+  { id: "methodology", name: "Методология", icon: BookOpen, group: "help" },
+  { id: "maintenance", name: "Оборудване и сервиз", icon: Settings2, group: "data" },
+  { id: "training", name: "Първи стъпки", icon: GraduationCap, group: "help" },
+  { id: "about", name: "За FactoryMind", icon: Info, group: "help" },
 ];
+/** The sidebar shows the pages in these groups; Help starts folded. */
+const navGroups = [
+  { id: "analysis", label: "Анализ" },
+  { id: "simulation", label: "Симулация" },
+  { id: "data", label: "Данни и екип" },
+  { id: "help", label: "Помощ" },
+] as const;
 function route() {
   const value = window.location.hash.slice(1).split("?")[0];
   return [...nav.map((n) => n.id), "settings"].includes(value)
@@ -168,7 +178,19 @@ export default function App() {
   const bootLoading = useBootLoading();
   const [page, setPage] = useState(route);
   const [mobile, setMobile] = useState(false);
+  const [navCollapsed, setNavCollapsed] = useState(
+    () => localStorage.getItem("factorymind.sidebar-collapsed") === "1",
+  );
+  const [helpOpen, setHelpOpen] = useState(false);
+  useEffect(() => {
+    localStorage.setItem(
+      "factorymind.sidebar-collapsed",
+      navCollapsed ? "1" : "0",
+    );
+  }, [navCollapsed]);
   const navRef = useRef<HTMLElement | null>(null);
+  // The menu mounts only after the session check, so measure it when it does.
+  const [navElement, setNavElement] = useState<HTMLElement | null>(null);
   const [navScroll, setNavScroll] = useState({ up: false, down: false });
   const [user, setUser] = useState<User | null>(null);
   const platformOwner = usePlatformOwner(user);
@@ -250,18 +272,20 @@ export default function App() {
     );
   }
   useEffect(() => {
-    const element = navRef.current;
+    const element = navElement;
     if (!element) return;
     const measure = () => measureNavScroll();
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
+    // Groups open and close, so the content height changes too.
+    for (const child of element.children) observer.observe(child);
     window.addEventListener("resize", measure);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [accessRole, mobile, page]);
+  }, [navElement, accessRole, mobile, page, helpOpen, navCollapsed]);
   const branding = useBusinessBranding(
     activeBusiness,
     baseFactory.id,
@@ -688,7 +712,7 @@ export default function App() {
   };
   return (
     <FactoryContext.Provider value={factory}>
-      <div className="app-shell">
+      <div className={`app-shell ${navCollapsed ? "nav-collapsed" : ""}`}>
         <SplashFlight />
         <a
           className="skip-link"
@@ -709,15 +733,13 @@ export default function App() {
         )}
         <aside className={`sidebar ${mobile ? "open" : ""}`}>
           <Brand />
-          <div className="workspace">
+          <div className="workspace factory-switcher" title="Смени фабриката">
             <BusinessAvatar logo={branding.logo} className="workspace-avatar" />
             <div>
               <strong>{factory.name}</strong>
               <small>{factory.product}</small>
             </div>
-          </div>
-          <label className="factory-select">
-            <span>ФАБРИКА / ДЕМОНСТРАЦИЯ</span>
+            <ChevronsUpDown className="switcher-icon" size={15} />
             <select
               aria-label="Избор на фабрика"
               value={factory.id}
@@ -737,7 +759,7 @@ export default function App() {
                 </option>
               ))}
             </select>
-          </label>
+          </div>
           {role === "administrator" && businesses.mayCreate && (
             <button
               className="new-business-button"
@@ -751,33 +773,64 @@ export default function App() {
               <Sparkles size={12} />
             </button>
           )}
-          <div className="nav-section-label">РАБОТНО ПРОСТРАНСТВО</div>
           <div
             className={`nav-scroll-wrap ${navScroll.up ? "has-more-above" : ""} ${navScroll.down ? "has-more-below" : ""}`}
           >
             <nav
-              ref={navRef}
+              ref={(element) => {
+                navRef.current = element;
+                setNavElement(element);
+              }}
               onScroll={measureNavScroll}
               aria-label="Основна навигация"
             >
-              {nav
-                .filter(
+              {navGroups.map((group) => {
+                const items = nav.filter(
                   (n) =>
+                    n.group === group.id &&
                     canViewPage(accessRole, n.id) &&
                     (n.id !== "team" || !!activeBusiness),
-                )
-                .map(({ id, name, icon: Icon }) => (
-                  <button
-                    key={id}
-                    className={`nav-item ${page === id ? "active" : ""}`}
-                    onClick={() => navigate(id)}
-                    aria-current={page === id ? "page" : undefined}
-                  >
-                    <Icon size={18} />
-                    <span>{name}</span>
-                    {id === "scenarios" && <span className="nav-new">LAB</span>}
-                  </button>
-                ))}
+                );
+                if (!items.length) return null;
+                const folded =
+                  group.id === "help" &&
+                  !helpOpen &&
+                  !navCollapsed &&
+                  !items.some((n) => n.id === page);
+                return (
+                  <div className="nav-group" key={group.id}>
+                    {group.id === "help" ? (
+                      <button
+                        type="button"
+                        className="nav-group-label foldable"
+                        aria-expanded={!folded}
+                        onClick={() => setHelpOpen((v) => !v)}
+                      >
+                        {group.label}
+                        <ChevronDown size={12} />
+                      </button>
+                    ) : (
+                      <div className="nav-group-label">{group.label}</div>
+                    )}
+                    {!folded &&
+                      items.map(({ id, name, icon: Icon }) => (
+                        <button
+                          key={id}
+                          className={`nav-item ${page === id ? "active" : ""}`}
+                          onClick={() => navigate(id)}
+                          aria-current={page === id ? "page" : undefined}
+                          title={navCollapsed ? name : undefined}
+                        >
+                          <Icon size={18} />
+                          <span>{name}</span>
+                          {id === "scenarios" && (
+                            <span className="nav-new">LAB</span>
+                          )}
+                        </button>
+                      ))}
+                  </div>
+                );
+              })}
             </nav>
             {navScroll.up && (
               <button
@@ -838,16 +891,20 @@ export default function App() {
             )}
           </div>
           <div className="sidebar-bottom">
-            <div className="sidebar-note">
-              <span className="mini-orbit">
-                <FlaskConical size={18} />
-              </span>
-              <strong>Първо симулирайте.</strong>
-              <p>Добрата промяна започва с проверена хипотеза.</p>
-              <button onClick={() => navigate("scenarios")}>
-                Нов експеримент <ArrowUpRight size={14} />
-              </button>
-            </div>
+            <button
+              type="button"
+              className="nav-item nav-collapse"
+              onClick={() => setNavCollapsed((v) => !v)}
+              aria-label={navCollapsed ? "Разгъни менюто" : "Свий менюто"}
+              title={navCollapsed ? "Разгъни менюто" : "Свий менюто"}
+            >
+              {navCollapsed ? (
+                <PanelLeftOpen size={18} />
+              ) : (
+                <PanelLeftClose size={18} />
+              )}
+              <span>Свий менюто</span>
+            </button>
             <button
               className={`nav-item ${page === "settings" ? "active" : ""}`}
               onClick={() => navigate("settings")}
