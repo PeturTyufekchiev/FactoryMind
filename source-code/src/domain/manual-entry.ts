@@ -483,6 +483,7 @@ export function savedShifts(text: string | undefined) {
   const nameColumn = rows[0]?.map((h) => h.trim()).indexOf("ShiftName") ?? -1;
   return parseOee(text)
     .data.map((r) => ({
+      ...r,
       date: r.date,
       name: nameColumn >= 0 ? (rows[r.sourceRow - 1]?.[nameColumn] ?? "").trim() : "",
       total: r.totalQuantity,
@@ -490,6 +491,16 @@ export function savedShifts(text: string | undefined) {
       oee: r.oee,
     }))
     .reverse();
+}
+
+/** The stops recorded on one date, for a saved shift's detail view. */
+export function stopsOn(text: string | undefined, date: string) {
+  if (!text?.trim()) return [];
+  try {
+    return parseDowntime(text).data.filter((r) => r.date === date);
+  } catch {
+    return [];
+  }
 }
 
 /** How many shifts the factory's file already has on each of these dates. */
