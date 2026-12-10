@@ -5,6 +5,7 @@ import {
   buildBusinessProfile,
   parseBusinessFiles,
   detectedMachines,
+  newMachine,
   validateBusinessProfileData,
   type BusinessFiles,
 } from "./onboarding";
@@ -49,13 +50,38 @@ describe("business onboarding and data provenance", () => {
       true,
     );
   });
-  it("keeps the optional comparison period empty and requires its two files together", () => {
+  it("keeps the optional comparison period empty and needs shifts for its stops", () => {
     const f = files();
     delete f.afterOee;
     delete f.afterDowntime;
     expect(parseBusinessFiles(f).after.shifts.data).toHaveLength(0);
-    f.afterOee = files().afterOee;
+    f.afterDowntime = files().afterDowntime;
     expect(() => parseBusinessFiles(f)).toThrow("втория период");
+    delete f.afterDowntime;
+    f.afterOee = files().afterOee;
+    expect(parseBusinessFiles(f).after.stops.data).toHaveLength(0);
+  });
+  it("accepts a shift file alone and starts with stations to name by hand", () => {
+    const f: BusinessFiles = { beforeOee: files().beforeOee };
+    const data = parseBusinessFiles(f);
+    expect(data.before.shifts.data).toHaveLength(20);
+    expect(data.before.stops.data).toHaveLength(0);
+    const profile = buildBusinessProfile({
+      id: "shift-only",
+      name: "Стъкларски завод",
+      product: "Буркани",
+      templateId: "custom",
+      files: f,
+    });
+    expect(profile.baseline.machines).toHaveLength(3);
+    expect(new Set(profile.baseline.machines.map((m) => m.id)).size).toBe(3);
+    expect(profile.assumptions).toContain("ръчно");
+    expect(() => validateBusinessProfileData(profile, data)).not.toThrow();
+  });
+  it("gives a new station an id that no other station uses", () => {
+    const list = [{ id: "station-1" }, { id: "station-3" }];
+    expect(newMachine(list).id).toBe("station-4");
+    expect(newMachine([]).name).toBe("Машина 1");
   });
   it("blocks missing, malformed, rejected and cross-factory files", () => {
     expect(() => parseBusinessFiles({})).toThrow();

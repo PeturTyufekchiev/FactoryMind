@@ -1,3 +1,4 @@
+import { MachinePicker } from "./MachineCatalog";
 import { Disclosure } from "./Disclosure";
 import { uiText } from "../i18n/translate";
 import { GridLayoutEditor } from "./GridLayoutEditor";
@@ -25,6 +26,7 @@ import {
   syncGridTransport,
   applyLayout,
   layoutOptions,
+  machineVisualGroups,
   machineVisualOptions,
   moveMachine,
   normalizeBuffers,
@@ -78,16 +80,7 @@ export function FactoryLayoutEditor({
   }
   const [visualSearch, setVisualSearch] = useState(""),
     [visualCategory, setVisualCategory] = useState("all");
-  const visualGroup: Record<string, string> = {
-    conveyor: "transport",
-    robot: "transport",
-    palletizer: "transport",
-    packaging: "transport",
-    tank: "storage",
-    compressor: "utilities",
-    inspection: "control",
-    tester: "control",
-  };
+  const visualGroup: Record<string, string> = machineVisualGroups;
   const visualChoices = machineVisualOptions.filter(
     ([id, label]) =>
       (visualCategory === "all" ||
@@ -463,6 +456,13 @@ export function FactoryLayoutEditor({
                         </option>
                       ))}
                     </select>
+                    <MachinePicker
+                      label={`Каталог за машина ${i + 1}`}
+                      machineName={m.name}
+                      disabled={!editable}
+                      value={m.visual ?? "generic"}
+                      onChange={(visual) => patch(i, { visual })}
+                    />
                   </Field>
                   <Field label="Буфер след машината · бр.">
                     {i === draft.machines.length - 1 ? (

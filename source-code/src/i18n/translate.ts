@@ -25,6 +25,9 @@ const prefixes: Record<string, string> = {
   "Буфер след машина ": "Buffer after machine ",
   "По-рано: ": "Move earlier: ",
   "По-късно: ": "Move later: ",
+  "Премахни: ": "Remove: ",
+  "Име на станция ": "Station name ",
+  "Каталог за машина ": "Catalog for machine ",
   "Изтрий ": "Delete ",
   "Изтегли ": "Download ",
 };

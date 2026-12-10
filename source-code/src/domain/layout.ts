@@ -46,7 +46,61 @@ export const machineVisualOptions = [
   ["dryer", "Сушилня"],
   ["kiln", "Пещ"],
   ["packaging", "Опаковане"],
+  ["furnace", "Стъкловарна пещ"],
+  ["forming", "IS формовъчен автомат"],
+  ["lehr", "Отгряваща пещ (лер)"],
+  ["silo", "Силоз за суровини"],
+  ["filler", "Пълначна машина"],
+  ["labeler", "Етикетираща машина"],
+  ["shrink", "Термотунел"],
+  ["wrapper", "Стреч опаковане"],
+  ["injection", "Шприц машина"],
+  ["welder", "Заваръчна клетка"],
+  ["paint", "Бояджийска камера"],
+  ["saw", "Банциг / циркуляр"],
 ] as const;
+
+export type VisualGroup =
+  | "processing"
+  | "transport"
+  | "storage"
+  | "control"
+  | "utilities";
+
+/** Which catalog shelf each machine picture belongs to. */
+export const machineVisualGroups: Record<string, VisualGroup> = {
+  conveyor: "transport",
+  robot: "transport",
+  palletizer: "transport",
+  packaging: "transport",
+  filler: "transport",
+  labeler: "transport",
+  shrink: "transport",
+  wrapper: "transport",
+  tank: "storage",
+  silo: "storage",
+  compressor: "utilities",
+  inspection: "control",
+  tester: "control",
+};
+
+export const visualGroupLabels: [VisualGroup | "all", string][] = [
+  ["all", "Всички"],
+  ["processing", "Обработка"],
+  ["transport", "Транспорт и опаковане"],
+  ["storage", "Съхранение"],
+  ["control", "Контрол"],
+  ["utilities", "Спомагателно оборудване"],
+];
+
+/** Industry sets, so a glass plant finds its machines together. */
+export const visualIndustries: [string, string, readonly string[]][] = [
+  ["glass", "Стъкло и буркани", ["silo", "mixer", "furnace", "forming", "lehr", "inspection", "palletizer", "wrapper"]],
+  ["clay", "Керамика и тухли", ["mixer", "extruder", "cutter", "dryer", "kiln", "packaging"]],
+  ["electronics", "Електроника", ["pcb", "led", "driver", "housing", "tester"]],
+  ["food", "Пълнене и опаковане", ["tank", "filler", "labeler", "shrink", "palletizer", "wrapper"]],
+  ["metal", "Метал и пластмаса", ["saw", "cnc", "press", "welder", "paint", "injection", "robot"]],
+];
 export interface LayoutSettings {
   gridMetersPerCell?: number;
   layout: LineLayout;
