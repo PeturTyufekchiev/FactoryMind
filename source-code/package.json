@@ -8,6 +8,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
     "test": "vitest run",
+    "check:site": "node scripts/check-site-bundle.mjs",
     "test:e2e": "playwright test",
     "test:database": "node scripts/verify-business-rls.mjs && node scripts/verify-maintenance.mjs",
     "test:auth": "playwright test --config playwright.auth.config.ts"

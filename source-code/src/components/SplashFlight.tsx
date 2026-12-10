@@ -4,6 +4,7 @@ import { Brand } from "./AuthForms";
 import { LoadingMark } from "./InteractionMotion";
 import { prefersReducedMotion } from "../lib/motion";
 import { beginSplash, endSplash } from "../lib/splash";
+import { pageZoom } from "../lib/page-zoom";
 
 const FLIGHT_EASE = "cubic-bezier(0.65, 0, 0.2, 1)";
 const REVEAL_EASE = "cubic-bezier(0.7, 0, 0.25, 1)";
@@ -64,17 +65,19 @@ function enterSidebar() {
 function playSplash(overlay: HTMLElement, ring: HTMLElement) {
   const mark = overlay.querySelector<HTMLElement>(".brand-mark");
   if (!mark) return [];
+  // Rects are in screen pixels; the styles below are CSS pixels.
+  const scale = pageZoom();
   const from = mark.getBoundingClientRect();
   const to = landingRect();
-  const dx = to.left - from.left;
-  const dy = to.top - from.top;
+  const dx = (to.left - from.left) / scale;
+  const dy = (to.top - from.top) / scale;
   const sx = to.width / from.width;
   const sy = to.height / from.height;
-  const cx = to.left + to.width / 2;
-  const cy = to.top + to.height / 2;
+  const cx = (to.left + to.width / 2) / scale;
+  const cy = (to.top + to.height / 2) / scale;
   const radius = Math.hypot(
-    Math.max(cx, innerWidth - cx),
-    Math.max(cy, innerHeight - cy),
+    Math.max(cx, innerWidth / scale - cx),
+    Math.max(cy, innerHeight / scale - cy),
   );
 
   overlay.style.setProperty("--splash-x", `${cx}px`);

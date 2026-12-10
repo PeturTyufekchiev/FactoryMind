@@ -85,11 +85,15 @@ export function AchievementsPanel() {
 /** A short note in the corner when a badge is earned. */
 export function AchievementToast() {
   const latest = useNewAchievement();
-  const achievement = ACHIEVEMENTS.find((a) => a.id === latest);
+  const achievement = ACHIEVEMENTS.find((a) => a.id === latest?.id);
   if (!achievement) return null;
   const Icon = icons[achievement.id];
   return (
-    <div className="achievement-toast" role="status" key={achievement.id}>
+    <div
+      className={`achievement-toast ${latest?.leaving ? "leaving" : ""}`}
+      role="status"
+      key={achievement.id}
+    >
       <span className="achievement-icon" aria-hidden="true">
         <Icon size={20} />
       </span>
