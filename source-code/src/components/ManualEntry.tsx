@@ -1,0 +1,417 @@
+import { useState } from "react";
+import {
+  AlertTriangle,
+  CalendarDays,
+  ChevronDown,
+  Plus,
+  Timer,
+  Trash2,
+} from "lucide-react";
+import {
+  emptyShift,
+  emptyStop,
+  evaluateShift,
+  evaluateStop,
+  stopGroups,
+  stopTypes,
+  type ManualShift,
+  type ManualStop,
+} from "../domain/manual-entry";
+
+/** Reads "182 088", "182088" or "0,5" as a number; empty stays empty. */
+function readNumber(text: string): number | null {
+  const clean = text.replace(/[\s ]/g, "").replace(",", ".");
+  if (!clean) return null;
+  const n = Number(clean);
+  return Number.isFinite(n) ? n : Number.NaN;
+}
+const show = (v: number | null) =>
+  v === null || Number.isNaN(v) ? "" : String(v);
+const pct = (v: number) => `${(v * 100).toFixed(1)} %`;
+
+function Field({
+  label,
+  hint,
+  error,
+  warning,
+  wide,
+  children,
+}: {
+  label: string;
+  hint: string;
+  error?: string;
+  warning?: string;
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <label
+      className={`entry-field ${error ? "invalid" : warning ? "warn" : ""} ${wide ? "wide" : ""}`}
+    >
+      <span className="entry-label">{label}</span>
+      {children}
+      {error ? (
+        <small className="entry-error">{error}</small>
+      ) : warning ? (
+        <small className="entry-warning">
+          <AlertTriangle size={11} /> {warning}
+        </small>
+      ) : (
+        <small className="entry-hint">{hint}</small>
+      )}
+    </label>
+  );
+}
+
+function NumberInput({
+  value,
+  onChange,
+  suffix,
+  label,
+}: {
+  value: number | null;
+  onChange: (v: number | null) => void;
+  suffix: string;
+  label: string;
+}) {
+  const [text, setText] = useState(show(value));
+  return (
+    <span className="entry-input">
+      <input
+        aria-label={label}
+        inputMode="decimal"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          onChange(readNumber(e.target.value));
+        }}
+      />
+      <em>{suffix}</em>
+    </span>
+  );
+}
+
+function ShiftCard({
+  shift,
+  index,
+  canRemove,
+  onChange,
+  onRemove,
+}: {
+  shift: ManualShift;
+  index: number;
+  canRemove: boolean;
+  onChange: (s: ManualShift) => void;
+  onRemove: () => void;
+}) {
+  const [more, setMore] = useState(
+    shift.plannedStopMinutes !== null || shift.slowMinutes !== null,
+  );
+  const r = evaluateShift(shift);
+  const set = (patch: Partial<ManualShift>) => onChange({ ...shift, ...patch });
+  const num = (
+    key: keyof ManualShift,
+    label: string,
+    hint: string,
+    suffix: string,
+  ) => (
+    <Field
+      label={label}
+      hint={hint}
+      error={shift[key] === null ? undefined : r.errors[key]}
+      warning={r.warnings[key]}
+    >
+      <NumberInput
+        label={`${label} · смяна ${index + 1}`}
+        value={shift[key] as number | null}
+        suffix={suffix}
+        onChange={(v) => set({ [key]: v })}
+      />
+    </Field>
+  );
+  return (
+    <article className="entry-card">
+      <header>
+        <span className="entry-index">{index + 1}</span>
+        <strong>Смяна {index + 1}</strong>
+        {r.values ? (
+          <span className="entry-kpis">
+            <span>Наличност {pct(r.values.availability)}</span>
+            <span>Производителност {pct(r.values.performance)}</span>
+            <span>Качество {pct(r.values.quality)}</span>
+            <b>OEE {pct(r.values.oee)}</b>
+          </span>
+        ) : (
+          <span className="entry-kpis pending">
+            Попълнете полетата, за да видите OEE
+          </span>
+        )}
+        {canRemove && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={`Премахни смяна ${index + 1}`}
+            onClick={onRemove}
+          >
+            <Trash2 size={15} />
+          </button>
+        )}
+      </header>
+      <div className="entry-grid">
+        <Field label="Дата" hint="Денят, в който е започнала смяната" error={r.errors.date}>
+          <span className="entry-input">
+            <input
+              aria-label={`Дата · смяна ${index + 1}`}
+              type="date"
+              value={shift.date}
+              onChange={(e) => set({ date: e.target.value })}
+            />
+            <CalendarDays size={14} />
+          </span>
+        </Field>
+        {num("plannedMinutes", "Планирано време", "Пример: 480 – смяна от 8 часа", "мин")}
+        {num("speed", "Номинална скорост", "Пример: 420 – ряза 140 × 3 капки", "бр./мин")}
+        {num("total", "Произведени общо", "Пример: 182 088 – всичко излязло от линията", "бр.")}
+        {num("good", "Годни", "Празно = всички са годни. Пример: 181 500", "бр.")}
+        {num(
+          "unplannedStopMinutes",
+          "Непланиран престой",
+          "Повреди и аварии. Празно = 0. Пример: 45",
+          "мин",
+        )}
+      </div>
+      <button
+        type="button"
+        className={`entry-more ${more ? "open" : ""}`}
+        aria-expanded={more}
+        onClick={() => setMore((v) => !v)}
+      >
+        <ChevronDown size={14} /> Допълнителни полета
+      </button>
+      {more && (
+        <div className="entry-grid">
+          {num(
+            "plannedStopMinutes",
+            "Планиран престой",
+            "Смяна на артикул, почистване. Пример: 30",
+            "мин",
+          )}
+          {num(
+            "slowMinutes",
+            "Бавна работа",
+            "Минути под номиналната скорост. Пример: 20",
+            "мин",
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+function StopCard({
+  stop,
+  index,
+  onChange,
+  onRemove,
+}: {
+  stop: ManualStop;
+  index: number;
+  onChange: (s: ManualStop) => void;
+  onRemove: () => void;
+}) {
+  const r = evaluateStop(stop);
+  const set = (patch: Partial<ManualStop>) => onChange({ ...stop, ...patch });
+  const n = index + 1;
+  return (
+    <article className="entry-card stop">
+      <header>
+        <span className="entry-index">
+          <Timer size={13} />
+        </span>
+        <strong>Престой {n}</strong>
+        <span className="entry-kpis">
+          {r.minutes !== undefined ? <b>{r.minutes} мин.</b> : "Продължителността се изчислява сама"}
+        </span>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={`Премахни престой ${n}`}
+          onClick={onRemove}
+        >
+          <Trash2 size={15} />
+        </button>
+      </header>
+      <div className="entry-grid">
+        <Field label="Машина" hint="Пример: IS автомат 301" error={r.errors.machine}>
+          <input
+            aria-label={`Машина · престой ${n}`}
+            value={stop.machine}
+            list="entry-machines"
+            onChange={(e) => set({ machine: e.target.value })}
+          />
+        </Field>
+        <Field label="Дата" hint="Денят на началото" error={r.errors.date}>
+          <input
+            aria-label={`Дата · престой ${n}`}
+            type="date"
+            value={stop.date}
+            onChange={(e) => set({ date: e.target.value })}
+          />
+        </Field>
+        <Field label="Начало" hint="Пример: 10:30" error={r.errors.startTime}>
+          <input
+            aria-label={`Начало · престой ${n}`}
+            type="time"
+            value={stop.startTime}
+            onChange={(e) => set({ startTime: e.target.value })}
+          />
+        </Field>
+        <Field
+          label="Край"
+          hint="Пример: 10:42. По-ранен час = следващия ден"
+          error={r.errors.endTime}
+        >
+          <input
+            aria-label={`Край · престой ${n}`}
+            type="time"
+            value={stop.endTime}
+            onChange={(e) => set({ endTime: e.target.value })}
+          />
+        </Field>
+        <Field label="Тип" hint="Дали влиза в загубите" error={r.errors.type}>
+          <select
+            aria-label={`Тип · престой ${n}`}
+            value={stop.type}
+            onChange={(e) => set({ type: e.target.value as ManualStop["type"] })}
+          >
+            {stopTypes.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Група" hint="Вид на причината" error={r.errors.group}>
+          <select
+            aria-label={`Група · престой ${n}`}
+            value={stop.group}
+            onChange={(e) => set({ group: e.target.value })}
+          >
+            {stopGroups.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field
+          label="Причина"
+          hint="Пример: Смяна на калъп"
+          error={r.errors.cause}
+          wide
+        >
+          <input
+            aria-label={`Причина · престой ${n}`}
+            value={stop.cause}
+            onChange={(e) => set({ cause: e.target.value })}
+          />
+        </Field>
+        <Field label="Продукт" hint="Пример: Буркан 212 ml" error={r.errors.product}>
+          <input
+            aria-label={`Продукт · престой ${n}`}
+            value={stop.product}
+            onChange={(e) => set({ product: e.target.value })}
+          />
+        </Field>
+        <Field label="Бележка" hint="По желание">
+          <input
+            aria-label={`Бележка · престой ${n}`}
+            value={stop.note}
+            onChange={(e) => set({ note: e.target.value })}
+          />
+        </Field>
+      </div>
+    </article>
+  );
+}
+
+/** Shifts and stops typed in field by field, with hints and checks. */
+export function ManualEntry({
+  shifts,
+  stops,
+  product,
+  onChange,
+}: {
+  shifts: ManualShift[];
+  stops: ManualStop[];
+  product: string;
+  onChange: (shifts: ManualShift[], stops: ManualStop[]) => void;
+}) {
+  const machines = [...new Set(stops.map((s) => s.machine.trim()).filter(Boolean))];
+  const last = shifts.at(-1);
+  return (
+    <div className="manual-entry">
+      <section>
+        <div className="entry-section-head">
+          <h4>Смени</h4>
+          <small>Всяка карта е една смяна. OEE се изчислява сам.</small>
+        </div>
+        {shifts.map((s, i) => (
+          <ShiftCard
+            key={s.id}
+            shift={s}
+            index={i}
+            canRemove={shifts.length > 1}
+            onChange={(next) =>
+              onChange(shifts.map((x) => (x.id === s.id ? next : x)), stops)
+            }
+            onRemove={() => onChange(shifts.filter((x) => x.id !== s.id), stops)}
+          />
+        ))}
+        <div className="entry-actions">
+          <button
+            type="button"
+            className="button subtle"
+            onClick={() => onChange([...shifts, emptyShift(last)], stops)}
+          >
+            <Plus size={14} /> Добави смяна за следващия ден
+          </button>
+        </div>
+      </section>
+      <section>
+        <div className="entry-section-head">
+          <h4>Престои по събития</h4>
+          <small>
+            По желание. С тях работи „Диагностика“ и машините се разпознават
+            сами.
+          </small>
+        </div>
+        <datalist id="entry-machines">
+          {machines.map((m) => (
+            <option key={m} value={m} />
+          ))}
+        </datalist>
+        {stops.map((s, i) => (
+          <StopCard
+            key={s.id}
+            stop={s}
+            index={i}
+            onChange={(next) =>
+              onChange(shifts, stops.map((x) => (x.id === s.id ? next : x)))
+            }
+            onRemove={() => onChange(shifts, stops.filter((x) => x.id !== s.id))}
+          />
+        ))}
+        <div className="entry-actions">
+          <button
+            type="button"
+            className="button subtle"
+            onClick={() => onChange(shifts, [...stops, emptyStop(product, stops.at(-1))])}
+          >
+            <Plus size={14} /> Добави престой
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}

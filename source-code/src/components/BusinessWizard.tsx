@@ -3,8 +3,11 @@ import {
   ArrowRight,
   ArrowLeft,
   ArrowUp,
+  AlertTriangle,
   ArrowDown,
   Check,
+  ChevronDown,
+  PenLine,
   CheckCircle2,
   Download,
   Factory,
@@ -40,6 +43,14 @@ import {
   type FactoryProfile,
 } from "../domain/factories";
 import { createSimulation } from "../domain/simulation";
+import {
+  emptyShift,
+  shiftsCsv,
+  stopsCsv,
+  type ManualShift,
+  type ManualStop,
+} from "../domain/manual-entry";
+import { ManualEntry } from "./ManualEntry";
 import { FactoryContext } from "../lib/factory-context";
 import { FactoryLine } from "./FactoryLine";
 import { MachinePicker } from "./MachineCatalog";
@@ -66,6 +77,11 @@ export function BusinessWizard({
     [product, setProduct] = useState("LED крушки"),
     [mode, setMode] = useState<"demo" | "upload">("demo"),
     [files, setFiles] = useState<BusinessFiles>({}),
+    [entry, setEntry] = useState<"file" | "manual">("file"),
+    [manualShifts, setManualShifts] = useState<ManualShift[]>(() => [
+      emptyShift(),
+    ]),
+    [manualStops, setManualStops] = useState<ManualStop[]>([]),
     [profile, setProfile] = useState<FactoryProfile | null>(null),
     [selected, setSelected] = useState(0),
     [error, setError] = useState(""),
@@ -144,7 +160,9 @@ export function BusinessWizard({
         const selectedFiles =
           mode === "demo" && template.profile
             ? await templateFiles(template.profile)
-            : files;
+            : entry === "manual"
+              ? manualFiles(manualShifts, manualStops)
+              : files;
         parseBusinessFiles(selectedFiles);
         setFiles(selectedFiles);
         setProfile(
@@ -413,6 +431,41 @@ export function BusinessWizard({
                   </div>
                 ) : (
                   <>
+                    <div className="segmented data-mode entry-mode">
+                      <button
+                        className={entry === "file" ? "active" : ""}
+                        aria-pressed={entry === "file"}
+                        onClick={() => {
+                          setEntry("file");
+                          setProfile(null);
+                        }}
+                      >
+                        <UploadCloud size={14} /> Качи CSV файл
+                      </button>
+                      <button
+                        className={entry === "manual" ? "active" : ""}
+                        aria-pressed={entry === "manual"}
+                        onClick={() => {
+                          setEntry("manual");
+                          setProfile(null);
+                        }}
+                      >
+                        <PenLine size={14} /> Въведи смени ръчно
+                      </button>
+                    </div>
+                    {entry === "manual" ? (
+                      <ManualEntry
+                        shifts={manualShifts}
+                        stops={manualStops}
+                        product={product}
+                        onChange={(sh, st) => {
+                          setManualShifts(sh);
+                          setManualStops(st);
+                          setProfile(null);
+                        }}
+                      />
+                    ) : (
+                    <>
                     <div className="upload-grid">
                       {fileSlots.map((slot) => (
                         <div className="setup-upload" key={slot.key}>
@@ -516,6 +569,8 @@ export function BusinessWizard({
                         </li>
                       </ul>
                     </details>
+                    </>
+                    )}
                   </>
                 )}
                 {quality && (
@@ -760,32 +815,31 @@ export function BusinessWizard({
                         престоя
                       </span>
                     </div>
-                    <details className="file-guide">
-                      <summary>Покажи предупрежденията от проверката</summary>
-                      {[
+                    <CheckFindings
+                      issues={[
                         quality.before.shifts,
                         quality.before.stops,
                         quality.after.shifts,
                         quality.after.stops,
-                      ]
-                        .flatMap((r) => r.report.issues)
-                        .slice(0, 20)
-                        .map((r, i) => (
-                          <p key={i}>
-                            Ред {r.row} · {r.field}: {r.message}
-                          </p>
-                        ))}
-                    </details>
+                      ].flatMap((r) => r.report.issues)}
+                    />
                   </>
                 )}
-                <label className="setup-consent">
+                <label
+                  className={`setup-consent ${confirmed ? "checked" : ""}`}
+                >
                   <input
                     type="checkbox"
                     checked={confirmed}
                     onChange={(e) => setConfirmed(e.target.checked)}
-                  />{" "}
-                  Проверих реда и допусканията и имам право да използвам
-                  качените данни.
+                  />
+                  <span className="consent-box" aria-hidden="true">
+                    <Check size={13} strokeWidth={3} />
+                  </span>
+                  <span>
+                    Проверих реда и допусканията и имам право да използвам
+                    качените данни.
+                  </span>
                 </label>
               </>
             )}
@@ -829,4 +883,78 @@ export function BusinessWizard({
       </div>
     </dialog>
   );
+}
+
+type Issue = {
+  row: number;
+  field: string;
+  message: string;
+  severity: "warning" | "error";
+};
+
+/** The import check's findings: a count, then the list on demand. */
+function CheckFindings({ issues }: { issues: Issue[] }) {
+  const [open, setOpen] = useState(false);
+  const shown = issues.slice(0, 20);
+  if (!issues.length)
+    return (
+      <div className="check-findings clean">
+        <span className="check-icon">
+          <CheckCircle2 size={17} />
+        </span>
+        <div>
+          <strong>Проверката не откри проблеми</strong>
+          <small>Всички редове са прочетени без предупреждения.</small>
+        </div>
+      </div>
+    );
+  return (
+    <div className={`check-findings ${open ? "open" : ""}`}>
+      <button
+        type="button"
+        className="check-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="check-icon warn">
+          <AlertTriangle size={16} />
+        </span>
+        <span className="check-title">
+          <strong>Предупреждения от проверката</strong>
+          <small>Данните са приети. Прегледайте ги преди създаване.</small>
+        </span>
+        <span className="check-count">{issues.length}</span>
+        <ChevronDown className="check-chevron" size={17} />
+      </button>
+      <div className="check-body">
+        <ol>
+          {shown.map((r, i) => (
+            <li key={i}>
+              <span className="check-row">Ред {r.row}</span>
+              <span className="check-field">{r.field}</span>
+              <span className="check-message">{r.message}</span>
+            </li>
+          ))}
+        </ol>
+        {issues.length > shown.length && (
+          <p className="check-more">
+            Показани са първите {shown.length} от {issues.length}.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Typed-in shifts and stops, as the two files an upload would give. */
+function manualFiles(shifts: ManualShift[], stops: ManualStop[]): BusinessFiles {
+  const files: BusinessFiles = {
+    beforeOee: { name: "ръчно-въведени-смени.csv", text: shiftsCsv(shifts) },
+  };
+  if (stops.length)
+    files.beforeDowntime = {
+      name: "ръчно-въведени-престои.csv",
+      text: stopsCsv(stops),
+    };
+  return files;
 }
