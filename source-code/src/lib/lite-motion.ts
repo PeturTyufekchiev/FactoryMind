@@ -63,10 +63,29 @@ export function resolveLiteMotion(choice: LiteMotionChoice, software: boolean) {
   return choice === "on" || (choice === "auto" && software);
 }
 
+/**
+ * A modest computer with a working graphics card: animations stay, only the
+ * costly blur behind panels goes and the simulator redraws less often.
+ */
+export function weakHardware(
+  info: { hardwareConcurrency?: number; deviceMemory?: number } = navigator,
+) {
+  return (
+    (info.hardwareConcurrency ?? 8) <= 4 || (info.deviceMemory ?? 8) <= 4
+  );
+}
+
+export const lowPowerActive = () =>
+  document.documentElement.classList.contains("low-power");
+
 /** Sets or clears the root class that the light-motion styles key on. */
 export function applyLiteMotion(choice = readLiteMotionChoice()) {
   const lite = resolveLiteMotion(choice, choice === "auto" && softwareRendering());
   document.documentElement.classList.toggle(CLASS_NAME, lite);
+  document.documentElement.classList.toggle(
+    "low-power",
+    choice === "auto" && !lite && weakHardware(),
+  );
   return lite;
 }
 

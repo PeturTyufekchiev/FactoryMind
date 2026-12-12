@@ -3502,3 +3502,16 @@ html.lite-motion .achievement-toast.leaving {
   margin-top: 2px;
   color: var(--amber);
 }
+
+/* Animations out of view wait; weak computers skip the blur behind panels. */
+.offscreen,
+.offscreen *,
+.offscreen *::before,
+.offscreen *::after {
+  animation-play-state: paused !important;
+}
+html.low-power *,
+html.low-power *::before,
+html.low-power *::after {
+  backdrop-filter: none !important;
+}
