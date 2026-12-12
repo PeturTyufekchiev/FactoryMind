@@ -1,5 +1,5 @@
 import { createElement, useContext, type ElementType } from "react";
-import { jsx as original, Fragment } from "react/jsx-runtime";
+import { jsx as single, jsxs as many, Fragment } from "react/jsx-runtime";
 import { LocaleContext } from "./context";
 import { translate } from "./translate";
 export { Fragment };
@@ -18,9 +18,11 @@ const fields = new Set([
 function Localized({
   tag,
   properties,
+  original,
 }: {
   tag: ElementType;
   properties: Record<string, unknown>;
+  original: typeof single;
 }) {
   const { language } = useContext(LocaleContext);
   if (language === "bg") return original(tag, properties);
@@ -33,7 +35,8 @@ function Localized({
   }
   return original(tag, props);
 }
-export function jsx(
+function build(
+  original: typeof single,
   tag: ElementType,
   props: Record<string, unknown>,
   key?: string,
@@ -48,7 +51,18 @@ export function jsx(
             v.some((s) => typeof s === "string" && /[А-Яа-я]/.test(s)))),
     )
   )
-    return createElement(Localized, { tag, properties: props, key });
+    return createElement(Localized, { tag, properties: props, original, key });
   return original(tag, props, key);
 }
-export const jsxs = jsx;
+export const jsx = (
+  tag: ElementType,
+  props: Record<string, unknown>,
+  key?: string,
+) => build(single, tag, props, key);
+/** Children written out in the source: React must not ask them for keys. */
+export const jsxs = (
+  tag: ElementType,
+  props: Record<string, unknown>,
+  key?: string,
+) => build(many, tag, props, key);
+

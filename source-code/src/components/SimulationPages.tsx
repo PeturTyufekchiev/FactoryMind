@@ -1,3 +1,4 @@
+import { lowPowerActive } from "../lib/lite-motion";
 import { breakdownDemoName, demoFailureHypothesis, hasBreakdownDemo, makeBreakdownDemo } from "../domain/breakdown-demo";
 import { fieldExample } from "../domain/field-examples";
 import { FieldExample } from "./FieldExample";
@@ -221,8 +222,10 @@ export function Simulator({
   }, [config]);
   useEffect(() => {
     if (!running) return;
+    // Weak computers redraw five times a second instead of ten; same speed.
+    const tick = lowPowerActive() ? 200 : 100;
     const timer = window.setInterval(() => {
-      fractional.current += speed / 10;
+      fractional.current += (speed * tick) / 1000;
       const step = Math.floor(fractional.current);
       fractional.current -= step;
       if (step)
@@ -231,7 +234,7 @@ export function Simulator({
             ? advanceToFailure(config, current, step)
             : advanceSimulation(config, current, step),
         );
-    }, 100);
+    }, tick);
     return () => clearInterval(timer);
   }, [running, speed, config, pauseOnFailure]);
   useEffect(() => {

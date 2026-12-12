@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { detectSoftwareRendering, resolveLiteMotion } from "./lite-motion";
+import {
+  detectSoftwareRendering,
+  resolveLiteMotion,
+  weakHardware,
+} from "./lite-motion";
 
 function canvasWith(renderer: string | null) {
   return {
@@ -30,5 +34,14 @@ describe("light motion", () => {
     expect(resolveLiteMotion("auto", false)).toBe(false);
     expect(resolveLiteMotion("off", true)).toBe(false);
     expect(resolveLiteMotion("on", false)).toBe(true);
+  });
+});
+
+describe("weak hardware", () => {
+  it("counts few cores or little memory, not an ordinary computer", () => {
+    expect(weakHardware({ hardwareConcurrency: 4 })).toBe(true);
+    expect(weakHardware({ hardwareConcurrency: 8, deviceMemory: 4 })).toBe(true);
+    expect(weakHardware({ hardwareConcurrency: 8, deviceMemory: 8 })).toBe(false);
+    expect(weakHardware({})).toBe(false);
   });
 });

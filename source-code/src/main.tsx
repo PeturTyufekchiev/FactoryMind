@@ -21,7 +21,9 @@ import "./grid.css";
 import "./polish.css";
 import "./entrance.css";
 import { applyLiteMotion } from "./lib/lite-motion";
+import { pauseOffscreenAnimations } from "./lib/pause-offscreen";
 applyLiteMotion();
+pauseOffscreenAnimations();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <LocaleProvider>
