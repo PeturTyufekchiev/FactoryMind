@@ -71,6 +71,18 @@ export function BusinessTeam({ business }: { business: Business }) {
     [message, setMessage] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  /** An avatar does what its row does: opens that member's role choice. */
+  function openRole(id: string) {
+    const select = document.getElementById(`role-${id}`);
+    if (!(select instanceof HTMLSelectElement) || select.disabled) return;
+    select.scrollIntoView({ block: "nearest" });
+    select.focus();
+    try {
+      select.showPicker();
+    } catch {
+      /* No picker in this browser: the focused list still works by keyboard. */
+    }
+  }
   async function load() {
     if (!supabase || business.storage !== "cloud") return;
     const [m, p] = await Promise.all([
@@ -175,31 +187,34 @@ export function BusinessTeam({ business }: { business: Business }) {
             <div
               className="avatar-fan"
               role="group"
-              tabIndex={0}
               aria-label={`Екип: ${members.map((m) => m.display_name || "Член на екипа").join(", ")}`}
             >
               {members.slice(0, 5).map((m, i) => {
                 const name = m.display_name || "Член на екипа";
                 return (
-                  <span
+                  <button
+                    type="button"
                     key={m.user_id}
                     className="avatar-chip"
                     style={{ "--i": i } as CSSProperties}
                     data-name={name}
-                    aria-hidden="true"
+                    aria-label={`Роля на ${name}`}
+                    onClick={() => openRole(m.user_id)}
                   >
                     {initials(name)}
-                  </span>
+                  </button>
                 );
               })}
               {members.length > 5 && (
-                <span
+                <button
+                  type="button"
                   className="avatar-chip more"
                   style={{ "--i": 5 } as CSSProperties}
-                  aria-hidden="true"
+                  aria-label="Покажи останалите"
+                  onClick={() => openRole(members[5].user_id)}
                 >
                   +{members.length - 5}
-                </span>
+                </button>
               )}
             </div>
           )}
@@ -208,6 +223,7 @@ export function BusinessTeam({ business }: { business: Business }) {
               <div className="stat-row" key={m.user_id}>
                 <strong>{m.display_name || "Член на екипа"}</strong>
                 <select
+                  id={`role-${m.user_id}`}
                   aria-label={`Роля на ${m.display_name || "член на екипа"}`}
                   value={m.role}
                   disabled={busy}
