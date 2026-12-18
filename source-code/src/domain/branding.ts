@@ -43,8 +43,11 @@ export function defaultLogo(id: string): BusinessLogo {
             : "robot",
   };
 }
-/** Normalize a user upload to a bounded PNG. No external image URLs or executable SVGs. */
-export async function readLogo(file: File): Promise<BusinessLogo> {
+/** Draw a user upload on a 256 px square. No external image URLs or executable SVGs. */
+async function readSquare(
+  file: File,
+  fit: "contain" | "cover",
+): Promise<HTMLCanvasElement> {
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
     throw Error("Изберете PNG, JPEG или WebP изображение.");
   if (file.size > 2 * 1024 * 1024)
@@ -58,7 +61,14 @@ export async function readLogo(file: File): Promise<BusinessLogo> {
     canvas.height = 256;
     const context = canvas.getContext("2d");
     if (!context) throw Error("Браузърът не поддържа обработка на снимки.");
-    const scale = Math.min(256 / bitmap.width, 256 / bitmap.height);
+    if (fit === "cover") {
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, 256, 256);
+    }
+    const scale = Math[fit === "cover" ? "max" : "min"](
+      256 / bitmap.width,
+      256 / bitmap.height,
+    );
     context.drawImage(
       bitmap,
       (256 - bitmap.width * scale) / 2,
@@ -66,14 +76,21 @@ export async function readLogo(file: File): Promise<BusinessLogo> {
       bitmap.width * scale,
       bitmap.height * scale,
     );
-    const logo = {
-      kind: "upload" as const,
-      value: canvas.toDataURL("image/png"),
-    };
-    if (!validLogo(logo))
-      throw Error("Изображението е твърде сложно. Изберете по-просто лого.");
-    return logo;
+    return canvas;
   } finally {
     bitmap.close();
   }
+}
+export async function readLogo(file: File): Promise<BusinessLogo> {
+  const logo = {
+    kind: "upload" as const,
+    value: (await readSquare(file, "contain")).toDataURL("image/png"),
+  };
+  if (!validLogo(logo))
+    throw Error("Изображението е твърде сложно. Изберете по-просто лого.");
+  return logo;
+}
+/** A person's photo: cropped to the centre, as a small JPEG without metadata. */
+export async function readPhoto(file: File): Promise<string> {
+  return (await readSquare(file, "cover")).toDataURL("image/jpeg", 0.85);
 }

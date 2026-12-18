@@ -121,6 +121,7 @@ import { ProfileMenu } from "./components/ProfileMenu";
 import { FactorySettings } from "./components/FactorySettings";
 import { FactoryLayoutEditor } from "./components/FactoryLayoutEditor";
 import { BusinessAvatar } from "./components/BusinessAvatar";
+import { ProfilePhoto } from "./components/ProfilePhoto";
 import { BusinessBranding } from "./components/BusinessBranding";
 import { useBusinessBranding } from "./lib/branding";
 import type { BusinessLogo } from "./domain/branding";
@@ -1436,6 +1437,7 @@ function Settings({
           </Field>
         </Panel>
         <Panel id="profile-settings" title="Профил">
+          {user && <ProfilePhoto userId={user.id} name={name} />}
           <Field label="Име">
             <input
               value={user ? draft : "Референтен режим"}

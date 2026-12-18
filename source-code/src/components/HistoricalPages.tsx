@@ -20,6 +20,7 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  Legend,
   ResponsiveContainer,
   ReferenceLine,
   ComposedChart,
@@ -273,58 +274,6 @@ export function Overview({
           </div>
         </div>
       </div>
-      <section className="production-summary">
-        <strong>Какво произвежда {factory.name}?</strong>
-        <p>
-          {factory.product} · {factory.sector}
-          {factory.about?.unit && ` · ${factory.about.unit}`}
-        </p>
-        {factory.about?.description && (
-          <p className="factory-about-description">
-            {factory.about.description}
-          </p>
-        )}
-        {factory.about?.goal && (
-          <p>
-            <strong>Цел:</strong> {factory.about.goal}
-          </p>
-        )}
-        {factory.about?.quality && (
-          <p>
-            <strong>Годно изделие:</strong> {factory.about.quality}
-          </p>
-        )}
-        {factory.about?.notes && (
-          <p className="factory-about-description">
-            <strong>Бележки:</strong> {factory.about.notes}
-          </p>
-        )}
-        <small>
-          {factory.id.startsWith("firm-") &&
-          factory.baseline.machines.map((m) => m.name).join("|") ===
-            "Подготовка|Обработка"
-            ? "Примерна подредба:"
-            : "Процес:"}{" "}
-          {factory.baseline.machines.map((m) => m.name).join(" → ")}
-        </small>
-        <details>
-          <summary>Оборудване и модели</summary>
-          {factory.baseline.machines.map((m) => (
-            <p key={m.id}>
-              {m.name}:{" "}
-              {equipmentMode(m) === "generic"
-                ? "Базова машина · моделни допускания" +
-                  (m.model
-                    ? " · " +
-                      [m.manufacturer, m.model].filter(Boolean).join(" ")
-                    : "")
-                : [m.manufacturer, m.model].filter(Boolean).join(" · ")}
-            </p>
-          ))}
-        </details>
-      </section>
-      <FactoryPulse shifts={shifts} />
-      <WeeklySummary shifts={shifts} stops={stops} />
       <div className="overview-section-label">
         <span>01 / ПРОИЗВОДСТВО В ЧИСЛА</span>
         <span>ИЗБРАНИЯТ ПЕРИОД · ИЗЧИСЛЕНИ ДАННИ</span>
@@ -352,6 +301,8 @@ export function Overview({
           <span>{number(m.scrap)} бракувани бройки</span>
         </Kpi>
       </div>
+      <FactoryPulse shifts={shifts} />
+      <WeeklySummary shifts={shifts} stops={stops} />
       <div className="overview-main">
         <Panel
           title="Ритъмът на производството"
@@ -383,13 +334,13 @@ export function Overview({
           <Factor
             label="Производителност"
             value={m.performance}
-            color={c.purple}
+            color={c.cyan}
             description="Общо / идеално количество*"
           />
           <Factor
             label="Качество"
             value={m.quality}
-            color={c.green}
+            color={c.cyan}
             description="Добри / общо бройки"
           />
           <p className="micro muted factor-note">
@@ -465,6 +416,56 @@ export function Overview({
           </button>
         </Panel>
       </div>
+      <section className="production-summary">
+        <strong>Какво произвежда {factory.name}?</strong>
+        <p>
+          {factory.product} · {factory.sector}
+          {factory.about?.unit && ` · ${factory.about.unit}`}
+        </p>
+        {factory.about?.description && (
+          <p className="factory-about-description">
+            {factory.about.description}
+          </p>
+        )}
+        {factory.about?.goal && (
+          <p>
+            <strong>Цел:</strong> {factory.about.goal}
+          </p>
+        )}
+        {factory.about?.quality && (
+          <p>
+            <strong>Годно изделие:</strong> {factory.about.quality}
+          </p>
+        )}
+        {factory.about?.notes && (
+          <p className="factory-about-description">
+            <strong>Бележки:</strong> {factory.about.notes}
+          </p>
+        )}
+        <small>
+          {factory.id.startsWith("firm-") &&
+          factory.baseline.machines.map((m) => m.name).join("|") ===
+            "Подготовка|Обработка"
+            ? "Примерна подредба:"
+            : "Процес:"}{" "}
+          {factory.baseline.machines.map((m) => m.name).join(" → ")}
+        </small>
+        <details>
+          <summary>Оборудване и модели</summary>
+          {factory.baseline.machines.map((m) => (
+            <p key={m.id}>
+              {m.name}:{" "}
+              {equipmentMode(m) === "generic"
+                ? "Базова машина · моделни допускания" +
+                  (m.model
+                    ? " · " +
+                      [m.manufacturer, m.model].filter(Boolean).join(" ")
+                    : "")
+                : [m.manufacturer, m.model].filter(Boolean).join(" · ")}
+            </p>
+          ))}
+        </details>
+      </section>
       <div className="provenance">
         <Database size={13} /> {factory.source.attribution}{" "}
         <span>Измервания ≠ симулационни допускания</span>
@@ -528,6 +529,13 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
                   contentStyle={tooltipStyle}
                   formatter={(v) => `${number(Number(v), 2)}%`}
                 />
+                <Legend
+                  iconType="circle"
+                  itemSorter={null}
+                  iconSize={8}
+                  wrapperStyle={{ fontSize: 12 }}
+                  formatter={(label) => <span className="muted">{label}</span>}
+                />
                 <Bar
                   isAnimationActive={false}
                   name="Среден записан OEE"
@@ -540,7 +548,7 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
                   isAnimationActive={false}
                   name="Наличност · отношение на суми"
                   dataKey="availability"
-                  fill={c.purple}
+                  fill="color-mix(in srgb, var(--cyan) 60%, var(--surface))"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={38}
                 />
@@ -548,7 +556,7 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
                   isAnimationActive={false}
                   name="Качество · отношение на суми"
                   dataKey="quality"
-                  fill={c.green}
+                  fill="color-mix(in srgb, var(--cyan) 30%, var(--surface))"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={38}
                 />

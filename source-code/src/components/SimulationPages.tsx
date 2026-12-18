@@ -366,16 +366,12 @@ export function Simulator({
           </button>
         )}
         <button
-          className="button primary"
+          className="button subtle"
           disabled={running || state.seconds > 0}
           onClick={() => setConfig(randomScenario(factory.baseline))}
         >
           <Sparkles size={16} /> Случайни начални стойности
         </button>
-        <span className="micro muted">
-          Умерени отклонения около базата на фабриката; буферите и времето се
-          запазват. Това не са измервания. След старт първо нулирайте.
-        </span>
         <button
           className="button subtle"
           onClick={() =>
@@ -392,6 +388,10 @@ export function Simulator({
         >
           Настрой подредбата на линията <ArrowRight size={15} />
         </button>
+        <span className="micro muted">
+          Умерени отклонения около базата на фабриката; буферите и времето се
+          запазват. Това не са измервания. След старт първо нулирайте.
+        </span>
       </div>
       <div className="sim-command">
         <div className="clock">
