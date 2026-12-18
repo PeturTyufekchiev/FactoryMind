@@ -17,7 +17,7 @@
   --shadow: 0 8px 32px #0206100c;
   background: var(--bg);
   color: var(--text);
-  font-size: 13px;
+  font-size: 14px;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -113,7 +113,7 @@ strong {
   font-weight: 600;
 }
 small {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
 }
 svg {
@@ -126,7 +126,7 @@ button svg {
   color: var(--muted);
 }
 .micro {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.7;
 }
 .block {
@@ -168,7 +168,7 @@ button svg {
   display: inline-block;
 }
 .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 1.8px;
   color: var(--muted);
@@ -187,7 +187,7 @@ button svg {
   border: 1px solid transparent;
   border-radius: 7px;
   padding: 8px 13px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   transition:
     background 0.15s,
@@ -216,7 +216,7 @@ button svg {
 }
 .button.small {
   min-height: 28px;
-  font-size: 10px;
+  font-size: 12px;
   padding: 5px 10px;
 }
 .danger {
@@ -235,7 +235,7 @@ button svg {
   align-items: center;
   gap: 8px;
   color: var(--cyan);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 .text-button:hover {
@@ -275,7 +275,7 @@ button svg {
   border-radius: 5px;
   color: var(--muted);
   padding: 4px 7px;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.5;
   font-weight: 500;
   white-space: nowrap;
@@ -325,14 +325,16 @@ button svg {
 }
 .brand small {
   display: block;
-  font-size: 6.5px;
-  letter-spacing: 2px;
+  font-size: 9px;
+  letter-spacing: 1px;
   font-weight: 500;
   color: var(--muted);
   margin-top: 7px;
+  white-space: nowrap;
 }
 .brand-mark {
   display: flex;
+  flex: none;
   width: 35px;
   height: 39px;
   align-items: center;
@@ -353,7 +355,7 @@ button svg {
   padding: 11px 8px;
 }
 .workspace-avatar {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--cyan);
   background: #22d3ee10;
@@ -362,18 +364,18 @@ button svg {
   border-radius: 5px;
 }
 .workspace strong {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: -0.1px;
   display: block;
 }
 .workspace small {
   display: block;
-  font-size: 8px;
+  font-size: 11px;
   color: var(--faint);
   margin-top: 3px;
 }
 .nav-section-label {
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 1.5px;
   color: var(--faint);
@@ -390,9 +392,9 @@ button svg {
   border-radius: 6px;
   text-align: left;
   color: var(--muted);
-  font-size: 11px;
-  padding: 12px 10px;
-  margin: 3px 0;
+  font-size: 13px;
+  padding: 10px;
+  margin: 2px 0;
   position: relative;
   transition:
     background 0.15s,
@@ -418,7 +420,7 @@ button svg {
   border-radius: 0 2px 2px 0;
 }
 .nav-new {
-  font-size: 7px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.5px;
   border: 1px solid #22d3ee25;
@@ -448,10 +450,10 @@ button svg {
   margin-bottom: 12px;
 }
 .sidebar-note strong {
-  font-size: 11px;
+  font-size: 13px;
 }
 .sidebar-note p {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--muted);
   margin: 7px 0 8px;
@@ -461,7 +463,7 @@ button svg {
   border: 0;
   color: var(--cyan);
   padding: 0;
-  font-size: 10px;
+  font-size: 12px;
   display: flex;
   gap: 30px;
   align-items: center;
@@ -486,20 +488,21 @@ button svg {
   border-radius: 50%;
   background: #2b3a4f;
   border: 1px solid #496078;
-  font-size: 11px;
+  font-size: 13px;
   color: #d4e0f0;
   width: 31px;
   height: 31px;
 }
 .user-card strong {
-  font-size: 10px;
+  font-size: 12px;
   display: block;
   max-width: 135px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .user-card small {
-  font-size: 8px;
+  font-size: 11px;
+  letter-spacing: -0.2px;
   color: var(--faint);
   display: block;
 }
@@ -524,7 +527,7 @@ button svg {
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
 }
 .breadcrumbs b {
@@ -543,7 +546,7 @@ button svg {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   border-right: 1px solid var(--border);
   padding-right: 18px;
@@ -554,7 +557,7 @@ button svg {
 .top-avatar {
   width: 27px;
   height: 27px;
-  font-size: 10px;
+  font-size: 12px;
   background: linear-gradient(140deg, #3c5b6f, #243449);
 }
 .main-content {
@@ -583,7 +586,7 @@ button svg {
   border-radius: 4px;
   padding: 7px 14px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
@@ -600,7 +603,7 @@ button svg {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 10px;
+  font-size: 12px;
   margin-left: auto;
 }
 .date-filters label {
@@ -612,19 +615,19 @@ button svg {
   color: var(--faint);
 }
 .date-filters input {
-  font-size: 10px;
+  font-size: 12px;
   padding: 7px 8px;
   min-height: 32px;
   width: 127px;
   background: transparent;
 }
 .export-button {
-  font-size: 10px;
+  font-size: 12px;
   min-height: 32px;
 }
 .dataset-context {
   color: var(--faint);
-  font-size: 9px;
+  font-size: 11px;
   margin-bottom: 28px;
 }
 .intro {
@@ -636,7 +639,7 @@ button svg {
 }
 .intro p {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   margin: 0;
   line-height: 1.8;
 }
@@ -647,7 +650,7 @@ button svg {
   border: 1px solid var(--border);
   border-radius: 7px;
   padding: 11px 13px;
-  font-size: 10px;
+  font-size: 12px;
   flex-shrink: 0;
   color: var(--muted);
 }
@@ -656,7 +659,7 @@ button svg {
 }
 .source-tag small {
   display: block;
-  font-size: 8px;
+  font-size: 11px;
   color: var(--faint);
   margin-top: 4px;
 }
@@ -681,7 +684,7 @@ button svg {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--muted);
 }
@@ -700,7 +703,7 @@ button svg {
   font-variant-numeric: tabular-nums;
 }
 .kpi-value > span {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0;
   color: var(--muted);
   margin-left: 6px;
@@ -734,7 +737,7 @@ button svg {
   color: var(--cyan);
 }
 .kpi-foot {
-  font-size: 8px;
+  font-size: 11px;
   color: var(--faint);
   display: flex;
   align-items: center;
@@ -746,7 +749,7 @@ button svg {
 .trend-down {
   display: inline-flex;
   align-items: center;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 500;
   gap: 1px;
 }
@@ -773,15 +776,15 @@ button svg {
   margin-bottom: 19px;
 }
 .panel-head .eyebrow {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1.3px;
   margin-bottom: 7px;
 }
 .panel p {
-  font-size: 12px;
+  font-size: 13px;
 }
 .panel .note p {
-  font-size: 11px;
+  font-size: 13px;
 }
 .overview-main {
   display: grid;
@@ -804,7 +807,7 @@ button svg {
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 8px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .chart-legend i {
@@ -822,11 +825,11 @@ button svg {
   margin-top: 12px;
   padding-top: 12px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.8;
 }
 .chart-footer .text-button {
-  font-size: 9px;
+  font-size: 11px;
 }
 .chart-footer > span {
   display: inline-flex;
@@ -852,7 +855,7 @@ button svg {
   align-items: center;
   justify-content: space-between;
   gap: 9px;
-  font-size: 11px;
+  font-size: 13px;
   margin-bottom: 6px;
 }
 .factor-top strong {
@@ -861,13 +864,13 @@ button svg {
   letter-spacing: -0.4px;
 }
 .factor small {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--faint);
   display: block;
 }
 .factor-note {
   margin: 16px 0 0;
-  font-size: 8px !important;
+  font-size: 11px !important;
   line-height: 1.7 !important;
 }
 .factory-viewport {
@@ -925,7 +928,7 @@ button svg {
   font-size: 15px;
 }
 .overview-bottom p {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
 }
 .insight-bar {
@@ -945,7 +948,7 @@ button svg {
   gap: 7px;
   align-items: center;
   color: var(--faint);
-  font-size: 8px;
+  font-size: 11px;
   margin-bottom: 15px;
 }
 .provenance > span {
@@ -973,11 +976,11 @@ table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 11px;
+  font-size: 13px;
   white-space: nowrap;
 }
 th {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   font-weight: 500;
   padding: 11px 12px;
@@ -996,7 +999,7 @@ tbody tr:hover {
   background: #899bb405;
 }
 td small {
-  font-size: 9px;
+  font-size: 11px;
 }
 .table-icon {
   display: inline;
@@ -1033,7 +1036,7 @@ td small {
   gap: 15px;
 }
 .recommendation-index {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--cyan);
   border: 1px solid #22d3ee22;
@@ -1047,7 +1050,7 @@ td small {
   font-size: 14px;
 }
 .recommendation p {
-  font-size: 11px;
+  font-size: 13px;
 }
 .stat-row {
   display: flex;
@@ -1056,7 +1059,7 @@ td small {
   gap: 16px;
   padding: 16px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.7;
 }
 .stat-row > span:first-child {
@@ -1076,7 +1079,7 @@ td small {
   background: #22d3ee06;
   color: var(--muted);
   padding: 13px 14px;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.85;
   border-radius: 7px;
   margin: 16px 0;
@@ -1104,7 +1107,7 @@ td small {
   text-align: center;
   padding: 42px 16px;
   color: var(--faint);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.8;
 }
 input,
@@ -1126,16 +1129,16 @@ input[type="number"] {
 }
 input[type="file"] {
   max-width: 100%;
-  font-size: 10px;
+  font-size: 12px;
 }
 select {
-  font-size: 11px;
+  font-size: 13px;
 }
 .field {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   margin-bottom: 17px;
   line-height: 1.7;
@@ -1143,10 +1146,10 @@ select {
 .field input,
 .field select {
   width: 100%;
-  font-size: 12px;
+  font-size: 13px;
 }
 .field small {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--faint);
 }
 .form-grid {
@@ -1175,14 +1178,14 @@ select {
   margin-bottom: 8px;
 }
 .upload-zone > strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 .upload-zone > span {
   color: var(--faint);
-  font-size: 10px;
+  font-size: 12px;
 }
 .upload-zone input {
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 8px;
   cursor: pointer;
   max-width: 245px;
@@ -1211,7 +1214,7 @@ select {
 }
 .source-card p {
   color: var(--faint);
-  font-size: 9px;
+  font-size: 11px;
   margin-bottom: 9px;
 }
 .source-card ~ .button {
@@ -1240,7 +1243,7 @@ select {
   font-weight: 500;
 }
 .quality-grid span {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
 }
 .quality-grid svg {
@@ -1255,10 +1258,10 @@ select {
   margin-bottom: 20px;
 }
 .issue-list span {
-  font-size: 10px;
+  font-size: 12px;
 }
 .issue-list p {
-  font-size: 10px;
+  font-size: 12px;
   margin: 4px 0 14px;
 }
 .methodology-grid {
@@ -1273,12 +1276,12 @@ select {
   font-size: 16px;
 }
 .methodology-grid p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .formula {
   font-family: ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 13px;
   background: var(--bg);
   border: 1px solid var(--border);
   border-left: 2px solid var(--cyan);
@@ -1304,7 +1307,7 @@ select {
   gap: 10px;
 }
 .clock > span:nth-child(2) {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1px;
   color: var(--muted);
 }
@@ -1322,7 +1325,7 @@ select {
 }
 .clock small {
   color: var(--faint);
-  font-size: 10px;
+  font-size: 12px;
 }
 .sim-progress {
   height: 2px;
@@ -1350,7 +1353,7 @@ select {
 }
 .factory-panel-top > .eyebrow {
   margin-bottom: 0;
-  font-size: 8px;
+  font-size: 11px;
 }
 .factory-legend {
   display: flex;
@@ -1364,7 +1367,7 @@ select {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 8px;
+  font-size: 11px;
   color: var(--muted);
 }
 .factory-legend i {
@@ -1398,7 +1401,7 @@ select {
   letter-spacing: -1px;
 }
 .balance-equation span {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   display: block;
   margin-top: 8px;
@@ -1415,7 +1418,7 @@ select {
   grid-template-columns: 1.2fr 1fr 70px;
   align-items: center;
   gap: 12px;
-  font-size: 10px;
+  font-size: 12px;
   margin: 16px 0;
 }
 .buffer-list > div > span {
@@ -1434,7 +1437,7 @@ select {
   border-radius: 4px;
 }
 .buffer-list strong {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   font-weight: 400;
   text-align: right;
@@ -1442,7 +1445,7 @@ select {
 .config-table input {
   max-width: 120px;
   min-width: 65px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .config-table th {
   white-space: normal;
@@ -1454,7 +1457,7 @@ select {
   min-width: 160px;
 }
 .machine-number {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--faint);
   margin-right: 10px;
 }
@@ -1488,7 +1491,7 @@ select {
   margin-bottom: 15px;
 }
 .locked p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .app-footer {
@@ -1498,7 +1501,7 @@ select {
   display: flex;
   justify-content: space-between;
   gap: 20px;
-  font-size: 8px;
+  font-size: 11px;
   color: var(--faint);
 }
 .app-footer > span:first-child {
@@ -1522,7 +1525,7 @@ select {
   margin-bottom: 30px;
 }
 .app-loading p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .spin {
@@ -1600,7 +1603,7 @@ select {
 }
 .login-copy p {
   color: #899bb4;
-  font-size: 13px;
+  font-size: 14px;
 }
 .login-grid-art {
   height: 220px;
@@ -1618,7 +1621,7 @@ select {
   margin: 30px 0;
 }
 .login-grid-art > span {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 3px;
   color: #617b95;
 }
@@ -1639,7 +1642,7 @@ select {
   margin: 30px 0 13px;
 }
 .login-form p {
-  font-size: 11px;
+  font-size: 13px;
 }
 .login-form form {
   margin: 27px 0;
@@ -1745,10 +1748,10 @@ select {
     padding: 16px 14px;
   }
   .workspace strong {
-    font-size: 8px;
+    font-size: 11px;
   }
   .nav-item {
-    font-size: 10px;
+    font-size: 12px;
     gap: 10px;
   }
   .nav-item.active:before {
@@ -1764,7 +1767,7 @@ select {
     font-size: 25px;
   }
   .kpi-label {
-    font-size: 9px;
+    font-size: 11px;
   }
   .overview-main,
   .overview-bottom {
@@ -1778,7 +1781,7 @@ select {
     gap: 9px;
   }
   .panel-head h2 {
-    font-size: 13px;
+    font-size: 14px;
   }
   .factory-viewport {
     margin-left: -17px;
@@ -1795,13 +1798,13 @@ select {
     height: 54px;
   }
   .factor-top strong {
-    font-size: 13px;
+    font-size: 14px;
   }
   .factor-top {
-    font-size: 10px;
+    font-size: 12px;
   }
   .factor small {
-    font-size: 8px;
+    font-size: 11px;
   }
   .date-filters {
     gap: 7px;
@@ -1813,7 +1816,7 @@ select {
     gap: 12px;
   }
   .chart-legend {
-    font-size: 7px;
+    font-size: 11px;
   }
   .sim-detail-grid {
     grid-template-columns: 1fr 1.5fr;
@@ -1828,10 +1831,10 @@ select {
     font-size: 27px;
   }
   .provenance {
-    font-size: 7px;
+    font-size: 11px;
   }
   .topbar .research-badge {
-    font-size: 8px;
+    font-size: 11px;
   }
   .two-columns {
     gap: 16px;
@@ -1843,7 +1846,7 @@ select {
     font-size: 21px;
   }
   .buffer-list > div {
-    font-size: 9px;
+    font-size: 11px;
   }
 }
 @media (max-width: 1000px) {
@@ -1911,7 +1914,7 @@ select {
     font-size: 29px;
   }
   .kpi-foot {
-    font-size: 9px;
+    font-size: 11px;
   }
   .two-columns,
   .sim-detail-grid,
@@ -1937,7 +1940,7 @@ select {
     margin-left: auto;
   }
   .provenance {
-    font-size: 8px;
+    font-size: 11px;
   }
   .provenance > span {
     display: none;
@@ -1967,7 +1970,7 @@ select {
     margin-left: 0;
   }
   .chart-legend {
-    font-size: 8px;
+    font-size: 11px;
   }
 }
 @media (max-width: 760px) {
@@ -2011,7 +2014,7 @@ select {
     gap: 8px;
   }
   .research-badge {
-    font-size: 8px;
+    font-size: 11px;
     padding-right: 10px;
   }
   .main-content {
@@ -2026,19 +2029,19 @@ select {
     letter-spacing: -0.9px;
   }
   .intro p {
-    font-size: 11px;
+    font-size: 13px;
     max-width: 430px;
   }
   .intro .eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 1.4px;
   }
   .intro > .button,
   .intro > .badge {
-    font-size: 8px;
+    font-size: 11px;
   }
   .dataset-context {
-    font-size: 8px;
+    font-size: 11px;
     margin-bottom: 25px;
   }
   .filterbar {
@@ -2047,7 +2050,7 @@ select {
   }
   .segmented button {
     padding: 6px 12px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .date-filters {
     gap: 5px;
@@ -2055,7 +2058,7 @@ select {
   .date-filters input {
     width: 119px;
     padding: 6px;
-    font-size: 9px;
+    font-size: 11px;
   }
   .kpi-grid {
     gap: 10px;
@@ -2070,10 +2073,10 @@ select {
     margin: 16px 0 12px;
   }
   .kpi-foot {
-    font-size: 8px;
+    font-size: 11px;
   }
   .kpi-label {
-    font-size: 9px;
+    font-size: 11px;
   }
   .panel {
     margin-bottom: 17px;
@@ -2089,13 +2092,13 @@ select {
     height: 48px;
   }
   .factor-top {
-    font-size: 9px;
+    font-size: 11px;
   }
   .factor-top strong {
-    font-size: 13px;
+    font-size: 14px;
   }
   .factor small {
-    font-size: 7px;
+    font-size: 11px;
   }
   .factor {
     gap: 3px;
@@ -2108,13 +2111,13 @@ select {
     min-width: 800px;
   }
   .chart-footer {
-    font-size: 8px;
+    font-size: 11px;
   }
   .chart-footer .text-button {
-    font-size: 8px;
+    font-size: 11px;
   }
   .app-footer {
-    font-size: 7px;
+    font-size: 11px;
     flex-direction: column;
     gap: 8px;
     margin-top: 24px;
@@ -2146,15 +2149,15 @@ select {
     font-size: 22px;
   }
   .clock small {
-    font-size: 8px;
+    font-size: 11px;
   }
   .sim-command .button {
     padding: 7px 10px;
     min-height: 32px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .sim-command select {
-    font-size: 9px;
+    font-size: 11px;
     padding: 5px;
     min-height: 32px;
   }
@@ -2162,16 +2165,16 @@ select {
     gap: 6px;
   }
   .factory-panel-top .micro {
-    font-size: 8px;
+    font-size: 11px;
   }
   .factory-panel-top .eyebrow {
-    font-size: 7px;
+    font-size: 11px;
   }
   .factory-legend {
     gap: 10px;
   }
   .factory-legend > span {
-    font-size: 7px;
+    font-size: 11px;
   }
   .balance-equation strong {
     font-size: 24px;
@@ -2180,10 +2183,10 @@ select {
     gap: 7px;
   }
   .balance-equation span {
-    font-size: 8px;
+    font-size: 11px;
   }
   .buffer-list > div {
-    font-size: 9px;
+    font-size: 11px;
     gap: 8px;
     grid-template-columns: 1.2fr 1fr 63px;
   }
@@ -2195,7 +2198,7 @@ select {
     grid-column: 1/-1;
   }
   .field {
-    font-size: 10px;
+    font-size: 12px;
   }
   .quality-grid > div {
     padding: 15px 8px;
@@ -2204,13 +2207,13 @@ select {
     font-size: 20px;
   }
   .quality-grid span {
-    font-size: 8px;
+    font-size: 11px;
   }
   .source-card h3 {
     font-size: 15px;
   }
   .stat-row {
-    font-size: 10px;
+    font-size: 12px;
     gap: 12px;
   }
   .stat-row strong {
@@ -2237,7 +2240,7 @@ select {
     margin: 15px 0;
   }
   .login-copy p {
-    font-size: 10px;
+    font-size: 12px;
     margin: 0;
   }
   .login-grid-art {
@@ -2259,10 +2262,10 @@ select {
     margin-top: 25px;
   }
   .sidebar .nav-item {
-    font-size: 11px;
+    font-size: 13px;
   }
   .sidebar .workspace strong {
-    font-size: 9px;
+    font-size: 11px;
   }
   .sidebar .brand {
     font-size: 24px;
@@ -2299,7 +2302,7 @@ select {
     font-size: 24px;
   }
   .intro > .badge {
-    font-size: 8px;
+    font-size: 11px;
   }
   .kpi-value {
     font-size: 25px;
@@ -2308,19 +2311,19 @@ select {
     padding: 15px 12px;
   }
   .kpi-foot {
-    font-size: 7px;
+    font-size: 11px;
   }
   .kpi-label {
-    font-size: 8px;
+    font-size: 11px;
   }
   .panel {
     padding: 16px;
   }
   .panel-head h2 {
-    font-size: 13px;
+    font-size: 14px;
   }
   .panel-head > .badge {
-    font-size: 7px;
+    font-size: 11px;
   }
   .factor {
     flex-direction: column;
@@ -2328,14 +2331,14 @@ select {
     text-align: center;
   }
   .factor-top {
-    font-size: 10px;
+    font-size: 12px;
   }
   .factor-top strong {
     font-size: 15px;
     margin-top: 7px;
   }
   .factor small {
-    font-size: 8px;
+    font-size: 11px;
   }
   .factor svg {
     width: 54px;
@@ -2374,30 +2377,30 @@ select {
     font-size: 20px;
   }
   .balance-equation span {
-    font-size: 7px;
+    font-size: 11px;
   }
   .buffer-list > div {
     grid-template-columns: 1fr 1fr 55px;
-    font-size: 8px;
+    font-size: 11px;
   }
   .buffer-list strong {
-    font-size: 8px;
+    font-size: 11px;
   }
   .provenance {
-    font-size: 7px;
+    font-size: 11px;
     line-height: 1.7;
   }
   .research-badge {
-    font-size: 7px;
+    font-size: 11px;
   }
   .top-avatar {
     display: none;
   }
   .panel .note {
-    font-size: 10px;
+    font-size: 12px;
   }
   .source-card ~ .button {
-    font-size: 10px;
+    font-size: 12px;
   }
   .config-actions > .button-group {
     width: 100%;
@@ -2433,7 +2436,7 @@ select {
   }
   .clock > span:nth-child(2) {
     display: block;
-    font-size: 6px;
+    font-size: 11px;
     letter-spacing: 0.5px;
   }
   .clock strong {
@@ -2478,22 +2481,22 @@ select {
   margin: 0 5px 24px;
 }
 .factory-select > span {
-  font-size: 7px;
+  font-size: 11px;
   letter-spacing: 1.2px;
   color: var(--faint);
   font-weight: 600;
 }
 .factory-select select {
-  font-size: 10px;
+  font-size: 12px;
   width: 100%;
   background: var(--surface2);
   padding: 9px 7px;
 }
 .workspace strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 .workspace small {
-  font-size: 9px;
+  font-size: 11px;
 }
 .sidebar {
   overflow-y: auto;
@@ -2536,13 +2539,13 @@ select {
 }
 .profile-menu-summary > strong {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   margin-bottom: 5px;
 }
 .profile-menu-summary > small {
   display: block;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
   overflow-wrap: anywhere;
   margin-bottom: 9px;
 }
@@ -2556,7 +2559,7 @@ select {
   border-radius: 5px;
   background: none;
   text-align: left;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .profile-dropdown > button:hover,
@@ -2618,7 +2621,7 @@ select {
     min-width: 29px;
   }
   .factory-select > span {
-    font-size: 8px;
+    font-size: 11px;
   }
 }
 /* Client-configured production lines */
@@ -2635,8 +2638,10 @@ select {
 }
 .layout-entry {
   display: flex;
-  justify-content: flex-end;
   margin: -8px 0 16px;
+}
+.layout-entry > .micro {
+  flex-basis: 100%;
 }
 .layout-controls {
   padding: 0;
@@ -2670,10 +2675,10 @@ select {
   color: var(--muted);
 }
 .layout-choice strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 .layout-choice small {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .layout-choice.selected {
@@ -2694,10 +2699,10 @@ select {
   align-items: center;
   gap: 10px;
   margin: 24px 0 15px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .layout-editor-heading h3 {
-  font-size: 13px;
+  font-size: 14px;
 }
 .factory-viewport.layout-preview {
   margin: 0;
@@ -2751,13 +2756,13 @@ select {
 .machine-editor-list .field {
   margin: 0;
   min-width: 0;
-  font-size: 10px;
+  font-size: 12px;
 }
 .machine-editor-list input,
 .machine-editor-list select {
   width: 100%;
   min-width: 0;
-  font-size: 11px;
+  font-size: 13px;
   padding: 9px;
 }
 .machine-editor-list .icon-button {
@@ -2792,7 +2797,7 @@ select {
   padding: 9px;
   color: var(--muted);
   min-height: 34px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .layout-save-bar {
   display: flex;
@@ -2807,7 +2812,7 @@ select {
   flex-wrap: wrap;
 }
 .layout-save-bar .button {
-  font-size: 10px;
+  font-size: 12px;
 }
 .layout-save-bar + .note {
   margin-top: 14px;
@@ -2847,10 +2852,10 @@ select {
     width: 70px;
   }
   .layout-choice strong {
-    font-size: 10px;
+    font-size: 12px;
   }
   .layout-choice small {
-    font-size: 8px;
+    font-size: 11px;
   }
   .machine-editor-list > li {
     grid-template-columns: 22px 24px minmax(0, 1fr);
@@ -3057,17 +3062,17 @@ body {
   padding-bottom: 15px;
   margin-bottom: 22px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   flex-wrap: wrap;
 }
 .business-context strong {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1.4px;
   color: var(--cyan);
 }
 .business-context > span:last-child {
   margin-left: auto;
-  font-size: 9px;
+  font-size: 11px;
 }
 .route-enter > .intro,
 .route-enter > .business-context,
@@ -3203,7 +3208,7 @@ body {
   animation: chip-float 7s ease-in-out infinite;
 }
 .blueprint-chip > span {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1px;
 }
 .chip-source {
@@ -3226,7 +3231,7 @@ body {
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
-  font-size: 7px;
+  font-size: 11px;
   letter-spacing: 2.5px;
   color: #6f9caf;
 }
@@ -3277,7 +3282,7 @@ body {
   margin-bottom: 26px;
 }
 .wizard-sidebar > .eyebrow {
-  font-size: 8px;
+  font-size: 11px;
   color: #6c9aab;
   letter-spacing: 1.6px;
 }
@@ -3293,7 +3298,7 @@ body {
 }
 .wizard-sidebar > p {
   color: #7f96b0;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.8;
 }
 .wizard-sidebar ol {
@@ -3305,7 +3310,7 @@ body {
   gap: 20px;
 }
 .wizard-sidebar li {
-  font-size: 11px;
+  font-size: 13px;
   color: #697f98;
   display: flex;
   align-items: center;
@@ -3318,7 +3323,7 @@ body {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 9px;
+  font-size: 11px;
 }
 .wizard-sidebar li.current {
   color: #d5f7fb;
@@ -3339,7 +3344,7 @@ body {
 }
 .wizard-storage {
   margin-top: auto;
-  font-size: 10px;
+  font-size: 12px;
   color: #91afbf;
   line-height: 1.8;
 }
@@ -3349,7 +3354,7 @@ body {
 }
 .wizard-storage small {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   color: #5f7b92;
   margin-top: 6px;
 }
@@ -3367,7 +3372,7 @@ body {
   border-bottom: 1px solid var(--border);
 }
 .wizard-main > header > .eyebrow {
-  font-size: 8px;
+  font-size: 11px;
   color: var(--faint);
   margin: 0;
 }
@@ -3382,7 +3387,7 @@ body {
   margin-top: auto;
 }
 .wizard-step-label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
 }
 .wizard-body {
@@ -3400,7 +3405,7 @@ body {
   font-weight: 550;
 }
 .wizard-body > .muted {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.9;
   margin-bottom: 24px;
 }
@@ -3448,16 +3453,16 @@ body {
 .business-template small {
   display: block;
   color: var(--faint);
-  font-size: 7px;
+  font-size: 11px;
   letter-spacing: 1px;
 }
 .business-template strong {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   margin: 9px 0;
 }
 .business-template p {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
   color: var(--muted);
   max-width: 210px;
@@ -3487,7 +3492,7 @@ body {
   margin-bottom: 9px;
 }
 .setup-summary span {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .data-mode {
@@ -3511,13 +3516,13 @@ body {
   margin: 15px 0;
 }
 .demo-source-card > p {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.8;
   color: var(--muted);
 }
 .demo-source-card .text-button {
   display: flex;
-  font-size: 10px;
+  font-size: 12px;
   margin: 10px 0;
 }
 .upload-grid {
@@ -3550,11 +3555,11 @@ body {
   background: #22d3ee09;
 }
 .setup-upload strong {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
 }
 .setup-upload small {
-  font-size: 8px;
+  font-size: 11px;
   color: var(--faint);
 }
 .setup-upload svg {
@@ -3562,7 +3567,7 @@ body {
   margin-bottom: 8px;
 }
 .setup-upload span {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -3579,7 +3584,7 @@ body {
   margin: 25px 0;
   border-top: 1px solid var(--border);
   padding-top: 15px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.9;
 }
@@ -3606,7 +3611,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 9px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .setup-stats strong {
   display: block;
@@ -3629,14 +3634,14 @@ body {
   border-bottom: 1px solid var(--border);
 }
 .setup-machines strong {
-  font-size: 10px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .setup-machines select,
 .setup-machines input {
   width: 100%;
   min-width: 0;
-  font-size: 9px;
+  font-size: 11px;
   padding: 8px 6px;
 }
 .setup-machines .icon-button {
@@ -3645,7 +3650,7 @@ body {
   padding: 3px;
 }
 .setup-machines .micro {
-  font-size: 7px;
+  font-size: 11px;
 }
 .setup-ready {
   display: grid;
@@ -3674,12 +3679,12 @@ body {
 }
 .review-grid span {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   margin-bottom: 10px;
 }
 .review-grid strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 .setup-consent {
@@ -3691,7 +3696,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface2);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--muted);
   margin: 22px 0 6px;
@@ -3888,13 +3893,13 @@ body {
     padding: 16px;
   }
   .business-template strong {
-    font-size: 12px;
+    font-size: 13px;
   }
   .business-template p {
-    font-size: 9px;
+    font-size: 11px;
   }
   .business-template small {
-    font-size: 6px;
+    font-size: 11px;
   }
   .upload-grid {
     grid-template-columns: 1fr;
@@ -3928,13 +3933,13 @@ body {
     grid-row: 1/3;
   }
   .setup-consent {
-    font-size: 10px;
+    font-size: 12px;
   }
   .wizard-body .layout-choice strong {
-    font-size: 9px;
+    font-size: 11px;
   }
   .wizard-body .layout-choice small {
-    font-size: 8px;
+    font-size: 11px;
   }
   .login-blueprint {
     height: 200px;
@@ -3959,13 +3964,13 @@ body {
   }
   .blueprint-chip {
     padding: 9px;
-    font-size: 8px;
+    font-size: 11px;
   }
   .blueprint-chip > span {
-    font-size: 6px;
+    font-size: 11px;
   }
   .blueprint-caption {
-    font-size: 6px;
+    font-size: 11px;
     letter-spacing: 1.5px;
   }
   .login-copy {
@@ -4022,17 +4027,17 @@ body {
 }
 .signup-rate-limit .note {
   padding: 12px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.75;
 }
 .signup-rate-limit strong {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .signup-rate-limit p {
-  font-size: 10px;
+  font-size: 12px;
   margin: 9px 0 0;
 }
 .signup-rate-limit b {
@@ -4315,7 +4320,7 @@ body {
 }
 .portfolio-heading .eyebrow {
   color: var(--cyan);
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 1.5px;
 }
 .portfolio-heading h2 {
@@ -4328,13 +4333,13 @@ body {
   color: var(--muted);
 }
 .portfolio-heading p {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   margin: 0;
 }
 .portfolio-heading > .badge {
   margin-top: 10px;
-  font-size: 8px;
+  font-size: 11px;
 }
 .portfolio-grid {
   display: grid;
@@ -4397,7 +4402,7 @@ body {
   background: #22d3ee07;
 }
 .portfolio-access {
-  font-size: 8px;
+  font-size: 11px;
   color: var(--muted);
 }
 .portfolio-card > strong {
@@ -4407,7 +4412,7 @@ body {
   letter-spacing: -0.3px;
 }
 .portfolio-card > p {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   margin: 8px 0 20px;
 }
@@ -4451,7 +4456,7 @@ body {
   justify-content: space-between;
   border-top: 1px solid var(--border);
   padding-top: 13px;
-  font-size: 8px;
+  font-size: 11px;
   color: var(--muted);
 }
 .portfolio-card footer > span:first-child {
@@ -4470,7 +4475,7 @@ body {
     font-size: 15px;
   }
   .portfolio-card footer {
-    font-size: 7px;
+    font-size: 11px;
     gap: 5px;
   }
   .portfolio-card-flow > span {
@@ -4502,7 +4507,7 @@ body {
     margin-bottom: 12px;
   }
   .portfolio-card footer {
-    font-size: 9px;
+    font-size: 11px;
   }
   .portfolio-card > strong {
     font-size: 17px;
@@ -4578,7 +4583,7 @@ body {
   align-items: center;
 }
 .user-card strong {
-  font-size: 11px;
+  font-size: 13px;
 }
 .user-card > svg {
   flex-shrink: 0;
@@ -4683,7 +4688,7 @@ body {
   margin: 0 0 8px;
 }
 .branding-intro p {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.8;
   max-width: 60ch;
   margin: 0;
@@ -4716,7 +4721,7 @@ body {
   border-radius: 17px;
 }
 .logo-choice > span:last-of-type {
-  font-size: 10px;
+  font-size: 12px;
 }
 .logo-choice.selected {
   border-color: var(--cyan);
@@ -4776,11 +4781,11 @@ body {
 .training-invite strong {
   display: block;
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
   margin-bottom: 6px;
 }
 .training-invite span {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   line-height: 1.7;
 }
@@ -4817,7 +4822,7 @@ body {
 }
 .training-hero p {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.8;
   margin: 0;
 }
@@ -4848,7 +4853,7 @@ body {
 }
 .lesson-number {
   color: var(--cyan);
-  font-size: 13px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   min-width: 24px;
 }
@@ -4856,12 +4861,12 @@ body {
   flex: 1;
 }
 .training-lesson h3 {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   margin: 0 0 8px;
 }
 .training-lesson p {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--muted);
   margin: 0;
@@ -4877,13 +4882,13 @@ body {
   margin: 0;
 }
 .training-glossary dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text);
   margin-bottom: 9px;
 }
 .training-glossary dd {
   margin: 0;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   line-height: 1.9;
 }
@@ -4911,7 +4916,7 @@ body {
   display: flex;
   gap: 9px;
   align-items: center;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1.3px;
   color: var(--cyan);
 }
@@ -4939,7 +4944,7 @@ body {
   font-weight: 500;
 }
 .coach-content p {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.9;
   color: var(--muted);
   margin: 0 0 15px;
@@ -4948,7 +4953,7 @@ body {
   padding: 12px 14px;
   border-left: 2px solid #22d3ee66;
   background: #22d3ee07;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
   color: var(--muted);
 }
@@ -5031,10 +5036,10 @@ body {
     font-size: 16px;
   }
   .coach-content p {
-    font-size: 11px;
+    font-size: 13px;
   }
   .coach-tip {
-    font-size: 9px;
+    font-size: 11px;
   }
   .training-lesson {
     padding: 20px;
@@ -5148,7 +5153,7 @@ body {
 .source-data-download p {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .source-data-download .button {
@@ -5239,7 +5244,7 @@ body {
 
 /* Machine picture catalog */
 .setup-machines .machine-name-input {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 .add-machine {
@@ -5285,7 +5290,7 @@ body {
   min-width: 0;
 }
 .machine-picker strong {
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5294,7 +5299,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--cyan);
 }
 .machine-field-row .machine-picker {
@@ -5337,7 +5342,7 @@ body {
 }
 .catalog-head p {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 .catalog-tools {
   display: grid;
@@ -5379,7 +5384,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 6px 13px;
-  font-size: 11px;
+  font-size: 13px;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -5402,7 +5407,7 @@ body {
 }
 .catalog-tab {
   border-radius: 8px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .catalog-tab[aria-pressed="true"] {
   border-color: var(--cyan);
@@ -5437,10 +5442,10 @@ body {
     box-shadow 0.28s;
 }
 .catalog-card strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 .catalog-card small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
 }
 .catalog-card:hover,
@@ -5494,7 +5499,7 @@ body {
 }
 .catalog-foot {
   padding: 10px 28px 14px;
-  font-size: 10px;
+  font-size: 12px;
   border-top: 1px solid var(--border);
 }
 /* Moving parts of the newer machine drawings */
@@ -5632,7 +5637,7 @@ body {
 .check-findings.clean strong,
 .check-title strong {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text);
 }
@@ -5640,7 +5645,7 @@ body {
 .check-title small {
   display: block;
   margin-top: 2px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .check-icon {
@@ -5682,7 +5687,7 @@ body {
   border-radius: 999px;
   background: #edb86a1f;
   color: var(--amber);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   text-align: center;
 }
@@ -5722,7 +5727,7 @@ body {
   align-items: baseline;
   padding: 9px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 .check-body li:last-child {
   border-bottom: 0;
@@ -5742,7 +5747,7 @@ body {
 .check-more {
   margin: 0;
   padding: 0 18px 12px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
 }
 @media (max-width: 640px) {
@@ -5775,12 +5780,12 @@ body {
 }
 .entry-section-head h4 {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 .entry-section-head small {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .entry-card {
   border: 1px solid var(--border);
@@ -5797,7 +5802,7 @@ body {
   margin-bottom: 14px;
 }
 .entry-card > header strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .entry-index {
@@ -5808,7 +5813,7 @@ body {
   border-radius: 8px;
   background: #45d8e91a;
   color: var(--cyan);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 .entry-kpis {
@@ -5816,7 +5821,7 @@ body {
   flex-wrap: wrap;
   gap: 6px 12px;
   margin-left: auto;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -5841,7 +5846,7 @@ body {
   grid-column: span 2;
 }
 .entry-label {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text);
 }
@@ -5855,7 +5860,7 @@ body {
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
@@ -5880,7 +5885,7 @@ body {
   position: absolute;
   right: 10px;
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
   pointer-events: none;
 }
@@ -5893,7 +5898,7 @@ body {
 .entry-hint,
 .entry-error,
 .entry-warning {
-  font-size: 9.5px;
+  font-size: 11px;
   line-height: 1.45;
 }
 .entry-hint {
@@ -5924,7 +5929,7 @@ body {
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 .entry-more svg {
@@ -5997,7 +6002,7 @@ body {
   font-weight: 600;
 }
 .entry-choice small {
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .entry-choice .badge {
@@ -6008,7 +6013,7 @@ body {
   border-radius: 999px;
   background: #45d8e91f;
   color: var(--cyan);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
 }
 .entry-choice > button.selected {
@@ -6027,7 +6032,7 @@ body {
   background: #45d8e90a;
   color: var(--cyan);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -6070,11 +6075,11 @@ body {
 }
 .entry-paste-toggle strong {
   display: block;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--text);
 }
 .entry-paste-toggle small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .entry-paste-toggle > svg:last-child {
@@ -6090,7 +6095,7 @@ body {
 }
 .entry-paste-body p {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.6;
 }
@@ -6105,7 +6110,7 @@ body {
   border-radius: 8px;
   background: var(--surface);
   color: var(--text);
-  font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
   resize: vertical;
 }
 .entry-paste-body textarea:focus {
@@ -6128,7 +6133,7 @@ body {
 }
 .entry-periods em {
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 11px;
   opacity: 0.6;
 }
 .entry-periods b {
@@ -6137,11 +6142,11 @@ body {
   border-radius: 999px;
   background: #45d8e926;
   color: var(--cyan);
-  font-size: 9.5px;
+  font-size: 11px;
 }
 .entry-period-note {
   margin: -4px 0 14px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 /* Collapsible shift cards */
 .entry-card > header {
@@ -6165,14 +6170,14 @@ body {
   min-width: 0;
 }
 .entry-title strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .entry-title small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -6226,11 +6231,11 @@ body {
   gap: 2px;
 }
 .fold-toggle strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .fold-toggle small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .fold-count {
@@ -6239,7 +6244,7 @@ body {
   border-radius: 999px;
   background: #45d8e91f;
   color: var(--cyan);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   text-align: center;
 }
@@ -6274,7 +6279,7 @@ body {
 .saved-shifts table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .saved-shifts th {
@@ -6353,7 +6358,7 @@ body {
   background: none;
   color: var(--faint);
   font: inherit;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 1.4px;
   text-transform: uppercase;
@@ -6472,17 +6477,17 @@ body {
   background: var(--surface);
 }
 .saved-detail-grid span {
-  font-size: 9.5px;
+  font-size: 11px;
   color: var(--muted);
 }
 .saved-detail-grid b {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text);
 }
 .saved-detail h5 {
   margin: 0 0 6px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -6500,7 +6505,7 @@ body {
   padding: 6px 10px;
   border-radius: 7px;
   background: var(--surface);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 .saved-stops b {
   color: var(--amber);
@@ -6530,11 +6535,11 @@ body {
   min-width: 0;
 }
 .draft-list strong {
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .draft-list small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 @media (max-width: 640px) {

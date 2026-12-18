@@ -549,6 +549,39 @@ await ok(
   (await db.query("select id from machine_manuals where id=$1", [manualId]))
     .rows.length === 0,
 );
+await db.exec("reset role");
+await db.exec(
+  readFileSync(
+    root + "/supabase/migrations/202612180001_member_photo.sql",
+    "utf8",
+  ),
+);
+const photo = "data:image/jpeg;base64,/9j/4AAQ";
+await as(op);
+await db.query("update profiles set photo=$1 where id=$2", [photo, op]);
+await db.query("update profiles set photo=$1 where id=$2", [photo, a]);
+for (const bad of [
+  "https://example.invalid/a.jpg",
+  "data:image/svg+xml;base64,PHN2Zz4=",
+  photo + "A".repeat(200000),
+])
+  await denied("photo_rejects_" + bad.slice(0, 15), () =>
+    db.query("update profiles set photo=$1 where id=$2", [bad, op]),
+  );
+await denied("photo_grant_does_not_open_role", () =>
+  db.query("update profiles set role='administrator' where id=$1", [op]),
+);
+const teamPhotos = async () =>
+  (await db.query("select * from list_business_member_photos($1)", [w1])).rows;
+await ok("operator_cannot_list_photos", (await teamPhotos()).length === 0);
+await as(b);
+await ok("foreign_admin_cannot_list_photos", (await teamPhotos()).length === 0);
+await as(a);
+const seen = await teamPhotos();
+await ok(
+  "admin_sees_only_the_photo_the_member_set",
+  seen.length === 1 && seen[0].user_id === op && seen[0].photo === photo,
+);
 await as(ed);
 await denied("editor_cannot_delete_company", () =>
   db.query("select delete_business($1,$2)", [w1, "business-a"]),

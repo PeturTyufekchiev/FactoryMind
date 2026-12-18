@@ -352,12 +352,10 @@ export function DownloadButton({
   );
 }
 export const chartTheme = {
-  grid: "#243147",
-  text: "#8da1bb",
-  cyan: "#45d8e9",
-  green: "#49d7ac",
-  amber: "#edb86a",
-  purple: "#9a90e9",
+  grid: "var(--border)",
+  text: "var(--muted)",
+  cyan: "var(--cyan)",
+  amber: "var(--amber)",
 };
 export const tooltipStyle = {
   background: "#172238",

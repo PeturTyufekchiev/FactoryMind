@@ -7,14 +7,9 @@ import {
 import { Users, UserPlus, LoaderCircle } from "lucide-react";
 import { supabase, roleLabels, type Role } from "../lib/auth";
 import type { Business } from "../lib/businesses";
+import { MemberDialog } from "./MemberDialog";
+import { MemberPhoto } from "./ProfilePhoto";
 import { Panel, Note, Field } from "./ui";
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((word) => Array.from(word)[0] ?? "")
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 export function BusinessTeam({ business }: { business: Business }) {
   const [requests, setRequests] = useState<
     { user_id: string; display_name: string; email: string }[]
@@ -65,24 +60,15 @@ export function BusinessTeam({ business }: { business: Business }) {
   const [members, setMembers] = useState<
       { user_id: string; display_name: string; role: Role }[]
     >([]),
+    [photos, setPhotos] = useState<Record<string, string>>({}),
+    [openId, setOpenId] = useState(""),
+    [showAll, setShowAll] = useState(false),
     [pending, setPending] = useState<{ email: string; role: Role }[]>([]),
     [email, setEmail] = useState(""),
     [role, setRole] = useState<Role>("operator"),
     [message, setMessage] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  /** An avatar does what its row does: opens that member's role choice. */
-  function openRole(id: string) {
-    const select = document.getElementById(`role-${id}`);
-    if (!(select instanceof HTMLSelectElement) || select.disabled) return;
-    select.scrollIntoView({ block: "nearest" });
-    select.focus();
-    try {
-      select.showPicker();
-    } catch {
-      /* No picker in this browser: the focused list still works by keyboard. */
-    }
-  }
   async function load() {
     if (!supabase || business.storage !== "cloud") return;
     const [m, p] = await Promise.all([
@@ -98,9 +84,31 @@ export function BusinessTeam({ business }: { business: Business }) {
       setPending(p.data ?? []);
     }
   }
+  async function loadPhotos() {
+    if (!supabase || business.storage !== "cloud") return;
+    const { data } = await supabase.rpc("list_business_member_photos", {
+      p_workspace: business.id,
+    });
+    setPhotos(
+      Object.fromEntries(
+        ((data ?? []) as { user_id: string; photo: string }[]).map((p) => [
+          p.user_id,
+          p.photo,
+        ]),
+      ),
+    );
+  }
+  function openMember(id: string) {
+    setError("");
+    setMessage("");
+    setOpenId(id);
+  }
+  const opened = members.find((m) => m.user_id === openId);
   useEffect(() => {
+    setOpenId("");
     void load();
     void loadRequests();
+    void loadPhotos();
   }, [business.id]);
   async function add(e: FormEvent) {
     e.preventDefault();
@@ -150,7 +158,9 @@ export function BusinessTeam({ business }: { business: Business }) {
           <button
             type="button"
             className="button subtle"
-            onClick={() => void Promise.all([load(), loadRequests()])}
+            onClick={() => 
+              void Promise.all([load(), loadRequests(), loadPhotos()])
+            }
           >
             Обнови екипа и заявките
           </button>
@@ -183,13 +193,13 @@ export function BusinessTeam({ business }: { business: Business }) {
               ))}
             </section>
           )}
-          {members.length > 1 && (
+          {members.length > 0 && (
             <div
               className="avatar-fan"
               role="group"
               aria-label={`Екип: ${members.map((m) => m.display_name || "Член на екипа").join(", ")}`}
             >
-              {members.slice(0, 5).map((m, i) => {
+              {members.slice(0, showAll ? undefined : 5).map((m, i) => {
                 const name = m.display_name || "Член на екипа";
                 return (
                   <button
@@ -198,20 +208,21 @@ export function BusinessTeam({ business }: { business: Business }) {
                     className="avatar-chip"
                     style={{ "--i": i } as CSSProperties}
                     data-name={name}
-                    aria-label={`Роля на ${name}`}
-                    onClick={() => openRole(m.user_id)}
+                    aria-label={name}
+                    aria-haspopup="dialog"
+                    onClick={() => openMember(m.user_id)}
                   >
-                    {initials(name)}
+                    <MemberPhoto name={name} photo={photos[m.user_id]} />
                   </button>
                 );
               })}
-              {members.length > 5 && (
+              {!showAll && members.length > 5 && (
                 <button
                   type="button"
                   className="avatar-chip more"
                   style={{ "--i": 5 } as CSSProperties}
                   aria-label="Покажи останалите"
-                  onClick={() => openRole(members[5].user_id)}
+                  onClick={() => setShowAll(true)}
                 >
                   +{members.length - 5}
                 </button>
@@ -223,7 +234,6 @@ export function BusinessTeam({ business }: { business: Business }) {
               <div className="stat-row" key={m.user_id}>
                 <strong>{m.display_name || "Член на екипа"}</strong>
                 <select
-                  id={`role-${m.user_id}`}
                   aria-label={`Роля на ${m.display_name || "член на екипа"}`}
                   value={m.role}
                   disabled={busy}
@@ -289,8 +299,20 @@ export function BusinessTeam({ business }: { business: Business }) {
           </div>
         </>
       )}
-      {error && <Note tone="error">{error}</Note>}
-      {message && (
+      {opened && (
+        <MemberDialog
+          name={opened.display_name || "Член на екипа"}
+          photo={photos[opened.user_id]}
+          role={opened.role}
+          busy={busy}
+          error={error}
+          message={message}
+          onRole={(next) => void change("role", opened.user_id, next)}
+          onClose={() => setOpenId("")}
+        />
+      )}
+      {!opened && error && <Note tone="error">{error}</Note>}
+      {!opened && message && (
         <div role="status">
           <Note>{message}</Note>
         </div>

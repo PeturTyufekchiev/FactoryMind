@@ -34,7 +34,7 @@
   color: var(--cyan);
 }
 .machine-folder-toggle strong {
-  font-size: 12px;
+  font-size: 13px;
   overflow-wrap: anywhere;
   flex: 1;
 }
@@ -88,7 +88,7 @@
   margin-bottom: 16px;
 }
 .machine-folder-content .machine-identification h3 {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   margin: 0 0 16px;
 }
@@ -186,7 +186,7 @@
     padding: 14px 0 4px;
   }
   .machine-folder-toggle strong {
-    font-size: 11px;
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -210,5 +210,21 @@
   }
   .machine-folder-row {
     transition: none;
+  }
+}
+/* Phones: the mode is already in the menu, so the bar keeps room for the page
+   name and the avatar. */
+@media (max-width: 640px) {
+  .topbar .research-badge {
+    display: none;
+  }
+  .breadcrumbs,
+  .breadcrumbs strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-actions {
+    flex: none;
   }
 }
