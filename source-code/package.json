@@ -10,7 +10,7 @@
     "test": "vitest run",
     "check:site": "node scripts/check-site-bundle.mjs",
     "test:e2e": "playwright test",
-    "test:database": "node scripts/verify-business-rls.mjs && node scripts/verify-maintenance.mjs",
+    "test:database": "node scripts/verify-business-rls.mjs && node scripts/verify-maintenance.mjs && node scripts/verify-security.mjs",
     "test:auth": "playwright test --config playwright.auth.config.ts"
   },
   "dependencies": {

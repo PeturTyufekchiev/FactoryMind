@@ -124,7 +124,7 @@ export function BusinessTeam({ business }: { business: Business }) {
       if (error) throw Error(error.message);
       setMessage(
         data === "pending_registration"
-          ? "Добавена е чакаща покана. Собственикът трябва да се регистрира и да потвърди същия имейл. Не е изпратен имейл от тази операция."
+          ? "Поканата е записана. Изпратете на човека кода на фабриката: с него и със същия имейл получава достъп. Не е изпратен имейл от тази операция."
           : "Потребителят е добавен към фабриката.",
       );
       setEmail("");
@@ -253,7 +253,7 @@ export function BusinessTeam({ business }: { business: Business }) {
               <div className="stat-row" key={p.email}>
                 <span>
                   {p.email}
-                  <small className="block muted">Чака регистрация</small>
+                  <small className="block muted">Чака въвеждане на кода</small>
                 </span>
                 <span className="badge amber">{roleLabels[p.role]}</span>
               </div>
@@ -292,8 +292,9 @@ export function BusinessTeam({ business }: { business: Business }) {
           <div className="team-help micro muted">
             <p>За нов адрес използвайте „Създай акаунт“ на екрана за вход.</p>
             <p>
-              След регистрация с поканения имейл чакащата покана се активира
-              автоматично.
+              Поканеният влиза с този имейл, избира „Изпращам заявка до
+              съществуваща фабрика“ и въвежда кода на фабриката. Дайте му кода
+              лично.
             </p>
             <p>Всеки потребител задава своята парола лично.</p>
           </div>

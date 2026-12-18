@@ -15,6 +15,8 @@ export const PASSWORD_RULES = [
     test: (p: string) => /[^\p{L}\p{N}\s]/u.test(p),
   },
 ] as const;
+// bcrypt ignores everything after 72 bytes; a Cyrillic letter takes two.
+export const MAX_PASSWORD_BYTES = 72;
 export const WEAK_PASSWORD_MESSAGE =
   "Паролата е твърде слаба. Изпълнете всички изисквания под полето.";
 export function missingPasswordRules(password: string) {
@@ -27,6 +29,8 @@ export function validateNewPassword(
   const missing = missingPasswordRules(password);
   if (missing.length)
     return `Паролата трябва да съдържа: ${missing.map((rule) => rule.label.toLowerCase()).join(", ")}.`;
+  if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES)
+    return "Паролата е твърде дълга: до 72 латински или 36 кирилски знака.";
   if (confirmation !== undefined && !confirmation)
     return "Потвърдете новата парола.";
   if (confirmation !== undefined && password !== confirmation)

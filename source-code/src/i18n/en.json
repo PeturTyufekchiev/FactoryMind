@@ -2172,5 +2172,11 @@
   "известия": "more notices",
   "машини": "machines",
   "Shift или ⌘/Ctrl + клик избира няколко машини за общо преместване": "Shift or ⌘/Ctrl + click picks several machines to move together",
-  "Shift или ⌘/Ctrl + клик върху номера избира няколко машини, които се местят заедно.": "Shift or ⌘/Ctrl + click on the number picks several machines that move together."
+  "Shift или ⌘/Ctrl + клик върху номера избира няколко машини, които се местят заедно.": "Shift or ⌘/Ctrl + click on the number picks several machines that move together.",
+  "Поканата е записана. Изпратете на човека кода на фабриката: с него и със същия имейл получава достъп. Не е изпратен имейл от тази операция.": "The invitation is saved. Send the person the factory code: with it and the same email they get access. This operation did not send an email.",
+  "Чака въвеждане на кода": "Waiting for the code",
+  "Поканеният влиза с този имейл, избира „Изпращам заявка до съществуваща фабрика“ и въвежда кода на фабриката. Дайте му кода лично.": "The invited person signs in with this email, chooses “Request access to an existing factory” and enters the factory code. Give them the code in person.",
+  "Дайте имейла на профила си на администратора на фирмата. Той ще ви покани и ще ви даде код. После изберете „Изпращам заявка до съществуваща фабрика“ и го въведете.": "Give your account email to the company administrator. They will invite you and give you a code. Then choose “Request access to an existing factory” and enter it.",
+  "Паролата е твърде дълга: до 72 латински или 36 кирилски знака.": "The password is too long: up to 72 Latin or 36 Cyrillic characters.",
+  "Изпращам заявка до съществуваща фабрика": "Request access to an existing factory"
 }

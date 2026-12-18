@@ -205,7 +205,9 @@ export default function App() {
   const [recovering, setRecovering] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const assurance = useAssurance(user);
-  const businesses = useBusinesses(user?.id);
+  // The server answers only once the two-factor code is in, so loading waits for it.
+  const confirmedId = assurance === "ok" ? user?.id : undefined;
+  const businesses = useBusinesses(confirmedId);
   const [wizard, setWizard] = useState(false);
   const factoryOwner = user?.id ?? "reference";
   const [localFactoryState, setLocalFactoryState] = useState(() => ({
@@ -530,7 +532,7 @@ export default function App() {
   useEffect(() => {
     setRole(null);
     setProfileReady(false);
-    if (!supabase || !user) return;
+    if (!supabase || !user || !confirmedId) return;
     let active = true;
     supabase
       .from("profiles")
@@ -560,7 +562,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [confirmedId]);
   function navigate(next: string) {
     if (next === page) {
       setMobile(false);
@@ -654,11 +656,7 @@ export default function App() {
     setDisplayName("");
     setMobile(false);
   }
-  if (
-    bootLoading ||
-    !authReady ||
-    (user && (!profileReady || profileFor !== user.id))
-  )
+  if (bootLoading || !authReady)
     return <LoadingScreen>Проверка на сесията…</LoadingScreen>;
   if (supabase && user && recovering)
     return <PasswordRecovery onDone={() => setRecovering(false)} />;
@@ -666,6 +664,8 @@ export default function App() {
     return <LoadingScreen>Проверка на сесията…</LoadingScreen>;
   if (supabase && user && assurance === "needs-code")
     return <MfaChallenge onLogout={() => void logout().catch(() => {})} />;
+  if (user && (!profileReady || profileFor !== user.id))
+    return <LoadingScreen>Проверка на сесията…</LoadingScreen>;
   if (supabase && (!user || !role))
     return <Login error={authError} user={user} onLogout={logout} />;
   if (supabase && user && businesses.status === "loading")

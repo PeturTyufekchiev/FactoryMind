@@ -23,6 +23,11 @@ describe("New-password policy", () => {
   it("does not count spaces as a symbol", () => {
     expect(ids("Abcdef 12")).toEqual(["symbol"]);
   });
+  it("refuses passwords that bcrypt would cut at 72 bytes", () => {
+    expect(validateNewPassword("Aa1!" + "x".repeat(68))).toBeNull();
+    expect(validateNewPassword("Aa1!" + "x".repeat(69))).toContain("твърде дълга");
+    expect(validateNewPassword("Aa1!" + "я".repeat(35))).toContain("твърде дълга");
+  });
   it("requires matching confirmation when it is supplied", () => {
     expect(validateNewPassword("Abcdef1!", "")).toBe(
       "Потвърдете новата парола.",
