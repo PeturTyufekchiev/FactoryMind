@@ -447,6 +447,7 @@ function RepairCompletion({
       {reservationError && <Note tone="error">{reservationError}</Note>}
       <ActionForm
         label="Приключи ремонта и изпиши частите"
+        celebrateOnSuccess
         disabled={!confirmed}
         onSubmit={async () => {
           if (!confirmed) throw Error("Потвърдете техническата проверка.");

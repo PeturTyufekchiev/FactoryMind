@@ -1,0 +1,609 @@
+/* Motion carried over from the motion upgrade (docs/MOTION-PLAN.md).
+   Animations stay inside prefers-reduced-motion: no-preference, like the rest of the app. */
+
+/* Password field: show/hide button; the requirements tick off as you type. */
+.password-input {
+  position: relative;
+  display: block;
+}
+.password-input input {
+  width: 100%;
+  padding-right: 46px;
+}
+.password-toggle {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.password-toggle:hover {
+  color: var(--text);
+}
+.password-checklist {
+  margin: 8px 0 4px;
+  font-size: 11px;
+}
+.password-strength {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin-bottom: 9px;
+}
+.password-strength i {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--border);
+  transition: background 0.25s;
+}
+.password-strength i.on {
+  background: var(--amber);
+}
+.password-strength[data-level="4"] i.on {
+  background: var(--cyan);
+}
+.password-strength[data-level="5"] i.on {
+  background: var(--green);
+}
+.password-checklist ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 5px 14px;
+  color: var(--muted);
+}
+.password-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: color 0.2s;
+}
+.password-checklist li.met {
+  color: var(--text);
+}
+.password-checklist li.met svg {
+  color: var(--green);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .password-toggle svg {
+    animation: icon-morph 0.22s var(--ease-premium) backwards;
+  }
+  .password-checklist li.met svg circle {
+    animation: draw-ring 0.3s var(--ease-premium) backwards;
+  }
+  .password-checklist li.met svg path {
+    animation: draw-tick 0.2s 0.22s var(--ease-premium) backwards;
+  }
+}
+@keyframes icon-morph {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    filter: blur(4px);
+  }
+}
+@keyframes draw-ring {
+  from {
+    stroke-dasharray: 63;
+    stroke-dashoffset: 63;
+  }
+  to {
+    stroke-dasharray: 63;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes draw-tick {
+  from {
+    stroke-dasharray: 10;
+    stroke-dashoffset: 10;
+  }
+  to {
+    stroke-dasharray: 10;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Theme wipe (lib/motion.ts revealFrom): the old page stays still while the new one is revealed in a circle. */
+:root[data-theme-wipe] .main-content {
+  view-transition-name: none;
+}
+:root[data-theme-wipe]::view-transition-old(root),
+:root[data-theme-wipe]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Pulse to confirm (lib/motion.ts pulseConfirm): the saving button briefly becomes a green check. */
+:root {
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+.confirm-success {
+  color: transparent !important;
+  background: var(--green) !important;
+  border-color: var(--green) !important;
+}
+.confirm-success > * {
+  opacity: 0;
+}
+.confirm-success::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  z-index: 1;
+  -webkit-mask: var(--check-mask) center / contain no-repeat;
+  mask: var(--check-mask) center / contain no-repeat;
+}
+
+/* Particles (lib/motion.ts celebrate). */
+.celebrate-particle {
+  position: fixed;
+  z-index: 1000;
+  width: 10px;
+  height: 10px;
+  filter: brightness(1.35) saturate(1.3);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Icons that swap (sun/moon, menu/close, start/pause) morph through a blur instead of jumping. */
+  .swap-icon > svg {
+    animation: icon-morph 0.3s var(--ease-premium) backwards;
+  }
+  .confirm-success {
+    animation: confirm-pulse 0.5s var(--ease-spring);
+  }
+  .confirm-success::before {
+    animation: confirm-check 0.34s 0.08s var(--ease-premium) backwards;
+  }
+}
+@keyframes confirm-pulse {
+  40% {
+    scale: 1.05;
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--green) 22%, transparent);
+  }
+}
+@keyframes confirm-check {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+/* Light motion: no blur on swapped icons. */
+html.lite-motion .swap-icon > svg {
+  animation: none;
+}
+
+/* Expand the same element (lib/motion.ts expandInto): only the growing element moves, the rest swaps quietly. */
+:root[data-morph="factory-workspace"] .main-content,
+:root[data-morph^="machine-focus"] .main-content {
+  view-transition-name: none;
+}
+:root[data-morph="machine-focus-new"] .sim-detail-grid > :first-child {
+  view-transition-name: machine-focus;
+}
+::view-transition-group(machine-focus),
+::view-transition-group(factory-workspace) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease-premium);
+}
+
+/* Connected steps: a line runs between the step circles and fills when a step is done. */
+.wizard-sidebar li {
+  position: relative;
+}
+.wizard-sidebar li:not(:last-child)::after,
+.wizard-sidebar li.done:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 26px;
+  width: 1px;
+  height: 19px;
+  background: var(--border);
+}
+.wizard-sidebar li.done:not(:last-child)::before {
+  z-index: 1;
+  background: var(--cyan);
+  transform-origin: top;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wizard-sidebar li.done:not(:last-child)::before {
+    animation: step-fill 0.35s var(--ease-premium) backwards;
+  }
+  /* The next circle answers with one pulse once the line has filled. */
+  .wizard-sidebar li.current > span {
+    animation: step-arrive 0.5s 0.25s var(--ease-spring) backwards;
+  }
+  /* Steps follow the direction of travel (BusinessWizard data-dir); forward is in styles.css. */
+  .wizard-body[data-dir="back"] > * {
+    animation-name: step-back;
+  }
+}
+@keyframes step-fill {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes step-arrive {
+  40% {
+    scale: 1.18;
+  }
+}
+@keyframes step-forward {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+@keyframes step-back {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+
+/* KPI odometer (ui.tsx Odometer): digits are CSS glyph strips that roll to the value. */
+.odo {
+  display: inline-flex;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  vertical-align: bottom;
+}
+.odo > i {
+  display: inline-block;
+  height: 1.15em;
+  line-height: 1.15em;
+  font-style: normal;
+  overflow: hidden;
+}
+.odo-char::before {
+  content: attr(data-c);
+  white-space: pre;
+}
+.odo-digit {
+  width: 1ch;
+}
+.odo-digit::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  display: block;
+  white-space: pre;
+  translate: 0 calc(var(--d) * -1.15em);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .odo-digit::before {
+    transition: translate 0.9s var(--ease-premium);
+  }
+  /* Digits further left settle a moment later, like a real counter. */
+  .odo > .odo-digit:nth-last-child(n + 4)::before {
+    transition-delay: 60ms;
+  }
+  .odo > .odo-digit:nth-last-child(n + 6)::before {
+    transition-delay: 120ms;
+  }
+}
+
+/* Hold to confirm (ui.tsx HoldButton): the fill is the progress, so it runs with any motion setting. */
+.hold-button {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, currentColor 28%, transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+.hold-label {
+  position: relative;
+}
+.manual-empty {
+  display: block;
+}
+.hold-label small {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* Swipe to mark read (lib/motion.ts swipeHandlers): the row slides, the action stretches behind it. */
+@property --swipe {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+.swipeable {
+  position: relative;
+  touch-action: pan-y;
+}
+.swipe-body {
+  translate: calc(var(--swipe) * -1) 0;
+  background: var(--surface);
+}
+.swipe-under {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: var(--swipe);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--green) 30%, transparent);
+  color: var(--text);
+  font-size: 11px;
+  opacity: calc(var(--swipe) / 60px);
+}
+.swipeable[data-armed] .swipe-under {
+  background: var(--green);
+  color: #fff;
+}
+
+/* Rubber band (lib/motion.ts wheel listener), only on inner scrolling lists. */
+.elastic > * {
+  translate: 0 var(--pull, 0px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .swipeable:not([data-dragging]) {
+    transition: --swipe 0.35s var(--ease-spring);
+  }
+  .elastic:not([data-pulling]) > * {
+    transition: translate 0.5s var(--ease-spring);
+  }
+  /* Empty states take the place of the last row instead of popping in. */
+  .empty,
+  .manual-empty {
+    animation: empty-arrive 0.32s 0.1s var(--ease-premium) backwards;
+  }
+}
+@keyframes empty-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+/* Avatar fan (BusinessTeam): overlapping initials open like a fan on hover or focus, names appear above. */
+.avatar-fan {
+  display: flex;
+  padding: 6px 0 14px;
+  width: max-content;
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+.avatar-chip {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface2);
+  border: 2px solid var(--surface);
+  margin-left: -12px;
+}
+.avatar-chip:first-child {
+  margin-left: 0;
+}
+.avatar-chip.more {
+  color: var(--muted);
+}
+.avatar-fan:is(:hover, :focus-visible) > .avatar-chip:not(:first-child) {
+  margin-left: 6px;
+}
+.avatar-chip[data-name]::after {
+  content: attr(data-name);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 500;
+  background: var(--text);
+  color: var(--surface);
+  opacity: 0;
+  pointer-events: none;
+}
+.avatar-chip:hover::after {
+  opacity: 1;
+}
+
+/* Notice stack (maintenance Notifications): the newest sits on two edges; opening lets the rest drop in. */
+.am-stack-more {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 16px 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  text-align: center;
+}
+.am-stack-edge {
+  position: absolute;
+  top: 0;
+  left: 3%;
+  right: 3%;
+  height: 6px;
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  background: var(--surface2);
+}
+.am-stack-edge + .am-stack-edge {
+  top: 6px;
+  left: 6%;
+  right: 6%;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .avatar-chip {
+    transition:
+      margin 0.22s calc(var(--i) * 25ms) var(--ease-spring),
+      translate 0.22s var(--ease-spring);
+  }
+  .avatar-fan:is(:hover, :focus-visible) > .avatar-chip:hover {
+    translate: 0 -3px;
+  }
+  .avatar-chip[data-name]::after {
+    translate: -50% 4px;
+    transition:
+      opacity 0.15s,
+      translate 0.15s;
+  }
+  .avatar-chip:hover::after {
+    translate: -50% 0;
+  }
+  .am-stack-more:hover .am-stack-edge {
+    translate: 0 2px;
+    transition: translate 0.2s var(--ease-spring);
+  }
+  .am-stack > .am-notice:first-child {
+    animation: toast-in 0.4s var(--ease-spring) backwards;
+  }
+  .am-stack.expanded > .am-notice:not(:first-child) {
+    animation: stack-drop 0.38s var(--ease-premium) backwards;
+  }
+  .am-stack.expanded > .am-notice:nth-child(3) {
+    animation-delay: 40ms;
+  }
+  .am-stack.expanded > .am-notice:nth-child(4) {
+    animation-delay: 80ms;
+  }
+  .am-stack.expanded > .am-notice:nth-child(n + 5) {
+    animation-delay: 120ms;
+  }
+}
+@keyframes stack-drop {
+  from {
+    opacity: 0;
+    translate: 0 -24px;
+    scale: 0.96;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+
+/* Drag lift: the grabbed item rises; rows open a gap where it will land (FactoryLayoutEditor, GridLayoutEditor, maintenance Calendar). */
+.machine-editor-list > li:has(> .machine-drag:active),
+.grid-cell.occupied:active,
+.calendar-event[draggable="true"]:active {
+  scale: 1.03;
+  box-shadow: 0 14px 32px #0005;
+  z-index: 2;
+}
+.machine-editor-list > li.drop-before {
+  margin-top: 46px;
+}
+.machine-editor-list > li.drop-after {
+  margin-bottom: 46px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Editor rows already have a transition (styles.css); these get lift only. */
+  .grid-cell.occupied,
+  .calendar-event[draggable="true"] {
+    transition:
+      scale 0.2s var(--ease-spring),
+      box-shadow 0.2s;
+  }
+}
+
+/* Several machines picked: they are marked; dragging one carries a stack with a counter. */
+.machine-editor-list > li.picked {
+  outline: 2px solid color-mix(in srgb, var(--cyan) 70%, transparent);
+  outline-offset: -2px;
+}
+.machine-editor-list > li.picked .machine-order {
+  background: var(--cyan);
+  color: var(--bg);
+}
+.drag-stack {
+  position: fixed;
+  top: -200px;
+  left: 0;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--cyan);
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow:
+    6px 6px 0 -1px var(--surface),
+    6px 6px 0 0 var(--border),
+    12px 12px 0 -1px var(--surface),
+    12px 12px 0 0 var(--border);
+}
+.drag-stack b {
+  color: var(--cyan);
+  font-size: 16px;
+  margin-right: 4px;
+}
+
+/* Fitts: small controls keep their look but get a 44×44 hit area (an invisible ::after; the button still receives the click).
+   :where keeps specificity at zero, so a control that is already positioned keeps its own position. */
+:where(
+    .icon-button,
+    .top-avatar,
+    .machine-order,
+    .machine-drag,
+    .inline-link,
+    .text-button,
+    .link-button
+  ) {
+  position: relative;
+}
+:where(
+    .icon-button,
+    .top-avatar,
+    .machine-order,
+    .machine-drag,
+    .inline-link,
+    .text-button,
+    .link-button
+  )::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  translate: -50% -50%;
+}

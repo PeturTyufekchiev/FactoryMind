@@ -153,6 +153,30 @@ export function applyLayout(
     },
   });
 }
+/** Moves several machines as one block: they keep their order and land where the target stood (after it when moving down). */
+export function moveMachines(
+  machines: MachineConfig[],
+  indices: number[],
+  to: number,
+) {
+  const picked = [...new Set(indices)]
+    .filter((i) => Number.isInteger(i) && i >= 0 && i < machines.length)
+    .sort((a, b) => a - b);
+  if (
+    !picked.length ||
+    !Number.isInteger(to) ||
+    to < 0 ||
+    to >= machines.length ||
+    picked.includes(to)
+  )
+    return structuredClone(machines);
+  const block = picked.map((i) => machines[i]);
+  const rest = machines.filter((_, i) => !picked.includes(i));
+  const at = rest.indexOf(machines[to]) + (picked[0] < to ? 1 : 0);
+  return normalizeBuffers(
+    structuredClone([...rest.slice(0, at), ...block, ...rest.slice(at)]),
+  );
+}
 export function moveMachine(
   machines: MachineConfig[],
   from: number,

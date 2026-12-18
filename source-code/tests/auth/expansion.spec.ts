@@ -426,7 +426,7 @@ test("finished simulation opens an accessible analysis with calculated results a
     .click();
   await expect(dialog).toBeVisible();
 });
-test("reduced motion disables click bursts while normal clicks animate without delaying navigation", async ({
+test("reduced motion disables click bursts; normal motion keeps the burst for main actions only", async ({
   page,
 }) => {
   await mockOperator(page);
@@ -438,6 +438,11 @@ test("reduced motion disables click bursts while normal clicks animate without d
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.getByRole("button", { name: /Мед Топли/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-design", "copper");
+  expect(await page.locator(".interaction-ring").count()).toBe(0);
+  await page
+    .locator(".button.primary")
+    .first()
+    .dispatchEvent("pointerdown", { clientX: 20, clientY: 20 });
   await expect(page.locator(".interaction-ring")).toHaveCount(1);
   await expect(page.locator(".interaction-ring")).toHaveCount(0, {
     timeout: 3000,

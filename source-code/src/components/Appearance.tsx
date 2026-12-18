@@ -1,6 +1,7 @@
 import { alphabetical } from "../lib/choice-order";
 import { useContext } from "react";
 import { LocaleContext } from "../i18n/context";
+import { revealFrom } from "../lib/motion";
 import { useEffect, useState } from "react";
 import { Panel, Field, Note } from "./ui";
 import { SoundToggle } from "./SoundToggle";
@@ -80,10 +81,12 @@ export function Appearance({
             className={`appearance-choice ${id === style ? "selected" : ""}`}
             aria-pressed={id === style}
             key={id}
-            onClick={() => {
-              setStyle(id);
-              setMessage("");
-            }}
+            onClick={(e) =>
+              revealFrom(e, () => {
+                setStyle(id);
+                setMessage("");
+              })
+            }
           >
             <i
               data-style={id}

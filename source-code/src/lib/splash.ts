@@ -1,6 +1,6 @@
 /**
  * Coordinates the first-load splash with page motion: while the logo flies to
- * the sidebar, card entrances are paused and count-ups wait, so they play
+ * the sidebar, card entrances are paused and KPI odometers wait, so they play
  * once the workspace is actually visible.
  */
 const ACTIVE_CLASS = "splash-active";

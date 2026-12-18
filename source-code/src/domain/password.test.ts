@@ -1,25 +1,35 @@
 import { describe, it, expect } from "vitest";
-import { PASSWORD_LENGTH_MESSAGE, validateNewPassword } from "./password";
+import { missingPasswordRules, validateNewPassword } from "./password";
+const ids = (p: string) => missingPasswordRules(p).map((r) => r.id);
 describe("New-password policy", () => {
-  it("rejects empty and seven-character passwords with the Bulgarian message", () => {
-    expect(validateNewPassword("")).toBe(PASSWORD_LENGTH_MESSAGE);
-    expect(validateNewPassword("1234567")).toBe(PASSWORD_LENGTH_MESSAGE);
+  it("lists every missing rule in Bulgarian", () => {
+    expect(ids("")).toEqual(["length", "lower", "upper", "digit", "symbol"]);
+    expect(validateNewPassword("abcdefgh")).toBe(
+      "Паролата трябва да съдържа: главна буква, цифра, символ (напр. ! ? # -).",
+    );
+    expect(validateNewPassword("Abc1!xy")).toBe(
+      "Паролата трябва да съдържа: минимум 8 символа.",
+    );
   });
-  it("accepts exactly eight characters and preserves whitespace in passwords", () => {
-    expect(validateNewPassword("12345678")).toBeNull();
-    expect(validateNewPassword(" abcdef ")).toBeNull();
+  it("accepts a password that meets every rule and preserves whitespace", () => {
+    expect(validateNewPassword("Abcdef1!")).toBeNull();
+    expect(validateNewPassword(" Abc de1! ")).toBeNull();
   });
-  it("counts Unicode code points rather than UTF-16 units", () => {
-    expect(validateNewPassword("😀😀😀😀")).toBe(PASSWORD_LENGTH_MESSAGE);
-    expect(validateNewPassword("парола12")).toBeNull();
+  it("counts Unicode code points and Cyrillic letters", () => {
+    expect(ids("😀😀😀😀")).toContain("length");
+    expect(validateNewPassword("Парола12!")).toBeNull();
+    expect(ids("парола12!")).toEqual(["upper"]);
+  });
+  it("does not count spaces as a symbol", () => {
+    expect(ids("Abcdef 12")).toEqual(["symbol"]);
   });
   it("requires matching confirmation when it is supplied", () => {
-    expect(validateNewPassword("12345678", "")).toBe(
+    expect(validateNewPassword("Abcdef1!", "")).toBe(
       "Потвърдете новата парола.",
     );
-    expect(validateNewPassword("12345678", "12345679")).toBe(
+    expect(validateNewPassword("Abcdef1!", "Abcdef1?")).toBe(
       "Паролите не съвпадат.",
     );
-    expect(validateNewPassword("12345678", "12345678")).toBeNull();
+    expect(validateNewPassword("Abcdef1!", "Abcdef1!")).toBeNull();
   });
 });

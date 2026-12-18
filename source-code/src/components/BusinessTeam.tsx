@@ -1,8 +1,20 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 import { Users, UserPlus, LoaderCircle } from "lucide-react";
 import { supabase, roleLabels, type Role } from "../lib/auth";
 import type { Business } from "../lib/businesses";
 import { Panel, Note, Field } from "./ui";
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((word) => Array.from(word)[0] ?? "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 export function BusinessTeam({ business }: { business: Business }) {
   const [requests, setRequests] = useState<
     { user_id: string; display_name: string; email: string }[]
@@ -158,6 +170,38 @@ export function BusinessTeam({ business }: { business: Business }) {
                 </div>
               ))}
             </section>
+          )}
+          {members.length > 1 && (
+            <div
+              className="avatar-fan"
+              role="group"
+              tabIndex={0}
+              aria-label={`Екип: ${members.map((m) => m.display_name || "Член на екипа").join(", ")}`}
+            >
+              {members.slice(0, 5).map((m, i) => {
+                const name = m.display_name || "Член на екипа";
+                return (
+                  <span
+                    key={m.user_id}
+                    className="avatar-chip"
+                    style={{ "--i": i } as CSSProperties}
+                    data-name={name}
+                    aria-hidden="true"
+                  >
+                    {initials(name)}
+                  </span>
+                );
+              })}
+              {members.length > 5 && (
+                <span
+                  className="avatar-chip more"
+                  style={{ "--i": 5 } as CSSProperties}
+                  aria-hidden="true"
+                >
+                  +{members.length - 5}
+                </span>
+              )}
+            </div>
           )}
           <div className="team-list">
             {members.map((m) => (

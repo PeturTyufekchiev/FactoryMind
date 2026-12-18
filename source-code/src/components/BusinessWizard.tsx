@@ -70,6 +70,7 @@ export function BusinessWizard({
   onCreate: (profile: FactoryProfile, files: BusinessFiles) => Promise<void>;
 }) {
   const [step, setStep] = useState(0),
+    [dir, setDir] = useState<"forward" | "back">("forward"),
     [templateId, setTemplate] = useState("lumos-led"),
     [name, setName] = useState("Lumos Auto"),
     [product, setProduct] = useState("LED крушки"),
@@ -180,6 +181,7 @@ export function BusinessWizard({
         await onCreate(profile, files);
         return;
       }
+      setDir("forward");
       setStep((s) => s + 1);
     } catch (e) {
       setError((e as Error).message);
@@ -291,7 +293,7 @@ export function BusinessWizard({
               <X size={20} />
             </button>
           </header>
-          <div className="wizard-body" key={step}>
+          <div className="wizard-body" key={step} data-dir={dir}>
             {step === 0 && (
               <>
                 <span className="badge">
@@ -877,6 +879,7 @@ export function BusinessWizard({
               disabled={step === 0 || busy}
               onClick={() => {
                 setError("");
+                setDir("back");
                 setStep((s) => s - 1);
               }}
             >

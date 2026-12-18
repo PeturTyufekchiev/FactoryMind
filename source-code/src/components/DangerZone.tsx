@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { supabase } from "../lib/auth";
 import type { Business } from "../lib/businesses";
-import { Panel, Note } from "./ui";
+import { HoldButton, Panel, Note } from "./ui";
 export function DangerZone({
   business,
   email,
@@ -137,13 +137,12 @@ export function DangerZone({
             onChange={(e) => setConfirmation(e.target.value)}
           />
           <div className="button-group">
-            <button
-              className="button danger"
+            <HoldButton
               disabled={busy || confirmation !== expected}
-              onClick={remove}
+              onConfirm={() => void remove()}
             >
-              {busy ? "Изтриване…" : "Изтрий окончателно"}
-            </button>
+              {busy ? "Изтриване…" : "Задръжте, за да изтриете окончателно"}
+            </HoldButton>
             <button
               className="button subtle"
               disabled={busy}

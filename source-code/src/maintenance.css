@@ -325,7 +325,7 @@
   font-size: 15px;
   margin: 12px 0;
 }
-.am-notice > small {
+.am-notice .swipe-body > small {
   display: block;
   color: var(--muted);
   margin-bottom: 14px;

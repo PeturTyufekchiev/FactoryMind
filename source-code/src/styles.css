@@ -4047,25 +4047,14 @@ body {
   ::view-transition-new(root) {
     animation: none;
   }
-  ::view-transition-old(factory-workspace) {
-    animation: workspace-exit 0.2s cubic-bezier(0.4, 0, 1, 1) both;
-  }
-  ::view-transition-new(factory-workspace) {
-    animation: workspace-enter 0.46s var(--ease-premium) both;
-  }
-  .scroll-revealed {
-    animation: studio-reveal 0.72s var(--ease-premium) var(--reveal-delay, 0ms)
-      both;
-  }
   .profile-dropdown {
-    animation: studio-menu 0.36s var(--ease-premium);
     transform-origin: top right;
   }
   .business-wizard[open] {
     animation: studio-dialog 0.55s var(--ease-premium);
   }
   .wizard-body > * {
-    animation: studio-step 0.55s var(--ease-premium) both;
+    animation: step-forward 0.55s var(--ease-premium) both;
   }
   .wizard-body > *:nth-child(2) {
     animation-delay: 35ms;
@@ -4202,7 +4191,9 @@ body {
       border-color 0.25s,
       background 0.3s,
       opacity 0.25s,
-      box-shadow 0.3s;
+      box-shadow 0.3s,
+      scale 0.2s var(--ease-spring),
+      margin 0.2s var(--ease-premium);
   }
   .machine-editor-list > li.selected {
     box-shadow: inset 3px 0 0 #22d3ee66;
@@ -4214,42 +4205,6 @@ body {
     animation: message-arrival 0.4s var(--ease-premium);
   }
 }
-@keyframes workspace-exit {
-  to {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.995);
-  }
-}
-@keyframes workspace-enter {
-  from {
-    opacity: 0;
-    transform: translateY(22px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@keyframes studio-reveal {
-  from {
-    opacity: 0.2;
-    transform: translateY(22px) scale(0.992);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@keyframes studio-menu {
-  from {
-    opacity: 0;
-    transform: translateY(-9px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
 @keyframes studio-dialog {
   from {
     opacity: 0;
@@ -4258,16 +4213,6 @@ body {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-@keyframes studio-step {
-  from {
-    opacity: 0;
-    transform: translateY(13px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 @keyframes selection-pop {

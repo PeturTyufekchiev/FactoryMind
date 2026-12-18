@@ -138,7 +138,7 @@ import {
   validateBusinessProfileData,
   type BusinessFiles,
 } from "./domain/onboarding";
-import { usePageMotion, transitionWorkspace } from "./lib/motion";
+import { usePageMotion, transitionWorkspace, revealFrom } from "./lib/motion";
 import {
   applyLayout,
   settingsFromProfile,
@@ -487,10 +487,14 @@ export default function App() {
       .then((value) => {
         validateBusinessProfileData(baseFactory, value);
         if (!value.after.shifts.data.length) setPeriod("before");
-        if (active) {
-          setHistorical(value);
-          setHistoricalFactoryId(factory.id);
-        }
+        // The skeleton hands over to the content through the workspace transition.
+        if (active)
+          transitionWorkspace(() =>
+            flushSync(() => {
+              setHistorical(value);
+              setHistoricalFactoryId(factory.id);
+            }),
+          );
       })
       .catch((e) => {
         if (active) setDataError(e.message);
@@ -930,11 +934,15 @@ export default function App() {
           <header className="topbar">
             <div className="breadcrumbs">
               <button
-                className="icon-button mobile-menu"
+                className="icon-button mobile-menu swap-icon"
                 aria-label="Отвори менюто"
                 onClick={() => setMobile(!mobile)}
               >
-                {mobile ? <X size={20} /> : <Menu size={20} />}
+                {mobile ? (
+                  <X key="close" size={20} />
+                ) : (
+                  <Menu key="open" size={20} />
+                )}
               </button>
               <span>Работно пространство</span>
               <b>/</b>
@@ -957,11 +965,19 @@ export default function App() {
                 {supabase ? "Свързан профил" : "Референтен режим"}
               </span>
               <button
-                className="icon-button"
+                className="icon-button swap-icon"
                 aria-label={theme === "dark" ? "Светла тема" : "Тъмна тема"}
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                onClick={(e) =>
+                  revealFrom(e, () =>
+                    setTheme(theme === "dark" ? "light" : "dark"),
+                  )
+                }
               >
-                {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+                {theme === "dark" ? (
+                  <Sun key="sun" size={18} />
+                ) : (
+                  <Moon key="moon" size={18} />
+                )}
               </button>
               <MaintenanceBell
                 workspace={
@@ -1403,13 +1419,13 @@ function Settings({
             <div className="segmented">
               <button
                 className={theme === "dark" ? "active" : ""}
-                onClick={() => setTheme("dark")}
+                onClick={(e) => revealFrom(e, () => setTheme("dark"))}
               >
                 <Moon size={14} /> Тъмна
               </button>
               <button
                 className={theme === "light" ? "active" : ""}
-                onClick={() => setTheme("light")}
+                onClick={(e) => revealFrom(e, () => setTheme("light"))}
               >
                 <Sun size={14} /> Светла
               </button>

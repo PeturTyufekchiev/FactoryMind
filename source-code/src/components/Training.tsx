@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { celebrate } from "../lib/motion";
 import { DataGuide } from "./DataGuide";
 import {
   GraduationCap,
@@ -47,6 +48,7 @@ export function useTraining(
   }
   function next() {
     if (index === lessons.length - 1) {
+      celebrate();
       store(0, true);
       onDecision?.("completed");
       setActive(false);

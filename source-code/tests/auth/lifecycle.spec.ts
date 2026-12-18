@@ -33,7 +33,7 @@ test("appearance persists and machine models survive a saved layout", async ({
   await page.getByText("Оборудване и модели", { exact: true }).click();
   await expect(page.locator(".production-summary")).toContainText("TEST-100");
 });
-test("account deletion requires exact confirmation and reports server failure without deleting", async ({
+test("account deletion requires exact confirmation and a full hold, and reports server failure without deleting", async ({
   page,
 }) => {
   await mockOperator(page);
@@ -52,8 +52,7 @@ test("account deletion requires exact confirmation and reports server failure wi
     .getByRole("button", { name: "Изтрий моя акаунт", exact: true })
     .click();
   const button = page.getByRole("button", {
-    name: "Изтрий окончателно",
-    exact: true,
+    name: /Задръжте, за да изтриете окончателно/,
   });
   await expect(button).toBeDisabled();
   await page.getByLabel("Текст за потвърждение на изтриването").fill("wrong");
@@ -62,7 +61,19 @@ test("account deletion requires exact confirmation and reports server failure wi
   await page
     .getByLabel("Текст за потвърждение на изтриването")
     .fill("test@example.invalid");
+  // A click or a short hold does nothing; only a full hold deletes.
   await button.click();
+  await page.waitForTimeout(300);
+  expect(requests).toBe(0);
+  await button.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  expect(requests).toBe(0);
+  await page.mouse.down();
+  await page.waitForTimeout(1400);
+  await page.mouse.up();
   await expect(page.getByRole("alert")).toContainText("Deletion test refused");
   expect(requests).toBe(1);
   await expect(

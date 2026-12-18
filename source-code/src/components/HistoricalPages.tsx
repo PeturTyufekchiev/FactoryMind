@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { pulseConfirm } from "../lib/motion";
 import { archiveCsv } from "../domain/dataset-archive";
 import { DataGuide } from "./DataGuide";
 import { DatasetActivation } from "./DatasetActivation";
@@ -1142,6 +1143,7 @@ export function DataManager({
         checksum,
       });
       if (error) throw error;
+      pulseConfirm();
       setMessage(
         "Нова неизменяема версия е записана в базата. Графиките остават върху избрания референтен или демонстрационен набор.",
       );

@@ -1,3 +1,4 @@
+import { expandInto } from "../lib/motion";
 import {
   ArrowUpRight,
   Factory,
@@ -48,7 +49,15 @@ export function PortfolioOverview({
               key={b.id}
               className={`portfolio-card ${b.profile.id === active ? "selected" : ""}`}
               aria-pressed={b.profile.id === active}
-              onClick={() => onSelect(b.profile.id)}
+              onClick={(e) =>
+                b.profile.id === active
+                  ? undefined
+                  : expandInto(
+                      "factory-workspace",
+                      () => onSelect(b.profile.id),
+                      e.currentTarget,
+                    )
+              }
             >
               <div className="portfolio-card-top">
                 <span className="portfolio-symbol">
