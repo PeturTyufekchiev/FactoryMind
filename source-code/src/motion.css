@@ -275,9 +275,6 @@ html.lite-motion .swap-icon > svg {
   content: attr(data-c);
   white-space: pre;
 }
-.odo-digit {
-  width: 1ch;
-}
 .odo-digit::before {
   content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
   display: block;
