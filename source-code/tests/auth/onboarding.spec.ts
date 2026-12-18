@@ -270,7 +270,7 @@ test("cloud layout revisions, restore and team invitations stay in the active bu
     .getByLabel("Имейл на член", { exact: true })
     .fill("operator@example.invalid");
   await page.getByRole("button", { name: "Добави член", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("чакаща покана");
+  await expect(page.getByRole("status")).toContainText("Поканата е записана");
   await expect(page.locator(".team-list")).toContainText(
     "operator@example.invalid",
   );

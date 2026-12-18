@@ -103,9 +103,24 @@ function summaryEmail(all: PendingCompany[], fresh: PendingCompany[], appUrl: st
   };
 }
 
+// Digests have equal length, so the comparison time says nothing about the secret.
+async function sameSecret(given: string, expected: string) {
+  const [a, b] = await Promise.all(
+    [given, expected].map(async (text) =>
+      new Uint8Array(
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
+      ),
+    ),
+  );
+  return a.reduce((diff, byte, i) => diff | (byte ^ b[i]), 0) === 0;
+}
+
 Deno.serve(async (request) => {
   const secret = Deno.env.get("NOTIFY_CRON_SECRET");
-  if (!secret || request.headers.get("x-cron-secret") !== secret)
+  if (
+    !secret ||
+    !(await sameSecret(request.headers.get("x-cron-secret") ?? "", secret))
+  )
     return new Response("Forbidden", { status: 403 });
 
   const resendKey = Deno.env.get("RESEND_API_KEY");
