@@ -1,4 +1,5 @@
 import { lowPowerActive } from "../lib/lite-motion";
+import { expandInto, pulseConfirm } from "../lib/motion";
 import { breakdownDemoName, demoFailureHypothesis, hasBreakdownDemo, makeBreakdownDemo } from "../domain/breakdown-demo";
 import { fieldExample } from "../domain/field-examples";
 import { FieldExample } from "./FieldExample";
@@ -442,11 +443,15 @@ export function Simulator({
             <RotateCcw size={16} />
           </button>
           <button
-            className="button primary"
+            className="button primary swap-icon"
             disabled={state.seconds >= Math.round(config.durationMinutes * 60)}
             onClick={() => setRunning(!running)}
           >
-            {running ? <Pause size={16} /> : <Play size={16} />}{" "}
+            {running ? (
+              <Pause key="pause" size={16} />
+            ) : (
+              <Play key="play" size={16} />
+            )}{" "}
             {running ? "Пауза" : "Старт"}
           </button>
         </div>
@@ -514,11 +519,15 @@ export function Simulator({
           </div>
           <div className="presentation-actions">
             <button
-              className="button primary"
+              className="button primary swap-icon"
               disabled={state.seconds >= Math.round(config.durationMinutes * 60)}
               onClick={() => setRunning((value) => !value)}
             >
-              {running ? <Pause size={16} /> : <Play size={16} />}{" "}
+              {running ? (
+                <Pause key="pause" size={16} />
+              ) : (
+                <Play key="play" size={16} />
+              )}{" "}
               {running ? "Пауза" : "Старт"}
             </button>
             <button className="button subtle" onClick={stopPresenting}>
@@ -570,7 +579,11 @@ export function Simulator({
             config={config}
             state={state}
             selected={selected}
-            onSelect={setSelected}
+            onSelect={(i) =>
+              i === selected
+                ? undefined
+                : expandInto("machine-focus", () => setSelected(i))
+            }
             animate={running}
           />
         )}
@@ -1060,6 +1073,7 @@ export function ScenarioLab({
         localStorage.setItem(storageKey, JSON.stringify(next));
         setSaved(next);
         setMessage("Сценарият е записан само в този браузър.");
+        pulseConfirm();
       }
     } catch (e) {
       setError((e as Error).message);

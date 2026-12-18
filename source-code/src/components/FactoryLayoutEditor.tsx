@@ -10,7 +10,8 @@ import { MachineManuals } from "./MachineManuals";
 import { GenericEquipmentNotice } from "./GenericEquipmentNotice";
 import { equipmentMode } from "../domain/equipment";
 import { MachineResources } from "./MachineResources";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { collapse, flip, pulseConfirm } from "../lib/motion";
 import {
   ArrowUp,
   ArrowDown,
@@ -29,6 +30,7 @@ import {
   machineVisualGroups,
   machineVisualOptions,
   moveMachine,
+  moveMachines,
   normalizeBuffers,
   settingsFromProfile,
   type LayoutSettings,
@@ -59,7 +61,11 @@ export function FactoryLayoutEditor({
     [message, setMessage] = useState(""),
     [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
-    [dragged, setDragged] = useState<number | null>(null);
+    [dragged, setDragged] = useState<number | null>(null),
+    [over, setOver] = useState<number | null>(null),
+    [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const listRef = useRef<HTMLOListElement>(null),
+    stackRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setDraft(settingsFromProfile(profile));
     setSelected(0);
@@ -111,8 +117,32 @@ export function FactoryLayoutEditor({
   }
   function reorder(from: number, to: number) {
     const next = moveMachine(draft.machines, from, to);
-    update({ ...draft, machines: next });
-    setSelected(to);
+    flip(listRef.current, () => {
+      update({ ...draft, machines: next });
+      setSelected(to);
+    });
+  }
+  const pickedCount = draft.machines.filter((m) => picked.has(m.id)).length;
+  /** The rows that move together with row i: every picked row when i is one of several picked. */
+  function group(i: number) {
+    const ids = draft.machines.map((m) => m.id);
+    return pickedCount > 1 && picked.has(ids[i])
+      ? ids.flatMap((id, j) => (picked.has(id) ? [j] : []))
+      : [i];
+  }
+  function dropOn(to: number) {
+    if (dragged === null) return;
+    const block = group(dragged);
+    if (block.length < 2) {
+      reorder(dragged, to);
+      return;
+    }
+    const moving = draft.machines[dragged].id;
+    const next = moveMachines(draft.machines, block, to);
+    flip(listRef.current, () => {
+      update({ ...draft, machines: next });
+      setSelected(Math.max(0, next.findIndex((m) => m.id === moving)));
+    });
   }
   function patch(index: number, patch: Partial<MachineConfig>) {
     update({
@@ -134,6 +164,7 @@ export function FactoryLayoutEditor({
     try {
       const validated = applyLayout(profile, draft);
       await onSave(settingsFromProfile(validated));
+      pulseConfirm();
       setMessage(
         "Подредбата е запазена. Симулаторът и Scenario Lab използват тази линия.",
       );
@@ -374,206 +405,257 @@ export function FactoryLayoutEditor({
             </select>
           </Field>
         </div>
-        <ol className="machine-editor-list" aria-label="Подредба на машините">
-          {draft.machines.map((m, i) => (
-            <li
-              key={m.id}
-              data-testid="machine-editor-row"
-              className={`machine-folder-row ${selected === i ? "selected" : ""} ${dragged === i ? "dragging" : ""}`}
-              onDragOver={(e) => {
-                if (editable && dragged !== null) e.preventDefault();
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (editable && dragged !== null) reorder(dragged, i);
-                setDragged(null);
-              }}
-            >
-              <button
-                type="button"
-                className="machine-drag icon-button"
-                disabled={!editable}
-                draggable={editable}
-                aria-label={`Премести ${m.name} чрез плъзгане`}
-                onDragStart={(e) => {
-                  setDragged(i);
-                  e.dataTransfer.effectAllowed = "move";
-                  e.dataTransfer.setData("text/plain", String(i));
+        {pickedCount > 1 && (
+          <div ref={stackRef} className="drag-stack" aria-hidden="true">
+            <b>{pickedCount}</b> {uiText("машини")}
+          </div>
+        )}
+        <ol
+          ref={listRef}
+          className="machine-editor-list"
+          aria-label="Подредба на машините"
+        >
+          {draft.machines.map((m, i) => {
+            const inDrag = dragged !== null && group(dragged).includes(i);
+            const drop =
+              over === i && !inDrag && dragged !== null
+                ? i < dragged
+                  ? "drop-before"
+                  : "drop-after"
+                : "";
+            return (
+              <li
+                key={m.id}
+                data-flip={m.id}
+                data-testid="machine-editor-row"
+                className={`machine-folder-row ${selected === i ? "selected" : ""} ${inDrag ? "dragging" : ""} ${picked.has(m.id) ? "picked" : ""} ${drop}`}
+                onDragOver={(e) => {
+                  if (editable && dragged !== null) {
+                    e.preventDefault();
+                    if (over !== i) setOver(i);
+                  }
                 }}
-                onDragEnd={() => setDragged(null)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (editable && dragged !== null && !inDrag) dropOn(i);
+                  setDragged(null);
+                  setOver(null);
+                }}
               >
-                <GripVertical size={16} />
-              </button>
-              <button
-                type="button"
-                className="machine-order"
-                aria-label={`Избери станция ${i + 1}`}
-                onClick={() => selectMachine(i)}
-              >
-                {String(i + 1).padStart(2, "0")}
-              </button>
-              <Disclosure
-                title={`${String(i + 1).padStart(2, "0")} · ${m.name}`}
-                open={!!opened[m.id]}
-                onToggle={() =>
-                  setOpened((previous) => ({
-                    ...previous,
-                    [m.id]: !previous[m.id],
-                  }))
-                }
-              >
-                <div className="machine-field-row">
-                  <Field label="Машина">
-                    <input
-                      aria-label={`Име на машина ${i + 1}`}
-                      value={m.name}
-                      disabled={!editable}
-                      maxLength={60}
-                      onChange={(e) => patch(i, { name: e.target.value })}
-                    />
-                  </Field>
-                  <Field label="Изображение">
-                    <select
-                      aria-label={`Изображение на машина ${i + 1}`}
-                      disabled={!editable}
-                      value={m.visual ?? "generic"}
-                      onChange={(e) =>
-                        patch(i, {
-                          visual: e.target.value as MachineConfig["visual"],
-                        })
-                      }
-                    >
-                      {alphabetical(
-                        machineVisualOptions.filter(
-                          (item) =>
-                            item[0] === (m.visual ?? "generic") ||
-                            visualChoices.some((v) => v[0] === item[0]),
-                        ),
-                        (item) => item[1],
-                      ).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <MachinePicker
-                      label={`Каталог за машина ${i + 1}`}
-                      machineName={m.name}
-                      disabled={!editable}
-                      value={m.visual ?? "generic"}
-                      onChange={(visual) => patch(i, { visual })}
-                    />
-                  </Field>
-                  <Field label="Буфер след машината · бр.">
-                    {i === draft.machines.length - 1 ? (
-                      <span className="output-buffer">Изход</span>
-                    ) : (
-                      <Numeric
-                        disabled={!editable}
-                        label={`Буфер след машина ${i + 1}`}
-                        value={m.buffer}
-                        min={1}
-                        max={100000}
-                        onChange={(buffer) => {
-                          if (editable) patch(i, { buffer });
-                        }}
-                      />
-                    )}
-                  </Field>
-                </div>
-                <div className="machine-identification">
-                  <h3>Модел и техническа документация</h3>
-                  <Field label="Вариант на машината">
-                    <select
-                      aria-label={`Вариант на машина ${i + 1}`}
-                      disabled={!editable}
-                      value={equipmentMode(m)}
-                      onChange={(e) => {
-                        patch(i, {
-                          equipmentMode: e.target.value as "generic" | "exact",
-                        });
-                        if (e.target.value === "generic")
-                          setGenericNotice(true);
-                      }}
-                    >
-                      <option value="generic">Базова машина</option>
-                      <option value="exact">Точен модел</option>
-                    </select>
-                  </Field>
-                  <Field label="Производител">
-                    <input
-                      aria-label={`Производител на машина ${i + 1}`}
-                      disabled={!editable}
-                      maxLength={100}
-                      value={m.manufacturer ?? ""}
-                      onChange={(e) =>
-                        patch(i, { manufacturer: e.target.value })
-                      }
-                    />
-                  </Field>
-                  <Field label="Точен модел">
-                    <input
-                      aria-label={`Модел на машина ${i + 1}`}
-                      disabled={!editable}
-                      maxLength={100}
-                      value={m.model ?? ""}
-                      onChange={(e) => patch(i, { model: e.target.value })}
-                    />
-                  </Field>
-                  <MachineManuals
-                    workspace={workspace}
-                    machine={m.id}
-                    editable={editable}
-                    manufacturer={m.manufacturer ?? ""}
-                    model={m.model ?? ""}
-                  />
-                  <ManufacturerReference
-                    manufacturer={m.manufacturer ?? ""}
-                    model={m.model ?? ""}
-                  />
-                  <MachineResources
-                    manufacturer={m.manufacturer ?? ""}
-                    model={m.model ?? ""}
-                  />
-                </div>
-              </Disclosure>
-              <div className="machine-order-actions">
                 <button
-                  className="icon-button"
-                  disabled={!editable || i === 0}
-                  aria-label={`Премести ${m.name} по-рано`}
-                  onClick={() => reorder(i, i - 1)}
-                >
-                  <ArrowUp size={16} />
-                </button>
-                <button
-                  className="icon-button"
-                  disabled={!editable || i === draft.machines.length - 1}
-                  aria-label={`Премести ${m.name} по-късно`}
-                  onClick={() => reorder(i, i + 1)}
-                >
-                  <ArrowDown size={16} />
-                </button>
-                <button
-                  className="icon-button"
-                  disabled={!editable || draft.machines.length <= 2}
-                  aria-label={`Премахни ${m.name}`}
-                  onClick={() => {
-                    update({
-                      ...draft,
-                      machines: normalizeBuffers(
-                        draft.machines.filter((_, j) => i !== j),
-                      ),
-                    });
-                    setSelected(0);
+                  type="button"
+                  className="machine-drag icon-button"
+                  disabled={!editable}
+                  draggable={editable}
+                  aria-label={`Премести ${m.name} чрез плъзгане`}
+                  onDragStart={(e) => {
+                    setDragged(i);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", String(i));
+                    if (stackRef.current && group(i).length > 1)
+                      e.dataTransfer.setDragImage(stackRef.current, 28, 28);
+                  }}
+                  onDragEnd={() => {
+                    setDragged(null);
+                    setOver(null);
                   }}
                 >
-                  <Trash2 size={15} />
+                  <GripVertical size={16} />
                 </button>
-              </div>
-            </li>
-          ))}
+                <button
+                  type="button"
+                  className="machine-order"
+                  aria-label={`Избери станция ${i + 1}`}
+                  aria-pressed={picked.size ? picked.has(m.id) : undefined}
+                  title={uiText(
+                    "Shift или ⌘/Ctrl + клик избира няколко машини за общо преместване",
+                  )}
+                  onClick={(e) => {
+                    if (editable && (e.shiftKey || e.metaKey || e.ctrlKey)) {
+                      setPicked((previous) => {
+                        const next = new Set(previous);
+                        if (next.has(m.id)) next.delete(m.id);
+                        else next.add(m.id);
+                        return next;
+                      });
+                      return;
+                    }
+                    setPicked(new Set());
+                    selectMachine(i);
+                  }}
+                >
+                  {String(i + 1).padStart(2, "0")}
+                </button>
+                <Disclosure
+                  title={`${String(i + 1).padStart(2, "0")} · ${m.name}`}
+                  open={!!opened[m.id]}
+                  onToggle={() =>
+                    setOpened((previous) => ({
+                      ...previous,
+                      [m.id]: !previous[m.id],
+                    }))
+                  }
+                >
+                  <div className="machine-field-row">
+                    <Field label="Машина">
+                      <input
+                        aria-label={`Име на машина ${i + 1}`}
+                        value={m.name}
+                        disabled={!editable}
+                        maxLength={60}
+                        onChange={(e) => patch(i, { name: e.target.value })}
+                      />
+                    </Field>
+                    <Field label="Изображение">
+                      <select
+                        aria-label={`Изображение на машина ${i + 1}`}
+                        disabled={!editable}
+                        value={m.visual ?? "generic"}
+                        onChange={(e) =>
+                          patch(i, {
+                            visual: e.target.value as MachineConfig["visual"],
+                          })
+                        }
+                      >
+                        {alphabetical(
+                          machineVisualOptions.filter(
+                            (item) =>
+                              item[0] === (m.visual ?? "generic") ||
+                              visualChoices.some((v) => v[0] === item[0]),
+                          ),
+                          (item) => item[1],
+                        ).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                      <MachinePicker
+                        label={`Каталог за машина ${i + 1}`}
+                        machineName={m.name}
+                        disabled={!editable}
+                        value={m.visual ?? "generic"}
+                        onChange={(visual) => patch(i, { visual })}
+                      />
+                    </Field>
+                    <Field label="Буфер след машината · бр.">
+                      {i === draft.machines.length - 1 ? (
+                        <span className="output-buffer">Изход</span>
+                      ) : (
+                        <Numeric
+                          disabled={!editable}
+                          label={`Буфер след машина ${i + 1}`}
+                          value={m.buffer}
+                          min={1}
+                          max={100000}
+                          onChange={(buffer) => {
+                            if (editable) patch(i, { buffer });
+                          }}
+                        />
+                      )}
+                    </Field>
+                  </div>
+                  <div className="machine-identification">
+                    <h3>Модел и техническа документация</h3>
+                    <Field label="Вариант на машината">
+                      <select
+                        aria-label={`Вариант на машина ${i + 1}`}
+                        disabled={!editable}
+                        value={equipmentMode(m)}
+                        onChange={(e) => {
+                          patch(i, {
+                            equipmentMode: e.target.value as "generic" | "exact",
+                          });
+                          if (e.target.value === "generic")
+                            setGenericNotice(true);
+                        }}
+                      >
+                        <option value="generic">Базова машина</option>
+                        <option value="exact">Точен модел</option>
+                      </select>
+                    </Field>
+                    <Field label="Производител">
+                      <input
+                        aria-label={`Производител на машина ${i + 1}`}
+                        disabled={!editable}
+                        maxLength={100}
+                        value={m.manufacturer ?? ""}
+                        onChange={(e) =>
+                          patch(i, { manufacturer: e.target.value })
+                        }
+                      />
+                    </Field>
+                    <Field label="Точен модел">
+                      <input
+                        aria-label={`Модел на машина ${i + 1}`}
+                        disabled={!editable}
+                        maxLength={100}
+                        value={m.model ?? ""}
+                        onChange={(e) => patch(i, { model: e.target.value })}
+                      />
+                    </Field>
+                    <MachineManuals
+                      workspace={workspace}
+                      machine={m.id}
+                      editable={editable}
+                      manufacturer={m.manufacturer ?? ""}
+                      model={m.model ?? ""}
+                    />
+                    <ManufacturerReference
+                      manufacturer={m.manufacturer ?? ""}
+                      model={m.model ?? ""}
+                    />
+                    <MachineResources
+                      manufacturer={m.manufacturer ?? ""}
+                      model={m.model ?? ""}
+                    />
+                  </div>
+                </Disclosure>
+                <div className="machine-order-actions">
+                  <button
+                    className="icon-button"
+                    disabled={!editable || i === 0}
+                    aria-label={`Премести ${m.name} по-рано`}
+                    onClick={() => reorder(i, i - 1)}
+                  >
+                    <ArrowUp size={16} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    disabled={!editable || i === draft.machines.length - 1}
+                    aria-label={`Премести ${m.name} по-късно`}
+                    onClick={() => reorder(i, i + 1)}
+                  >
+                    <ArrowDown size={16} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    disabled={!editable || draft.machines.length <= 2}
+                    aria-label={`Премахни ${m.name}`}
+                    onClick={async (e) => {
+                      await collapse(e.currentTarget.closest("li"));
+                      update({
+                        ...draft,
+                        machines: normalizeBuffers(
+                          draft.machines.filter((_, j) => i !== j),
+                        ),
+                      });
+                      setSelected(0);
+                    }}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
         </ol>
+        {editable && draft.machines.length > 2 && (
+          <p className="micro muted">
+            Shift или ⌘/Ctrl + клик върху номера избира няколко машини, които
+            се местят заедно.
+          </p>
+        )}
         {editable && (
           <button
             className="button subtle"

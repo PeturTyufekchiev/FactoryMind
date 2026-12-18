@@ -52,7 +52,11 @@ export function InteractionMotion() {
       animation.onfinish = () => {
         if (animations.get(target) === animation) animations.delete(target);
       };
-      if (event instanceof PointerEvent) {
+      // The ring only marks main actions; frequent controls stay quiet.
+      if (
+        event instanceof PointerEvent &&
+        target.matches(".button.primary")
+      ) {
         const ring = document.createElement("span");
         ring.className = "interaction-ring";
         const scale = pageZoom();

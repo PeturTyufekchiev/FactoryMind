@@ -1,5 +1,13 @@
 import { uiLocale } from "../i18n/translate";
-import type { ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { prefersReducedMotion } from "../lib/motion";
+import { afterSplash } from "../lib/splash";
 import { ArrowUpRight, ArrowDownRight, Info, Download } from "lucide-react";
 export const number = (n: number | null | undefined, digits = 0) =>
   n == null
@@ -43,6 +51,139 @@ export function Panel({
     </section>
   );
 }
+/**
+ * Number odometer: each digit rolls to its place. The digits are CSS glyph strips,
+ * so the readable text stays the plain value. They start at 0 and roll up once the
+ * card is on screen (after the splash), then roll again whenever the value changes.
+ */
+function Odometer({ value }: { value: string }) {
+  const ref = useRef<HTMLElement>(null);
+  const [shown, setShown] = useState(prefersReducedMotion);
+  useEffect(() => {
+    const el = ref.current;
+    if (shown || !el) return;
+    let cancelled = false;
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      seen.disconnect();
+      afterSplash(() => {
+        if (!cancelled) setShown(true);
+      });
+    });
+    seen.observe(el);
+    return () => {
+      cancelled = true;
+      seen.disconnect();
+    };
+  }, [shown]);
+  const chars = Array.from(value);
+  return (
+    <b className="odo" ref={ref}>
+      {chars.map((c, i) =>
+        /\d/.test(c) ? (
+          <i
+            key={chars.length - i}
+            className="odo-digit"
+            aria-hidden="true"
+            style={{ "--d": shown ? c : 0 } as CSSProperties}
+          />
+        ) : (
+          <i
+            key={`${chars.length - i}${c}`}
+            className="odo-char"
+            aria-hidden="true"
+            data-c={c}
+          />
+        ),
+      )}
+      <span className="sr-only">{value}</span>
+    </b>
+  );
+}
+/**
+ * Hold to confirm: the button fills while held and acts only when full; letting go
+ * early drains it and nothing happens. Works with Space/Enter held as well.
+ */
+export function HoldButton({
+  onConfirm,
+  disabled = false,
+  children,
+  className = "button danger",
+  seconds = 1.2,
+}: {
+  onConfirm: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+  className?: string;
+  seconds?: number;
+}) {
+  const button = useRef<HTMLButtonElement>(null);
+  const fill = useRef<Animation | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => () => fill.current?.cancel(), []);
+  function start() {
+    const bar = button.current?.querySelector<HTMLElement>(".hold-fill");
+    if (disabled || !bar || fill.current?.playState === "running") return;
+    fill.current?.cancel();
+    const run = bar.animate(
+      [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      { duration: seconds * 1000, fill: "forwards" },
+    );
+    fill.current = run;
+    const timer = window.setInterval(() => {
+      if (run.playState !== "running" || run.playbackRate < 0) {
+        window.clearInterval(timer);
+        return;
+      }
+      setLeft(Math.max(0, seconds - Number(run.currentTime ?? 0) / 1000));
+    }, 100);
+    setLeft(seconds);
+    run.onfinish = () => {
+      window.clearInterval(timer);
+      setLeft(null);
+      onConfirm();
+      window.setTimeout(() => run.cancel(), 700);
+    };
+  }
+  function cancel() {
+    const run = fill.current;
+    if (!run || run.playState !== "running" || run.playbackRate < 0) return;
+    run.onfinish = () => run.cancel();
+    run.updatePlaybackRate(-4);
+    setLeft(null);
+  }
+  const held = (key: string) => key === " " || key === "Enter";
+  return (
+    <button
+      ref={button}
+      type="button"
+      className={`${className} hold-button`}
+      disabled={disabled}
+      onPointerDown={start}
+      onPointerUp={cancel}
+      onPointerLeave={cancel}
+      onPointerCancel={cancel}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if (held(e.key) && !e.repeat) {
+          e.preventDefault();
+          start();
+        }
+      }}
+      onKeyUp={(e) => {
+        if (held(e.key)) cancel();
+      }}
+    >
+      <span className="hold-fill" aria-hidden="true" />
+      <span className="hold-label">
+        {children}
+        {left !== null && (
+          <small aria-hidden="true"> · {left.toFixed(1)} s</small>
+        )}
+      </span>
+    </button>
+  );
+}
 export function Kpi({
   label,
   value,
@@ -67,7 +208,7 @@ export function Kpi({
         <span className="small-dot" />
       </div>
       <div className="kpi-value">
-        {value}
+        <Odometer value={value} />
         <span>{unit}</span>
       </div>
       <div className="kpi-foot">

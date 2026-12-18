@@ -5,6 +5,7 @@ import {
   lineGeometry,
   layoutOptions,
   moveMachine,
+  moveMachines,
   normalizeBuffers,
   readLayoutSettings,
   settingsFromProfile,
@@ -28,6 +29,33 @@ describe("client-configured line layout", () => {
     const u = lineGeometry(6, "u-shaped");
     expect(u.positions[3].x).toBeGreaterThan(u.positions[4].x);
     expect(u.positions[5].y).toBeGreaterThan(u.positions[0].y);
+  });
+  it("moves several picked machines as one block in their own order", () => {
+    const source = structuredClone(lumosFactory.baseline.machines);
+    const ids = source.map((m) => m.id);
+    expect(moveMachines(source, [4, 1], 0).map((m) => m.id)).toEqual([
+      ids[1],
+      ids[4],
+      ids[0],
+      ids[2],
+      ids[3],
+      ids[5],
+    ]);
+    expect(moveMachines(source, [0, 2], 4).map((m) => m.id)).toEqual([
+      ids[1],
+      ids[3],
+      ids[4],
+      ids[0],
+      ids[2],
+      ids[5],
+    ]);
+    // Dropping on a picked machine changes nothing.
+    expect(moveMachines(source, [1, 3], 3).map((m) => m.id)).toEqual(ids);
+    const moved = moveMachines(source, [5], 0);
+    expect(moved.map((m) => m.id)).toEqual(
+      moveMachine(source, 5, 0).map((m) => m.id),
+    );
+    expect(moved[5].buffer).toBe(0);
   });
   it("preserves machine identity and rates while moving the output into the line", () => {
     const source = structuredClone(lumosFactory.baseline.machines);

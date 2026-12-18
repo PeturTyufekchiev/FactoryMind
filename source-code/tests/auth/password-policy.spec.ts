@@ -1,7 +1,7 @@
 import { mockOperator } from "./fixtures";
 import { test, expect, type Page } from "@playwright/test";
-const message = "Паролата трябва да съдържа минимум 8 символа.";
-test("signup rejects seven characters visibly without contacting Auth", async ({
+const message = "Паролата трябва да съдържа: минимум 8 символа.";
+test("signup rejects a seven-character password visibly without contacting Auth", async ({
   page,
 }) => {
   let writes = 0;
@@ -18,8 +18,10 @@ test("signup rejects seven characters visibly without contacting Auth", async ({
     .click();
   await page.getByLabel("Име", { exact: true }).fill("Test operator");
   await page.getByLabel("Имейл", { exact: true }).fill("test@example.invalid");
-  await page.getByLabel("Парола", { exact: true }).fill("1234567");
-  await page.getByLabel("Потвърдете паролата", { exact: true }).fill("1234567");
+  await page.getByLabel("Парола", { exact: true }).fill("Abc1!xy");
+  await page.getByLabel("Потвърдете паролата", { exact: true }).fill("Abc1!xy");
+  await expect(page.locator("#signup-password-hint li.met")).toHaveCount(4);
+  await expect(page.locator("#signup-password-hint .password-strength")).toHaveAttribute("data-level", "4");
   await page
     .getByRole("button", { name: "Създай профил", exact: true })
     .click();
@@ -30,10 +32,14 @@ test("signup rejects seven characters visibly without contacting Auth", async ({
   });
   expect(writes).toBe(0);
 });
-test("signup accepts eight characters and shows confirmation instructions (mocked Auth)", async ({
+test("signup accepts a password that meets every rule and shows confirmation instructions (mocked Auth)", async ({
   page,
 }) => {
   let received: Record<string, unknown> | null = null;
+  // The leaked-password lookup is a real web service; here it reports no match.
+  await page.route("https://api.pwnedpasswords.com/**", (route) =>
+    route.fulfill({ status: 200, body: "" }),
+  );
   await page.route("**/auth/v1/signup**", async (route) => {
     received = route.request().postDataJSON();
     await route.fulfill({
@@ -56,16 +62,16 @@ test("signup accepts eight characters and shows confirmation instructions (mocke
     .click();
   await page.getByLabel("Име", { exact: true }).fill("Test operator");
   await page.getByLabel("Имейл", { exact: true }).fill("test@example.invalid");
-  await page.getByLabel("Парола", { exact: true }).fill("12345678");
+  await page.getByLabel("Парола", { exact: true }).fill("Abcdef1!");
   await page
     .getByLabel("Потвърдете паролата", { exact: true })
-    .fill("12345678");
+    .fill("Abcdef1!");
   await page
     .getByRole("button", { name: "Създай профил", exact: true })
     .click();
   await expect(page.getByRole("status")).toContainText("Проверете пощата си");
   expect(received).toMatchObject({
-    password: "12345678",
+    password: "Abcdef1!",
     data: { display_name: "Test operator" },
   });
   expect(received).not.toHaveProperty("role");
@@ -102,33 +108,33 @@ test("password change rejects short or mismatched passwords without an update re
     if (r.method() === "PUT" && r.url().includes("/auth/v1/user")) updates++;
   });
   await page.getByLabel("Текуща парола", { exact: true }).fill("oldpass");
-  await page.getByLabel("Нова парола", { exact: true }).fill("1234567");
+  await page.getByLabel("Нова парола", { exact: true }).fill("Abc1!xy");
   await page
     .getByLabel("Потвърдете новата парола", { exact: true })
-    .fill("1234567");
+    .fill("Abc1!xy");
   await page
     .getByRole("button", { name: "Смени паролата", exact: true })
     .click();
   await expect(page.getByRole("alert")).toHaveText(message);
-  await page.getByLabel("Нова парола", { exact: true }).fill("12345678");
+  await page.getByLabel("Нова парола", { exact: true }).fill("Abcdef1!");
   await page
     .getByLabel("Потвърдете новата парола", { exact: true })
-    .fill("87654321");
+    .fill("Abcdef1?");
   await page
     .getByRole("button", { name: "Смени паролата", exact: true })
     .click();
   await expect(page.getByRole("alert")).toHaveText("Паролите не съвпадат.");
   expect(updates).toBe(0);
 });
-test("password change accepts eight characters and clears secret fields (mocked session)", async ({
+test("password change accepts a password that meets every rule and clears secret fields (mocked session)", async ({
   page,
 }) => {
   await mockOperator(page);
   await page.getByLabel("Текуща парола", { exact: true }).fill("oldpass");
-  await page.getByLabel("Нова парола", { exact: true }).fill("12345678");
+  await page.getByLabel("Нова парола", { exact: true }).fill("Abcdef1!");
   await page
     .getByLabel("Потвърдете новата парола", { exact: true })
-    .fill("12345678");
+    .fill("Abcdef1!");
   await page
     .getByRole("button", { name: "Смени паролата", exact: true })
     .click();
@@ -151,10 +157,10 @@ test("password change checks the old password before sending an update (mocked s
   await page
     .getByLabel("Текуща парола", { exact: true })
     .fill("wrong-current-password");
-  await page.getByLabel("Нова парола", { exact: true }).fill("12345678");
+  await page.getByLabel("Нова парола", { exact: true }).fill("Abcdef1!");
   await page
     .getByLabel("Потвърдете новата парола", { exact: true })
-    .fill("12345678");
+    .fill("Abcdef1!");
   await page
     .getByRole("button", { name: "Смени паролата", exact: true })
     .click();

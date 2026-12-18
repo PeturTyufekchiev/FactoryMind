@@ -9,6 +9,7 @@ import {
 import { MIN_PASSWORD_LENGTH, validateNewPassword } from "../domain/password";
 import { Field, Note, Panel } from "./ui";
 import { unlock } from "../lib/achievements";
+import { PasswordChecklist, PasswordInput } from "./PasswordFields";
 
 const CODE_PATTERN = /^\d{6}$/;
 const NO_CONNECTION = "Няма връзка със сървъра. Опитайте отново.";
@@ -130,18 +131,19 @@ export function PasswordRecovery({ onDone }: { onDone: () => void }) {
         </span>
         <h1>Изберете нова парола</h1>
         <p className="muted">
-          Поне {MIN_PASSWORD_LENGTH} символа. След смяната влизате директно.
+          Изпълнете изискванията под полето. След смяната влизате директно.
         </p>
         <form noValidate onSubmit={submit} className="security-form">
           <Field label="Нова парола">
-            <input
-              type="password"
+            <PasswordInput
               autoComplete="new-password"
               minLength={MIN_PASSWORD_LENGTH}
+              aria-describedby="recovery-password-hint"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
+            <PasswordChecklist id="recovery-password-hint" password={password} />
           </Field>
           <Field label="Повторете новата парола">
             <input

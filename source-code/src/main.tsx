@@ -20,6 +20,7 @@ import "./experience.css";
 import "./grid.css";
 import "./polish.css";
 import "./entrance.css";
+import "./motion.css";
 import { applyLiteMotion } from "./lib/lite-motion";
 import { pauseOffscreenAnimations } from "./lib/pause-offscreen";
 applyLiteMotion();

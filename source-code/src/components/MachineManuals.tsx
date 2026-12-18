@@ -1,4 +1,5 @@
 import { FieldExample } from "./FieldExample";
+import { collapse, pulseConfirm } from "../lib/motion";
 import { confirmTranslated } from "../i18n/translate";
 import { extractPdfPages } from "../lib/pdf";
 import { useEffect, useRef, useState } from "react";
@@ -103,6 +104,7 @@ export function MachineManuals({
       await load();
       if (metadata.error)
         setError("PDF е качен, но метаданните не са записани.");
+      pulseConfirm();
       setMessage(
         "Ръководството е запазено за екипа. Качването не доказва, че документът съответства на машината.",
       );
@@ -191,7 +193,7 @@ export function MachineManuals({
       ) : (
         <>
           {items.length === 0 && !error && (
-            <small>
+            <small className="manual-empty">
               Няма качено ръководство. При точен модел добавете документа от
               производителя.
             </small>
@@ -287,7 +289,8 @@ export function MachineManuals({
                   <button
                     className="button danger"
                     disabled={busy}
-                    onClick={async () => {
+                    onClick={async (e) => {
+                      const row = e.currentTarget.closest(".manual-row");
                       if (
                         !confirmTranslated(
                           `Да изтрия окончателно „${item.title}“?`,
@@ -300,7 +303,10 @@ export function MachineManuals({
                         { p_id: item.id },
                       );
                       if (error) setError(error.message);
-                      else await load();
+                      else {
+                        await collapse(row);
+                        await load();
+                      }
                       setBusy(false);
                     }}
                   >

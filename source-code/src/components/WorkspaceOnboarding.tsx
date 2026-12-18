@@ -1,4 +1,5 @@
 import { FactoryAboutFields, emptyDetails, trimDetails } from "./FactoryAbout";
+import { celebrate } from "../lib/motion";
 import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/auth";
@@ -107,6 +108,7 @@ export function WorkspaceOnboarding({
         });
         if (result.error) throw result.error;
         await loadApplication();
+        celebrate();
         await reload();
       } else {
         const result = await supabase.rpc("request_business_join", {

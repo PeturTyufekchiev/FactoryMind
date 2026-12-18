@@ -1,15 +1,18 @@
 import { test, expect, type Page } from "@playwright/test";
 async function form(page: Page) {
+  await page.route("https://api.pwnedpasswords.com/**", (route) =>
+    route.fulfill({ status: 200, body: "" }),
+  );
   await page.goto("/");
   await page
     .getByRole("button", { name: "Създай акаунт", exact: true })
     .click();
   await page.getByLabel("Име", { exact: true }).fill("Test registration");
   await page.getByLabel("Имейл", { exact: true }).fill("test@example.invalid");
-  await page.getByLabel("Парола", { exact: true }).fill("test-only-password");
+  await page.getByLabel("Парола", { exact: true }).fill("Test-only-passw0rd!");
   await page
     .getByLabel("Потвърдете паролата", { exact: true })
-    .fill("test-only-password");
+    .fill("Test-only-passw0rd!");
 }
 test("email quota shows the real window without a fabricated countdown", async ({
   page,

@@ -17,9 +17,10 @@ import { PasswordResetRequest } from "./SecurityForms";
 import { LEAKED_PASSWORD_MESSAGE, isPasswordLeaked } from "../lib/pwned-password";
 import {
   MIN_PASSWORD_LENGTH,
-  PASSWORD_LENGTH_MESSAGE,
+  WEAK_PASSWORD_MESSAGE,
   validateNewPassword,
 } from "../domain/password";
+import { PasswordChecklist, PasswordInput } from "./PasswordFields";
 
 export function Brand() {
   return (
@@ -39,7 +40,7 @@ function authFailure(
   action: "login" | "signup" | "password",
   detail?: string,
 ) {
-  if (code === "weak_password") return PASSWORD_LENGTH_MESSAGE;
+  if (code === "weak_password") return WEAK_PASSWORD_MESSAGE;
   if (code === "same_password")
     return "Новата парола трябва да е различна от текущата.";
   if (code === "over_email_send_rate_limit")
@@ -364,9 +365,8 @@ export function Login({
                   />
                 </Field>
                 <Field label="Парола">
-                  <input
+                  <PasswordInput
                     aria-label="Парола"
-                    type="password"
                     autoComplete={signup ? "new-password" : "current-password"}
                     minLength={signup ? MIN_PASSWORD_LENGTH : undefined}
                     aria-describedby={
@@ -377,16 +377,10 @@ export function Login({
                     onChange={(e) => setPassword(e.target.value)}
                   />
                   {signup && (
-                    <small
+                    <PasswordChecklist
                       id="signup-password-hint"
-                      className={
-                        password && validateNewPassword(password)
-                          ? "warning-text"
-                          : ""
-                      }
-                    >
-                      Минимум 8 символа.
-                    </small>
+                      password={password}
+                    />
                   )}
                 </Field>
                 {!signup && (
@@ -511,7 +505,8 @@ export function PasswordChangeForm() {
   return (
     <Panel id="password-settings" title="Смяна на парола">
       <p className="muted">
-        Задайте нова парола с минимум 8 символа. Въвеждайте паролите само тук.
+        Новата парола трябва да изпълни всички изисквания под полето.
+        Въвеждайте паролите само тук.
       </p>
       <form noValidate onSubmit={submit}>
         <div className="form-grid">
@@ -526,9 +521,8 @@ export function PasswordChangeForm() {
             />
           </Field>
           <Field label="Нова парола">
-            <input
+            <PasswordInput
               aria-label="Нова парола"
-              type="password"
               autoComplete="new-password"
               minLength={MIN_PASSWORD_LENGTH}
               aria-describedby="change-password-hint"
@@ -536,14 +530,7 @@ export function PasswordChangeForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            <small
-              id="change-password-hint"
-              className={
-                password && validateNewPassword(password) ? "warning-text" : ""
-              }
-            >
-              Минимум 8 символа.
-            </small>
+            <PasswordChecklist id="change-password-hint" password={password} />
           </Field>
           <Field label="Потвърдете новата парола">
             <input

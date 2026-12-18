@@ -1,4 +1,5 @@
 import { fieldExample } from "../../domain/field-examples";
+import { celebrate, pulseConfirm } from "../../lib/motion";
 import { FieldExample } from "../FieldExample";
 import { uiText } from "../../i18n/translate";
 import { useId } from "react";
@@ -12,11 +13,13 @@ export function ActionForm({
   onSubmit,
   label = "Запази",
   disabled = false,
+  celebrateOnSuccess = false,
 }: {
   children: ReactNode;
   onSubmit: () => Promise<void>;
   label?: string;
   disabled?: boolean;
+  celebrateOnSuccess?: boolean;
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -29,6 +32,8 @@ export function ActionForm({
     try {
       await onSubmit();
       setMessage("Записът е запазен.");
+      pulseConfirm();
+      if (celebrateOnSuccess) celebrate();
     } catch (err) {
       setError((err as Error).message);
     } finally {

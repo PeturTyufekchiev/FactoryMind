@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flip } from "../lib/motion";
 import {
   gridPositions,
   syncGridTransport,
@@ -20,6 +21,7 @@ export function GridLayoutEditor({
 }) {
   const [dragged, setDragged] = useState<number | null>(null),
     [error, setError] = useState("");
+  const board = useRef<HTMLDivElement>(null);
   const positions = gridPositions(value.machines),
     meters = value.gridMetersPerCell ?? 1;
   function place(index: number, col: number, row: number) {
@@ -43,12 +45,14 @@ export function GridLayoutEditor({
       ...m,
       position: i === index ? { col, row } : positions[i],
     }));
-    onChange({ ...value, machines: syncGridTransport(machines, meters) });
+    flip(board.current, () =>
+      onChange({ ...value, machines: syncGridTransport(machines, meters) }),
+    );
     onSelect(index);
     setError("");
   }
   return (
-    <div className="grid-layout-editor">
+    <div className="grid-layout-editor" ref={board}>
       <h3>Подредба върху грид</h3>
       <p className="micro muted">
         Плъзнете машина в празна клетка или изберете машина и натиснете свободна
@@ -121,6 +125,7 @@ export function GridLayoutEditor({
               <button
                 key={cell}
                 type="button"
+                data-flip={m?.id}
                 className={`grid-cell ${m ? "occupied" : ""} ${index === selected ? "selected" : ""}`}
                 data-col={col}
                 data-row={row}

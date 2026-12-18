@@ -1,16 +1,10 @@
 import { liteMotionActive } from "./lite-motion";
-import { useEffect } from "react";
-import { countUp } from "./count-up";
-import { afterSplash } from "./splash";
+import { useEffect, type MouseEvent, type PointerEvent } from "react";
+import { flushSync } from "react-dom";
 
 /** Delay between cards that enter together, and how many steps the stagger has. */
 const REVEAL_STEP_MS = 70;
 const REVEAL_STEPS = 6;
-
-function kpiFigure(card: Element) {
-  const first = card.querySelector(".kpi-value")?.firstChild;
-  return first instanceof Text ? first : null;
-}
 
 /** Reduced motion from the system, or light motion chosen for this browser. */
 export function prefersReducedMotion() {
@@ -30,6 +24,327 @@ export function transitionWorkspace(update: () => void) {
     });
   } else update();
 }
+
+/** Theme wipe: the new look spreads in a circle from the click (the control's centre for keyboard use). */
+export function revealFrom(event: MouseEvent<HTMLElement>, update: () => void) {
+  if (
+    prefersReducedMotion() ||
+    typeof document.startViewTransition !== "function"
+  ) {
+    update();
+    return;
+  }
+  const box = event.currentTarget.getBoundingClientRect();
+  const x = event.detail ? event.clientX : box.left + box.width / 2;
+  const y = event.detail ? event.clientY : box.top + box.height / 2;
+  const radius = Math.hypot(
+    Math.max(x, innerWidth - x),
+    Math.max(y, innerHeight - y),
+  );
+  const root = document.documentElement;
+  // The workspace snapshot must be part of the page here, not animate on its own.
+  root.dataset.themeWipe = "";
+  const transition = document.startViewTransition(() => flushSync(update));
+  void transition.ready
+    .then(() =>
+      root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${radius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 480,
+          easing: "cubic-bezier(.22,1,.36,1)",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      ),
+    )
+    .catch(() => undefined);
+  void transition.finished.finally(() => {
+    delete root.dataset.themeWipe;
+  });
+}
+
+// The control a person last pressed, so success feedback lands on it without every form passing refs around.
+let lastPressed: { el: HTMLElement | SVGElement; at: number } | undefined;
+if (typeof document !== "undefined") {
+  const remember = (target: EventTarget | null | undefined) => {
+    const el =
+      target instanceof Element ? target.closest("button,[role=button]") : null;
+    if (el instanceof HTMLElement || el instanceof SVGElement)
+      lastPressed = { el, at: Date.now() };
+  };
+  document.addEventListener("pointerdown", (e) => remember(e.target), true);
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Enter" || e.key === " ") remember(e.target);
+    },
+    true,
+  );
+  document.addEventListener(
+    "submit",
+    (e) => remember((e as SubmitEvent).submitter),
+    true,
+  );
+}
+function pressed() {
+  return lastPressed?.el.isConnected && Date.now() - lastPressed.at < 60_000
+    ? lastPressed.el
+    : undefined;
+}
+
+/** Pulse to confirm: the button that saved turns into a drawn check for a moment. */
+export function pulseConfirm() {
+  const el = pressed();
+  if (!el || prefersReducedMotion()) return;
+  el.classList.remove("confirm-success");
+  void el.getBoundingClientRect(); // restart the animation when saved twice
+  el.classList.add("confirm-success");
+  window.setTimeout(() => el.classList.remove("confirm-success"), 1600);
+}
+
+/** Particles for rare, important completions only (finished training, new workspace, closed repair). */
+export function celebrate() {
+  if (prefersReducedMotion()) return;
+  const box = pressed()?.getBoundingClientRect();
+  const x = box ? box.left + box.width / 2 : innerWidth / 2;
+  const y = box ? box.top + box.height / 2 : innerHeight / 2;
+  const colors = ["var(--cyan)", "var(--green)", "var(--amber)"];
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement("span");
+    p.className = "celebrate-particle";
+    p.setAttribute("aria-hidden", "true");
+    p.style.left = `${x}px`;
+    p.style.top = `${y}px`;
+    p.style.background = colors[i % 3];
+    document.body.append(p);
+    const angle = (i / 14) * Math.PI * 2 + Math.random() * 0.4;
+    const distance = 48 + Math.random() * 52;
+    const to = (k: number, scale: number) =>
+      `translate(calc(-50% + ${Math.cos(angle) * distance * k}px),calc(-50% + ${Math.sin(angle) * distance * k}px)) scale(${scale})`;
+    const flight = p.animate(
+      [
+        {
+          transform: to(0, 1),
+          opacity: 1,
+          easing: "cubic-bezier(.2,.8,.2,1)",
+        },
+        { transform: to(0.8, 1), opacity: 1, offset: 0.55, easing: "ease-in" },
+        { transform: to(1, 0.4), opacity: 0 },
+      ],
+      { duration: 600 + Math.random() * 220 },
+    );
+    flight.onfinish = flight.oncancel = () => p.remove();
+  }
+}
+
+/** Expand the same element: the pressed control grows into its new place (one shared view-transition name). */
+export function expandInto(
+  name: string,
+  update: () => void,
+  source: HTMLElement | SVGElement | undefined = pressed(),
+) {
+  if (
+    !source ||
+    prefersReducedMotion() ||
+    typeof document.startViewTransition !== "function"
+  ) {
+    update();
+    return;
+  }
+  // Shapes inside an SVG cannot be captured, so a box over the shape stands in for it.
+  let named: HTMLElement | SVGElement = source;
+  if (!(source instanceof HTMLElement)) {
+    const box = source.getBoundingClientRect();
+    named = document.createElement("div");
+    Object.assign(named.style, {
+      position: "fixed",
+      left: `${box.left}px`,
+      top: `${box.top}px`,
+      width: `${box.width}px`,
+      height: `${box.height}px`,
+      pointerEvents: "none",
+    });
+    document.body.append(named);
+  }
+  const root = document.documentElement;
+  root.dataset.morph = name;
+  named.style.viewTransitionName = name;
+  const transition = document.startViewTransition(() => {
+    named.style.viewTransitionName = "";
+    if (named !== source) named.remove();
+    root.dataset.morph = `${name}-new`;
+    flushSync(update);
+  });
+  void transition.ready.catch(() => undefined);
+  void transition.finished.finally(() => {
+    delete root.dataset.morph;
+  });
+}
+
+/** Delete collapse: the row folds away and the list closes the gap; resolves when the row can leave the state. */
+export function collapse(row: Element | null | undefined): Promise<void> {
+  if (!(row instanceof HTMLElement) || prefersReducedMotion())
+    return Promise.resolve();
+  const { height } = row.getBoundingClientRect();
+  row.style.overflow = "hidden";
+  const fold = row.animate(
+    [
+      { height: `${height}px`, opacity: 1, transform: "none" },
+      {
+        height: "0px",
+        paddingTop: "0px",
+        paddingBottom: "0px",
+        marginTop: "0px",
+        marginBottom: "0px",
+        borderWidth: "0px",
+        opacity: 0,
+        transform: "scale(.97)",
+      },
+    ],
+    { duration: 220, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" },
+  );
+  return fold.finished.then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+/** Swipe actions (touch only): the row slides left and its action stretches out behind it; past the threshold it runs. */
+const swipes = new WeakMap<HTMLElement, { x: number; dx: number }>();
+export function swipeHandlers(onCommit: () => void, threshold = 96) {
+  const end = (el: HTMLElement, commit: boolean) => {
+    swipes.delete(el);
+    delete el.dataset.dragging;
+    delete el.dataset.armed;
+    el.style.setProperty("--swipe", "0px");
+    if (commit) onCommit();
+  };
+  return {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      if (e.pointerType === "touch")
+        swipes.set(e.currentTarget, { x: e.clientX, dx: 0 });
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      const el = e.currentTarget;
+      const swipe = swipes.get(el);
+      if (!swipe) return;
+      swipe.dx = Math.max(0, swipe.x - e.clientX);
+      if (swipe.dx < 8) return;
+      el.dataset.dragging = "";
+      // Past the threshold the row follows with resistance.
+      const pull =
+        swipe.dx > threshold
+          ? threshold + (swipe.dx - threshold) * 0.3
+          : swipe.dx;
+      el.style.setProperty("--swipe", `${pull}px`);
+      if (swipe.dx > threshold) el.dataset.armed = "";
+      else delete el.dataset.armed;
+    },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => {
+      const swipe = swipes.get(e.currentTarget);
+      if (swipe) end(e.currentTarget, swipe.dx > threshold);
+    },
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => {
+      if (swipes.has(e.currentTarget)) end(e.currentTarget, false);
+    },
+  };
+}
+
+// Rubber band: at the end of an inner scrolling list the content follows the wheel a little, then springs back.
+if (typeof document !== "undefined") {
+  const release = new WeakMap<HTMLElement, number>();
+  document.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey || e.deltaY === 0 || prefersReducedMotion()) return;
+      let el = e.target instanceof Element ? e.target : null;
+      while (el && el !== document.body) {
+        if (
+          el.scrollHeight > el.clientHeight + 1 &&
+          /auto|scroll/.test(getComputedStyle(el).overflowY)
+        )
+          break;
+        el = el.parentElement;
+      }
+      // Only inner lists: never the page itself or the 3D view.
+      if (
+        !(el instanceof HTMLElement) ||
+        el === document.body ||
+        el.closest(".scene3d-viewport")
+      )
+        return;
+      const box = el;
+      const atEdge =
+        e.deltaY < 0
+          ? box.scrollTop <= 0
+          : Math.ceil(box.scrollTop + box.clientHeight) >= box.scrollHeight;
+      if (!atEdge) return;
+      const limit = 36;
+      const current = parseFloat(box.style.getPropertyValue("--pull")) || 0;
+      const next = Math.max(
+        -limit,
+        Math.min(
+          limit,
+          current - e.deltaY * 0.22 * (1 - Math.abs(current) / limit),
+        ),
+      );
+      box.classList.add("elastic");
+      box.dataset.pulling = "";
+      box.style.setProperty("--pull", `${next}px`);
+      window.clearTimeout(release.get(box));
+      release.set(
+        box,
+        window.setTimeout(() => {
+          delete box.dataset.pulling;
+          box.style.setProperty("--pull", "0px");
+          release.set(
+            box,
+            window.setTimeout(() => {
+              box.classList.remove("elastic");
+              box.style.removeProperty("--pull");
+            }, 520),
+          );
+        }, 90),
+      );
+    },
+    { passive: true },
+  );
+}
+
+/** FLIP: items marked data-flip glide from their old place to the new one after a reorder. */
+export function flip(
+  container: Element | null | undefined,
+  update: () => void,
+) {
+  if (!container || prefersReducedMotion()) {
+    update();
+    return;
+  }
+  const items = () => [
+    ...container.querySelectorAll<HTMLElement>("[data-flip]"),
+  ];
+  const before = new Map(
+    items().map((el) => [el.dataset.flip, el.getBoundingClientRect()]),
+  );
+  flushSync(update);
+  for (const el of items()) {
+    const a = before.get(el.dataset.flip);
+    if (!a) continue;
+    const b = el.getBoundingClientRect();
+    const dx = a.left - b.left;
+    const dy = a.top - b.top;
+    if (dx || dy)
+      el.animate(
+        [{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }],
+        { duration: 200, easing: "cubic-bezier(.2,.8,.2,1)" },
+      );
+  }
+}
+
 export function usePageMotion(
   page: string,
   factoryId: string,
@@ -43,7 +358,6 @@ export function usePageMotion(
     let frame = 0;
     let activeRoot: HTMLElement | null = null;
     const observed = new WeakSet<Element>();
-    const countdowns = new Set<() => void>();
     function attach() {
       const root = document.getElementById("main-content");
       if (!root || disposed) return false;
@@ -59,20 +373,6 @@ export function usePageMotion(
             if (entry.isIntersecting) {
               entry.target.classList.add("scroll-revealed");
               reveal?.unobserve(entry.target);
-              const figure = entry.target.matches(".kpi")
-                ? kpiFigure(entry.target)
-                : null;
-              if (figure) {
-                let stop: (() => void) | null = null;
-                let cancelled = false;
-                afterSplash(() => {
-                  if (!cancelled) stop = countUp(figure);
-                });
-                countdowns.add(() => {
-                  cancelled = true;
-                  stop?.();
-                });
-              }
             }
         },
         { threshold: 0.06, rootMargin: "0px 0px -12px 0px" },
@@ -109,7 +409,6 @@ export function usePageMotion(
       arrival.disconnect();
       reveal?.disconnect();
       children?.disconnect();
-      countdowns.forEach((stop) => stop());
     };
   }, [page, factoryId, userId]);
 }
