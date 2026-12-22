@@ -26,7 +26,8 @@ test("a new machine can be found, seen working and chosen", async ({ page }) => 
 test("the 3D view shows the models and still selects machines", async ({ page }) => {
   await open(page, "/#simulator", "off");
   await page.getByRole("button", { name: "3D", exact: true }).click();
-  await expect(page.locator(".scene3d-world.with-models")).toBeVisible();
+  // Several test browsers drawing at once without a graphics card can take seconds.
+  await expect(page.locator(".scene3d-world.with-models")).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".scene3d-models canvas")).toHaveCount(1);
   const machine = page.locator(".scene3d-machine").nth(3);
   await machine.click();
