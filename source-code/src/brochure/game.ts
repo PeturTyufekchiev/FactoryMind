@@ -53,14 +53,6 @@ export function stopMachine(
   };
 }
 
-/** `?m=1` … `?m=6` from the printed codes; anything else means "let the visitor choose". */
-export function machineFromSearch(search: string): number | null {
-  const n = Number(new URLSearchParams(search).get("m"));
-  return Number.isInteger(n) && n >= 1 && n <= line.machines.length
-    ? n - 1
-    : null;
-}
-
 export function waiting(state: SimState) {
   const count = (kind: string) =>
     state.machines.filter((m) => m.state === kind).length;

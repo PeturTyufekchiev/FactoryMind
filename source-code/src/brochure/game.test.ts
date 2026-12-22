@@ -9,7 +9,6 @@ import {
 import {
   goodWithoutStop,
   line,
-  machineFromSearch,
   moves,
   stopMachine,
   undisturbed,
@@ -39,10 +38,4 @@ it("never makes a stop free and never makes a move harmful", () => {
           runSimulation(stopMachine(id, at, move)).good,
         ).toBeGreaterThanOrEqual(good);
     }
-});
-
-it("reads the machine from the printed code and ignores anything else", () => {
-  expect(machineFromSearch("?m=3")).toBe(2);
-  for (const bad of ["", "?m=0", "?m=7", "?m=2.5", "?m=<b>", "?m="])
-    expect(machineFromSearch(bad)).toBeNull();
 });

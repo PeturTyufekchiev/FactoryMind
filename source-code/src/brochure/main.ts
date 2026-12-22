@@ -9,7 +9,6 @@ import {
   goodWithoutStop,
   LAST_STOP_SECOND,
   line,
-  machineFromSearch,
   type Move,
   moves,
   REPAIR_MINUTES,
@@ -40,7 +39,7 @@ const moveText: Record<Move, { title: string; detail: string }> = {
   buffer: { title: "Повече място", detail: "двойни буфери по линията" },
 };
 
-let picked = machineFromSearch(location.search);
+let picked: number | null = null;
 let config: SimConfig = line;
 let state: SimState = createSimulation(line);
 let stopAt = 0;
@@ -128,7 +127,6 @@ function pick(i: number) {
   tried = new Map();
   stopAt = 0;
   const { id, name } = line.machines[i];
-  history.replaceState(null, "", `?m=${i + 1}`);
   $<HTMLImageElement>("normal").src = images[`./img/${id}.webp`];
   $<HTMLImageElement>("stopped").src = images[`./img/${id}-stop.webp`];
   $("name").textContent = name;
@@ -136,6 +134,7 @@ function pick(i: number) {
   config = line;
   state = createSimulation(line);
   draw();
+  scrollTo(0, 0);
   showPanel(
     text("p", "Линията работи. Спри машината, когато решиш."),
     action(`Спри „${name}“`, "stop", stop),
@@ -277,7 +276,6 @@ function choose() {
   config = line;
   state = createSimulation(line);
   document.body.dataset.phase = "choose";
-  history.replaceState(null, "", location.pathname);
   draw();
   const list = document.createElement("div");
   list.className = "choices";
@@ -297,5 +295,4 @@ function choose() {
   scrollTo(0, 0);
 }
 
-if (picked === null) choose();
-else pick(picked);
+choose();
