@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1628" />
+    <meta name="description" content="Спри една машина и виж колко бройки губи цялата линия." />
+    <link rel="icon" href="./img/icon.svg" />
+    <title>Спри машината · FactoryMind</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <header>
+        <a class="brand" href="/"><img src="./img/icon.svg" alt="" width="28" height="28" />FactoryMind</a>
+        <span class="clock" id="clock"></span>
+      </header>
+      <figure class="stage" id="stage">
+        <img id="normal" alt="" width="1200" height="920" />
+        <img id="stopped" alt="" width="1200" height="920" />
+        <figcaption><strong id="name"></strong><span id="status"></span></figcaption>
+      </figure>
+      <section class="score" aria-label="Годни бройки">
+        <div><b id="good">0</b><span>годни бройки</span></div>
+        <div class="lost"><b id="lost">0</b><span>изгубени</span></div>
+      </section>
+      <ol class="line" id="line" aria-label="Производствена линия"></ol>
+      <section class="panel" id="panel" aria-live="polite"></section>
+      <noscript>Играта изисква JavaScript. Приложението е на factorymind-2xcw.onrender.com.</noscript>
+      <footer>Опростен модел с примерни стойности. Не е измерване от реална фабрика.</footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

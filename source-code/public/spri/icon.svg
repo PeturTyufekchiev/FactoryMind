@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6eeaf5"/>
+      <stop offset=".5" stop-color="#36c7dc"/>
+      <stop offset="1" stop-color="#1688b3"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
+      <stop offset=".42" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d2236"/>
+      <stop offset="1" stop-color="#07131f"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx=".36" cy=".34" r=".72">
+      <stop offset="0" stop-color="#fff1cf"/>
+      <stop offset=".5" stop-color="#f5b95c"/>
+      <stop offset="1" stop-color="#d9832a"/>
+    </radialGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="60" fill="url(#bg)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="24">
+    <g stroke="#0a4d6b" stroke-opacity=".35" transform="translate(0 5)">
+      <path d="M68 192V66H122M68 128H106"/>
+      <path d="M140 192V92L172 120V92L204 120V192"/>
+    </g>
+    <g stroke="url(#ink)">
+      <path d="M68 192V66H122M68 128H106"/>
+      <path d="M140 192V92L172 120V92L204 120V192"/>
+    </g>
+  </g>
+  <circle cx="200" cy="58" r="30" fill="url(#glow)"/>
+  <circle cx="200" cy="58" r="17" fill="url(#ink)"/>
+  <circle cx="200" cy="58" r="11" fill="url(#lamp)"/>
+  <circle cx="196.5" cy="54" r="3.4" fill="#fff" fill-opacity=".7"/>
+  <rect width="256" height="256" rx="60" fill="url(#gloss)"/>
+  <rect x="1.5" y="1.5" width="253" height="253" rx="58.5" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3"/>
+</svg>
