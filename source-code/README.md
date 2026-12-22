@@ -4,7 +4,7 @@
 
 ## Стартиране
 
-1. Инсталирайте Node.js 20+ и pnpm.
+1. Инсталирайте Node.js 22.12+ и pnpm (версията е в package.json).
 2. Изпълнете `pnpm install`.
 3. Създайте локално `.env.local` с `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` за вашия Supabase проект. Не поставяйте service-role ключ.
 4. Стартирайте `pnpm dev`.

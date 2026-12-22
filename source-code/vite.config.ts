@@ -21,6 +21,17 @@ export default defineConfig({
     tailwindcss(),
   ],
   build: {
-    rollupOptions: { output: { manualChunks: { charts: ["recharts"] } } },
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "charts",
+              test: /node_modules[\\/](recharts|victory-vendor|d3-[\w-]+)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
   },
 });

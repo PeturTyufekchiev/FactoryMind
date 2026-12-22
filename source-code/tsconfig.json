@@ -19,10 +19,9 @@
       "vite/client"
     ],
     "jsxImportSource": "@fm/i18n",
-    "baseUrl": ".",
     "paths": {
       "@fm/i18n/*": [
-        "src/i18n/*"
+        "./src/i18n/*"
       ]
     }
   },
