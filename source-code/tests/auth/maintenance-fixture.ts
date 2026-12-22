@@ -4,6 +4,7 @@ import { mockOperator } from "./fixtures";
 export async function mockMaintenance(
   page: Page,
   role: "administrator" | "editor" | "operator" = "administrator",
+  files: Record<string, unknown> = {},
 ) {
   await mockOperator(page, role);
   const workspace = "00000000-0000-4000-c000-000000000001",
@@ -52,7 +53,7 @@ export async function mockMaintenance(
       created_at: "2026-11-25T08:00:00Z",
     },
   ];
-  let activeFiles: Record<string, unknown> = {},
+  let activeFiles = files,
     revision = 1;
   const calls: string[] = [];
   await page.route("**/rest/v1/**", async (route) => {

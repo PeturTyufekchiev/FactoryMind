@@ -204,13 +204,14 @@ test("admin navigation is visible and long sidebar names and team help wrap (moc
   const name = page.locator(".user-card strong");
   await expect(name).toHaveCSS("white-space", "normal");
   await expect(name).toHaveCSS("overflow", "visible");
-  await expect(page.locator(".team-help p")).toHaveCount(3);
   await expect(page.locator("#business-branding")).toBeVisible();
   await page.screenshot({
     path: test.info().outputPath("branding-settings.png"),
     fullPage: true,
     animations: "disabled",
   });
+  await page.goto("/#team");
+  await expect(page.locator(".team-help p")).toHaveCount(3);
 });
 
 test("training remains available when historical files fail to load", async ({

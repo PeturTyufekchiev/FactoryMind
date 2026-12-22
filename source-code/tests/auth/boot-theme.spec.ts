@@ -6,7 +6,7 @@ test("remembered palette colors the very first loader before React executes", as
 }) => {
   await mockOperator(page, "administrator");
   await page.goto("/#settings");
-  await page.getByRole("button", { name: /Мед Топли/ }).click();
+  await page.getByRole("button", { name: /Рубин Дълбоко/ }).click();
   await expect
     .poll(() =>
       page.evaluate(
@@ -16,17 +16,17 @@ test("remembered palette colors the very first loader before React executes", as
           ).colors?.["--bg"],
       ),
     )
-    .toBe("#241711");
+    .toBe("#1d0f12");
   await page.route(appModule, (route) => route.abort());
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator(".boot-loader")).toBeVisible();
   await expect(page.locator(".boot-loader")).toHaveCSS(
     "background-color",
-    "rgb(36, 23, 17)",
+    "rgb(29, 15, 18)",
   );
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(36, 23, 17)",
+    "rgb(29, 15, 18)",
   );
 });
 test("session verification retains the remembered palette while profile loading is delayed", async ({

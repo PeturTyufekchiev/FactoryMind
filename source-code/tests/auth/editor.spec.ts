@@ -112,6 +112,7 @@ test("company admin has one firm and the team controls, without portfolio creati
   await expect(
     page.getByRole("button", { name: "Нова фабрика", exact: true }),
   ).toHaveCount(0);
+  await page.goto("/#team");
   await expect(page.getByLabel("Имейл на член", { exact: true })).toBeVisible();
   await page
     .getByLabel("Роля във фабриката", { exact: true })

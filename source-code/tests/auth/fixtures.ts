@@ -1,4 +1,21 @@
 import { expect, type Page } from "@playwright/test";
+import { builtinFactories } from "../../src/domain/factories";
+/** Workspace ids of the mocked company factories, by factory id. */
+export const workspaceIds: Record<string, string> = Object.fromEntries(
+  builtinFactories.map((f, i) => [
+    f.id,
+    `00000000-0000-4000-b000-00000000000${i + 1}`,
+  ]),
+);
+const seedWorkspaces = () =>
+  structuredClone(builtinFactories).map((profile) => ({
+    id: workspaceIds[profile.id],
+    profile,
+    csv_files: {},
+    revision: 1,
+  }));
+// Kept per page, so a save survives a reload and a change of account.
+const saved = new WeakMap<Page, ReturnType<typeof seedWorkspaces>>();
 export async function mockOperator(
   page: Page,
   role: "operator" | "editor" | "administrator" = "operator",
@@ -57,12 +74,42 @@ export async function mockOperator(
     },
     { user, jwt, expiry },
   );
+  const workspaces = saved.get(page) ?? seedWorkspaces();
+  saved.set(page, workspaces);
+  // The leaked-password lookup is a real web service; here it reports no match.
+  await page.route("https://api.pwnedpasswords.com/**", (route) =>
+    route.fulfill({ status: 200, body: "" }),
+  );
   // All requests carrying the fake token are intercepted; they never reach a real Supabase server.
   await page.route(
     "https://idlrxntzoposgxkbuknl.supabase.co/**",
     async (route) => {
       if (route.request().url().includes("/rest/v1/rpc/my_business_access"))
-        await route.fulfill({ status: 200, json: [] });
+        await route.fulfill({
+          status: 200,
+          json: workspaces.map((w) => ({ workspace_id: w.id, role })),
+        });
+      else if (route.request().url().includes("/rest/v1/rpc/save_business")) {
+        // The same refusals as public.save_business in supabase/migrations.
+        const body = route.request().postDataJSON();
+        const target = workspaces.find((w) => w.id === body.p_workspace);
+        if (role === "operator" || !target)
+          await route.fulfill({
+            status: 403,
+            json: { code: "42501", message: "Business editor required" },
+          });
+        else if (body.p_revision !== target.revision)
+          await route.fulfill({
+            status: 409,
+            json: { code: "40001", message: "Configuration changed" },
+          });
+        else {
+          target.profile = body.p_profile;
+          target.csv_files = body.p_csv_files ?? target.csv_files;
+          await route.fulfill({ status: 200, json: ++target.revision });
+        }
+      } else if (route.request().url().includes("/rest/v1/business_workspaces"))
+        await route.fulfill({ status: 200, json: workspaces });
       else if (
         route.request().url().includes("/rest/v1/rpc/can_create_business")
       )
@@ -76,7 +123,6 @@ export async function mockOperator(
       else if (route.request().url().includes("/rest/v1/business_branding"))
         await route.fulfill({ status: 200, json: null });
       else if (
-        route.request().url().includes("/rest/v1/business_workspaces") ||
         route.request().url().includes("/rest/v1/business_members") ||
         route.request().url().includes("/rest/v1/business_invites")
       )
