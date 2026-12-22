@@ -25,7 +25,7 @@
     "recharts": "^3.11.3"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.3.14",
+    "@electric-sql/pglite": "0.6.3",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/papaparse": "^5.5.3",
