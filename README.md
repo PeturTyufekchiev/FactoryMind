@@ -93,7 +93,10 @@ Never put a service-role or secret key in this file: everything in it ends up in
 | Signed-in browser tests (mocked Supabase; needs the app served on port 5173) | `pnpm test:auth` | Only `login.spec.ts`, which tries one invalid sign-in on the live project |
 | A build is safe to publish | `pnpm check:site dist` | No |
 
-Known state (22 December 2026): `test:e2e` passes 5 of 16 and `test:auth` 6 of the 74 mocked tests (`login.spec.ts` was not run). The failures predate the dependency upgrade and are identical before and after it: the tests look for text that the interface has since changed or shows twice.
+Known state (22 December 2026), the same before and after the dependency upgrade:
+
+- `test:e2e` passes 5 of 16. The failures seen so far are tests that expect older interface text, or text that now appears twice.
+- `test:auth` passes 6 of its 74 mocked tests (`login.spec.ts` was not run). The mocked account in `tests/auth/fixtures.ts` has no factory, so most tests stop at the "no access yet" screen added with company approval. With a factory granted to it, 52 of 74 pass.
 
 ## Deployment
 
