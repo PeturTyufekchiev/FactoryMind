@@ -25,7 +25,7 @@ function textPdf() {
     )}\ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
   return Buffer.from(pdf);
 }
-test("generic warning requires acknowledgment and preserves it within the session", async ({
+test("generic warning shows on each visit until the user opts out for these machines", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -37,8 +37,14 @@ test("generic warning requires acknowledgment and preserves it within the sessio
     path: test.info().outputPath("generic-warning.png"),
     animations: "disabled",
   });
+  // Escape counts as reading it, but only for this visit.
   await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
   await expect(dialog).toBeVisible();
+  await dialog
+    .getByLabel("Не показвай повече за тези машини", { exact: true })
+    .check();
   await dialog
     .getByRole("button", {
       name: "Разбрах, използвам базови машини",

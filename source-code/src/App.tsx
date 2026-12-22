@@ -374,6 +374,7 @@ export default function App() {
     [baseFactory, layouts],
   );
   const [historicalFactoryId, setHistoricalFactoryId] = useState("");
+  const historicalSource = useRef("");
   const [settingsTarget, setSettingsTarget] = useState<string | null>(null);
   const [historicalData, setHistorical] = useState<Historical | null>(null);
   const [dataError, setDataError] = useState("");
@@ -507,7 +508,11 @@ export default function App() {
   useEffect(() => {
     let active = true;
     setDataError("");
-    setHistorical(null);
+    // A save returns the same factory with a new revision: keep the page up
+    // while its data reloads, or every open form and message on it is lost.
+    const source = `${activeBusiness?.id ?? "reference"}:${factory.id}`;
+    if (historicalSource.current !== source) setHistorical(null);
+    historicalSource.current = source;
     (activeBusiness && Object.keys(activeBusiness.files).length
       ? Promise.resolve(parseBusinessFiles(activeBusiness.files))
       : activeBusiness?.profile.id.startsWith("firm-")

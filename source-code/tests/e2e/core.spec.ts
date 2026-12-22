@@ -1,6 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { test, expect } from "@playwright/test";
 async function navigate(page: import("@playwright/test").Page, name: string) {
+  // Until the app has drawn itself, the menu button does not exist yet.
+  await page.getByRole("navigation").waitFor();
   const menu = page.getByRole("button", { name: "Отвори менюто" });
   if (await menu.isVisible()) await menu.click();
   await page
@@ -15,7 +17,11 @@ test("verified data, dataset switching and empty date filters", async ({
   await expect(
     page.getByRole("heading", { name: "Поглед върху производството." }),
   ).toBeVisible();
-  await expect(page.getByText("64,3%", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Пулс на фабриката" })
+      .getByText("64,3%", { exact: true }),
+  ).toBeVisible();
   await expect
     .poll(() =>
       page.evaluate(
@@ -29,7 +35,14 @@ test("verified data, dataset switching and empty date filters", async ({
     fullPage: true,
   });
   await page.getByRole("button", { name: "Преди LSS", exact: true }).click();
-  await expect(page.getByText("59,1%", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Пулс на фабриката" })
+      .getByText("59,1%", { exact: true }),
+  ).toBeVisible();
+  // On phones the dates are folded behind this button.
+  const filters = page.getByRole("button", { name: "Филтри", exact: true });
+  if (await filters.isVisible()) await filters.click();
   await page.getByLabel("Начална дата").fill("2027-01-01");
   await expect(
     page.getByText("Няма смени в избрания период", { exact: false }),
@@ -41,7 +54,15 @@ test("factory flow, manual breakdown, reset and product balance", async ({
   await page.goto("/");
   await navigate(page, "Фабричен симулатор");
   await page.getByRole("button", { name: "Старт", exact: true }).click();
-  await page.getByRole("button", { name: "Авария", exact: true }).click();
+  // The first "Авария" is the state legend; the last one adds the breakdown.
+  await page
+    .getByRole("button", { name: "Авария", exact: true })
+    .last()
+    .click();
+  await page
+    .getByRole("dialog", { name: /^Авария: / })
+    .getByRole("button", { name: "Продължи симулацията", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Дневник на симулираните инциденти" }),
   ).toBeVisible();
@@ -55,7 +76,7 @@ test("scenario comparison, invalid values and local persistence", async ({
   page,
 }) => {
   await page.goto("/");
-  await navigate(page, "Scenario Lab LAB");
+  await navigate(page, "Scenario Lab");
   await page.getByRole("button", { name: "Сравни сценария" }).click();
   await expect(
     page.getByRole("heading", { name: "Базов срещу алтернативен сценарий" }),
@@ -73,9 +94,9 @@ test("scenario comparison, invalid values and local persistence", async ({
     page.getByText("Сценарият е записан само в този браузър."),
   ).toBeVisible();
   await page.reload();
-  await navigate(page, "Scenario Lab LAB");
+  await navigate(page, "Scenario Lab");
   await expect(
-    page.getByRole("button", { name: "Моят сценарий", exact: true }),
+    page.locator(".scenario-row-name").filter({ hasText: "Моят сценарий" }),
   ).toBeVisible();
 });
 test("admin functions are unavailable in reference mode and layout fits viewport", async ({

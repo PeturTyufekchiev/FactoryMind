@@ -83,11 +83,12 @@ for (const mobile of [false, true])
         .getByRole("button", { name: "Възстанови подредбата", exact: true })
         .click();
       await expect(
-        page.getByLabel("Продукт на линията", { exact: true }),
-      ).toHaveValue("Тухли");
-      await expect(
         page.getByRole("button", { name: "Права линия", exact: false }),
       ).toHaveAttribute("aria-pressed", "true");
+      // Restoring brings back the line, not the factory's product.
+      await expect(
+        page.getByLabel("Продукт на линията", { exact: true }),
+      ).toHaveValue("LED компоненти");
       await expect
         .poll(() =>
           page.evaluate(

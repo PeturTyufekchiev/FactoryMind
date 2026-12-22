@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { mockMaintenance } from "./maintenance-fixture";
 import { test, expect } from "@playwright/test";
-import { mockOperator } from "./fixtures";
+import { mockOperator, workspaceIds } from "./fixtures";
 test("3D shares simulator state and camera controls work without resetting the run", async ({
   page,
 }) => {
@@ -96,10 +96,26 @@ test("historical replay uses recorded events and advanced search runs in a worke
   });
 });
 
+// A single file can only be activated when the factory already has its own set.
+const lumosFiles = Object.fromEntries(
+  (["before", "after"] as const).flatMap((period) =>
+    (["OEE", "Downtime"] as const).map((kind) => {
+      const name = `LumosAuto_${kind}_SYNTHETIC_${period}.csv`;
+      const text = readFileSync(
+        new URL(`../../public/data/lumos-led/${name}`, import.meta.url),
+        "utf8",
+      );
+      return [
+        `${period}${kind === "OEE" ? "Oee" : "Downtime"}`,
+        { name, text },
+      ];
+    }),
+  ),
+);
 test("admin activates a validated CSV, archives the previous bundle and restores it", async ({
   page,
 }) => {
-  await mockMaintenance(page);
+  await mockMaintenance(page, "administrator", lumosFiles);
   await page.goto("/#data");
   await expect(page.locator(".business-context")).toContainText("Lumos Auto");
   await expect(
@@ -161,7 +177,7 @@ test("admin activates a validated CSV, archives the previous bundle and restores
 test("archived cloud import is factory-scoped and restored as a derived CSV for activation", async ({
   page,
 }) => {
-  await mockMaintenance(page);
+  await mockMaintenance(page, "administrator", lumosFiles);
   await page.route("**/rest/v1/datasets*", async (route) => {
     expect(
       new URL(route.request().url()).searchParams.get(
@@ -310,16 +326,16 @@ test("simulated incident pauses the clock, explains states and resumes repair", 
     .getByRole("button", { name: "Авария", exact: true })
     .last()
     .click();
-  await expect(
-    page.getByRole("heading", { name: "Симулирана авария", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Старт", exact: true }),
-  ).toBeVisible();
+  const alert = page.getByRole("dialog", { name: /^Авария: / });
+  await expect(alert).toContainText("Симулацията е на пауза.");
+  await expect(alert).toContainText("Какво се случи");
   const clock = await page.locator(".clock strong").innerText();
   await page.waitForTimeout(400);
   await expect(page.locator(".clock strong")).toHaveText(clock);
-  await page.getByRole("button", { name: "Старт", exact: true }).click();
+  await alert
+    .getByRole("button", { name: "Продължи симулацията", exact: true })
+    .click();
+  await expect(alert).toHaveCount(0);
   await expect
     .poll(() => page.locator(".clock strong").innerText())
     .not.toBe(clock);
@@ -336,10 +352,12 @@ test("appearance is personal to the account and survives reload", async ({
   await expect(page.locator("html")).toHaveAttribute("data-design", "studio");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(
-    await page.evaluate(() =>
-      localStorage.getItem(
-        "factorymind.design.00000000-0000-4000-a000-000000000099.heavy-clay",
-      ),
+    await page.evaluate(
+      (workspace) =>
+        localStorage.getItem(
+          `factorymind.design.00000000-0000-4000-a000-000000000099.${workspace}`,
+        ),
+      workspaceIds["heavy-clay"],
     ),
   ).toBe("studio");
 });
@@ -391,9 +409,12 @@ test("finished simulation opens an accessible analysis with calculated results a
   await page.goto("/#scenarios");
   await page.getByLabel("Планирано време", { exact: true }).fill("1");
   await page.getByRole("button", { name: "В симулатора", exact: true }).click();
-  await page
-    .getByLabel("Автоматична пауза при нова авария", { exact: true })
-    .uncheck();
+  const autoPause = page.getByRole("switch", {
+    name: "Пауза при авария",
+    exact: true,
+  });
+  await autoPause.click();
+  await expect(autoPause).toHaveAttribute("aria-checked", "false");
   await page
     .getByLabel("Скорост на симулацията", { exact: true })
     .selectOption("300");
@@ -436,8 +457,13 @@ test("reduced motion disables click bursts; normal motion keeps the burst for ma
   expect(await page.locator(".interaction-ring").count()).toBe(0);
   await expect(page.locator("html")).toHaveAttribute("data-design", "forest");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.getByRole("button", { name: /Мед Топли/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-design", "copper");
+  // The test browser draws without a graphics card, which turns on light motion.
+  await page.evaluate(() =>
+    localStorage.setItem("factorymind.lite-motion.v1", "off"),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: /Рубин Дълбоко/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-design", "ruby");
   expect(await page.locator(".interaction-ring").count()).toBe(0);
   await page
     .locator(".button.primary")

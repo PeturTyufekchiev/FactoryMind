@@ -69,7 +69,9 @@ test("signup accepts a password that meets every rule and shows confirmation ins
   await page
     .getByRole("button", { name: "Създай профил", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText("Проверете пощата си");
+  await expect(page.getByRole("status")).toContainText(
+    "Изпратихме писмо за потвърждение",
+  );
   expect(received).toMatchObject({
     password: "Abcdef1!",
     data: { display_name: "Test operator" },

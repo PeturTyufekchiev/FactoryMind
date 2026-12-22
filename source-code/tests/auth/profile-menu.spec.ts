@@ -26,7 +26,7 @@ test("signed-in account menu opens password settings and signs out (mocked Auth)
     ),
   ).toBeNull();
 });
-test("administrator can load a different local topology from JSON (mocked Auth)", async ({
+test("a company factory with a different topology loads its own line (mocked Auth)", async ({
   page,
 }) => {
   await mockOperator(page, "administrator");
@@ -77,13 +77,20 @@ test("administrator can load a different local topology from JSON (mocked Auth)"
       route.fulfill({ status: 200, contentType: "text/csv", body: downtime }),
     );
   }
-  await page
-    .getByLabel("Зареди профил JSON", { exact: true })
-    .setInputFiles({
-      name: "factory.test.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(profile)),
-    });
+  const id = "00000000-0000-4000-a000-000000000077";
+  await page.route("**/rest/v1/business_workspaces*", (route) =>
+    route.fulfill({
+      status: 200,
+      json: [{ id, profile, csv_files: {}, revision: 1 }],
+    }),
+  );
+  await page.route("**/rest/v1/rpc/my_business_access", (route) =>
+    route.fulfill({
+      status: 200,
+      json: [{ workspace_id: id, role: "administrator" }],
+    }),
+  );
+  await page.reload();
   await expect(
     page.getByLabel("Избор на фабрика", { exact: true }),
   ).toHaveValue("workshop-test");

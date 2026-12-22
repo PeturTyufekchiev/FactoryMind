@@ -7,8 +7,8 @@ import {
 } from "./simulation";
 import type { LineLayout, LayoutSettings } from "./layout";
 import type { Period } from "./data";
-import verde from "../generated/factory.verde-pack.json";
-import lumos from "../generated/factory.lumos-led.json";
+import verde from "../generated/factory.verde-pack.json" with { type: "json" };
+import lumos from "../generated/factory.lumos-led.json" with { type: "json" };
 export interface FactoryProfile {
   about?: {
     description: string;

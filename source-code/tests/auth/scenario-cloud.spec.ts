@@ -84,8 +84,9 @@ test("ready Heavy Clay scenario validates, compares, writes config and result un
   ).toBeVisible();
   await expect(
     page
-      .locator(".cloud-scenarios")
-      .getByRole("button", { name: /Heavy Clay/ }),
+      .getByRole("region", { name: "Моите сценарии", exact: true })
+      .locator(".scenario-row-name")
+      .filter({ hasText: "Heavy Clay" }),
   ).toBeVisible();
   expect(savedScenario?.owner_id).toBe(owner);
   expect(
