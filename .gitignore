@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Private, never published (this repository is public)
+client-data/
+.env
+.env.*
+!.env.example
+
+# Generated
+node_modules/
