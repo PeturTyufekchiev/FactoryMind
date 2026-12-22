@@ -10,6 +10,8 @@ import {
   readAppearance,
   appearanceKey,
   applyDesign,
+  normalizeDesign,
+  paletteFor,
   palettes,
   paletteError,
   readCustomPalette,
@@ -20,23 +22,33 @@ const options = [
   ["studio", "Студио", "Виолетов интерфейс и меки форми"],
   ["precision", "Прецизност", "Син интерфейс и компактни панели"],
   ["forest", "Гора", "Изумруден фон и свеж зелен акцент"],
-  ["copper", "Мед", "Топли кафяви и медни нюанси"],
-  ["rose", "Розов кварц", "Сливов фон и розов акцент"],
-  ["sand", "Пясък", "Топла кремава палитра"],
-  ["ocean", "Лагуна", "Светла морска палитра"],
+  ["sand", "Пясък", "Пясъчни и топли кремави тонове"],
+  ["ocean", "Лагуна", "Морско синьо и тюркоазен акцент"],
+  ["graphite", "Графит", "Неутрално сиво и стоманен акцент"],
+  ["ruby", "Рубин", "Дълбоко червено и розови нюанси"],
+  ["neon", "Неон", "Ярко лаймово с висок контраст"],
+  ["lavender", "Лавандула", "Нежно лилаво и меки тонове"],
+  ["onyx", "Оникс", "Графитено черно и кремаво"],
+  ["coral", "Корал", "Светло сиво и коралово червено"],
+  ["petrol", "Петрол", "Петролно синьо и лаймов акцент"],
+  ["ironwork", "Ковано желязо", "Пергамент и ръждиво червено"],
+  ["stone", "Камък", "Почти бяло и свеж лайм"],
   ["custom", "Собствена тема", "Ваш собствен фон, меню, карти и цветове"],
 ];
 export function Appearance({
   owner,
   workspace,
+  theme,
 }: {
   owner?: string;
   workspace?: string;
+  theme: string;
 }) {
   useContext(LocaleContext);
   const storageKey = appearanceKey("design", owner, workspace);
   const [style, setStyle] = useState(
-    () => readAppearance("design", owner, workspace) ?? "command",
+    () =>
+      normalizeDesign(readAppearance("design", owner, workspace) ?? "command"),
   );
   const [draft, setDraft] = useState(() => readCustomPalette(owner, workspace));
   const [message, setMessage] = useState("");
@@ -59,9 +71,9 @@ export function Appearance({
   return (
     <Panel title="Дизайн на приложението">
       <p className="muted">
-        Изберете готова цветова палитра или създайте своя. Команден център,
-        Студио и Прецизност поддържат отделния избор светло/тъмно; останалите
-        палитри използват собствен фон.
+        Изберете готова цветова палитра или създайте своя. Всяка готова палитра
+        има светла и тъмна версия; собствената тема използва точно вашите
+        цветове.
       </p>
       <p className="micro muted">
         Личен избор за този профил и тази фабрика в този браузър. Не променя
@@ -93,7 +105,8 @@ export function Appearance({
               style={
                 palettes[id]
                   ? {
-                      background: `linear-gradient(130deg,${palettes[id].background} 50%,${palettes[id].accent} 50%)`,
+                      // The swatch shows the version that matches the current theme.
+                      background: `linear-gradient(130deg,${paletteFor(id, theme)!.background} 50%,${paletteFor(id, theme)!.accent} 50%)`,
                     }
                   : id === "custom"
                     ? {

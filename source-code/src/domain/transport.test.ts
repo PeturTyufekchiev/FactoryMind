@@ -161,10 +161,10 @@ describe("grid model and personal workspace settings", () => {
       expect(readAppearance("design", "two", "lumos")).toBeNull();
       map.set(
         appearanceKey("palette", "one", "lumos"),
-        JSON.stringify(palettes.rose),
+        JSON.stringify(palettes.coral),
       );
       expect(readCustomPalette("one", "pack")).toEqual(palettes.forest);
-      expect(readCustomPalette("one", "lumos")).toEqual(palettes.rose);
+      expect(readCustomPalette("one", "lumos")).toEqual(palettes.coral);
     } finally {
       vi.unstubAllGlobals();
     }

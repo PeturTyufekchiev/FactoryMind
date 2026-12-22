@@ -13,6 +13,7 @@ export function prefersReducedMotion() {
     liteMotionActive()
   );
 }
+let workspaceTransition: Promise<void> | null = null;
 export function transitionWorkspace(update: () => void) {
   if (
     !prefersReducedMotion() &&
@@ -22,7 +23,18 @@ export function transitionWorkspace(update: () => void) {
     void transition.ready.catch(() => {
       /* A newer navigation can supersede a snapshot. */
     });
+    const done = transition.finished.catch(() => undefined);
+    workspaceTransition = done;
+    void done.then(() => {
+      if (workspaceTransition === done) workspaceTransition = null;
+    });
   } else update();
+}
+/** Runs `show` once the page change has finished, so a modal opened by the new page
+    fades in on top instead of being drawn under the page that is still moving in. */
+export function afterWorkspaceTransition(show: () => void) {
+  if (workspaceTransition) void workspaceTransition.then(show);
+  else show();
 }
 
 /** Theme wipe: the new look spreads in a circle from the click (the control's centre for keyboard use). */

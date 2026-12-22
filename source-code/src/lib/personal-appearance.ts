@@ -1,5 +1,9 @@
 import { cacheBootAppearance } from "./boot-appearance";
-import { readAppearance, appearanceKey } from "../domain/appearance";
+import {
+  readAppearance,
+  appearanceKey,
+  reapplyDesign,
+} from "../domain/appearance";
 import { useEffect, useState } from "react";
 export function usePersonalTheme(
   userId?: string,
@@ -16,6 +20,8 @@ export function usePersonalTheme(
     if (!enabled) return;
     document.documentElement.dataset.theme = theme;
     localStorage.setItem(key, theme);
+    // Ready palettes come in a light and a dark version: switch to the matching one.
+    reapplyDesign();
     cacheBootAppearance();
   }, [owner, theme, enabled]);
   return [
@@ -23,4 +29,23 @@ export function usePersonalTheme(
     (value: string) =>
       setSaved({ owner, value: value === "light" ? "light" : "dark" }),
   ] as const;
+}
+/** "light" or "dark" while the custom palette (fixed colours) is on, otherwise null. */
+export function usePaletteMode() {
+  // Only the custom palette keeps its own colours whatever the theme.
+  const read = (): "light" | "dark" | null => {
+    if (document.documentElement.dataset.design !== "custom") return null;
+    const scheme = document.documentElement.style.colorScheme;
+    return scheme === "light" || scheme === "dark" ? scheme : null;
+  };
+  const [mode, setMode] = useState(read);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setMode(read()));
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["style", "data-design"],
+    });
+    return () => observer.disconnect();
+  }, []);
+  return mode;
 }

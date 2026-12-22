@@ -27,7 +27,7 @@ import { useBootLoading } from "./lib/boot-loading";
 import { alphabetical } from "./lib/choice-order";
 import { LoadingMark } from "./components/InteractionMotion";
 import { LoadingScreen, SplashFlight } from "./components/SplashFlight";
-import { usePersonalTheme } from "./lib/personal-appearance";
+import { usePaletteMode, usePersonalTheme } from "./lib/personal-appearance";
 import { factoryReport } from "./domain/report";
 import { useContext } from "react";
 import { LocaleContext } from "./i18n/locale";
@@ -44,6 +44,7 @@ import { Appearance, restoreAppearance } from "./components/Appearance";
 import { DangerZone } from "./components/DangerZone";
 import { flushSync } from "react-dom";
 import { useEffect, useState, useMemo, useRef } from "react";
+import { useNavHint } from "./components/NavHint";
 import type { User } from "@supabase/supabase-js";
 import {
   Factory,
@@ -148,18 +149,18 @@ import {
 } from "./domain/layout";
 
 const nav = [
-  { id: "overview", name: "Обзор", icon: LayoutDashboard, group: "analysis" },
-  { id: "simulator", name: "Фабричен симулатор", icon: Factory, group: "simulation" },
-  { id: "scenarios", name: "Scenario Lab", icon: FlaskConical, group: "simulation" },
-  { id: "analytics", name: "Производствен анализ", icon: ChartNoAxesCombined, group: "analysis" },
-  { id: "diagnostics", name: "Диагностика", icon: Activity, group: "analysis" },
-  { id: "finance", name: "Финансов анализ", icon: CircleDollarSign, group: "analysis" },
-  { id: "data", name: "Център за данни", icon: Database, group: "data" },
-  { id: "team", name: "Екип", icon: Users, group: "data" },
-  { id: "methodology", name: "Методология", icon: BookOpen, group: "help" },
-  { id: "maintenance", name: "Оборудване и сервиз", icon: Settings2, group: "data" },
-  { id: "training", name: "Първи стъпки", icon: GraduationCap, group: "help" },
-  { id: "about", name: "За FactoryMind", icon: Info, group: "help" },
+  { id: "overview", name: "Обзор", hint: "Цялата фабрика на един екран", icon: LayoutDashboard, group: "analysis" },
+  { id: "simulator", name: "Фабричен симулатор", hint: "Пусни линията и виж къде засяда", icon: Factory, group: "simulation" },
+  { id: "scenarios", name: "Scenario Lab", hint: "Сравни „ами ако“ сценарии", icon: FlaskConical, group: "simulation" },
+  { id: "analytics", name: "Производствен анализ", hint: "Производителност, OEE и загуби", icon: ChartNoAxesCombined, group: "analysis" },
+  { id: "diagnostics", name: "Диагностика", hint: "Открий тесните места и причините", icon: Activity, group: "analysis" },
+  { id: "finance", name: "Финансов анализ", hint: "Разходи, печалба и възвръщаемост", icon: CircleDollarSign, group: "analysis" },
+  { id: "data", name: "Център за данни", hint: "Качи и провери данните на фабриката", icon: Database, group: "data" },
+  { id: "team", name: "Екип", hint: "Хора, роли и покани", icon: Users, group: "data" },
+  { id: "methodology", name: "Методология", hint: "Как смятаме резултатите", icon: BookOpen, group: "help" },
+  { id: "maintenance", name: "Оборудване и сервиз", hint: "Машини, ремонти и резервни части", icon: Settings2, group: "data" },
+  { id: "training", name: "Първи стъпки", hint: "Кратко въведение стъпка по стъпка", icon: GraduationCap, group: "help" },
+  { id: "about", name: "За FactoryMind", hint: "Какво е FactoryMind и за кого е", icon: Info, group: "help" },
 ];
 /** The sidebar shows the pages in these groups; Help starts folded. */
 const navGroups = [
@@ -179,16 +180,38 @@ export default function App() {
   const bootLoading = useBootLoading();
   const [page, setPage] = useState(route);
   const [mobile, setMobile] = useState(false);
-  const [navCollapsed, setNavCollapsed] = useState(
-    () => localStorage.getItem("factorymind.sidebar-collapsed") === "1",
+  // The app always opens with the menu collapsed; expanding lasts for the visit.
+  const [navCollapsed, setNavCollapsed] = useState(true);
+  // Marks the moment the rail opens or closes, so motion.css plays it only then.
+  const [navMotion, setNavMotion] = useState<"expanding" | "collapsing" | null>(
+    null,
   );
-  const [helpOpen, setHelpOpen] = useState(false);
-  useEffect(() => {
-    localStorage.setItem(
-      "factorymind.sidebar-collapsed",
-      navCollapsed ? "1" : "0",
-    );
-  }, [navCollapsed]);
+  const navMotionTimer = useRef<number | undefined>(undefined);
+  const toggleNav = () => {
+    window.clearTimeout(navMotionTimer.current);
+    if (navCollapsed) {
+      setNavMotion("expanding");
+      setNavCollapsed(false);
+      navMotionTimer.current = window.setTimeout(() => setNavMotion(null), 600);
+    } else if (navMotion === "collapsing") {
+      setNavMotion(null); // a second click while closing keeps it open
+    } else if (
+      window.matchMedia(
+        "(min-width: 761px) and (prefers-reduced-motion: no-preference)",
+      ).matches
+    ) {
+      // The wide layout stays while the rail closes, then switches once at the end.
+      setNavMotion("collapsing");
+      navMotionTimer.current = window.setTimeout(() => {
+        setNavCollapsed(true);
+        setNavMotion(null);
+      }, 320); // a little past the 0.3s animation, which holds its last frame
+    } else setNavCollapsed(true);
+  };
+  const navHint = useNavHint(navCollapsed);
+  // null: Help opens by itself when the menu has room for it, folds when it does not.
+  const [helpOpen, setHelpOpen] = useState<boolean | null>(null);
+  const [helpRoom, setHelpRoom] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
   // The menu mounts only after the session check, so measure it when it does.
   const [navElement, setNavElement] = useState<HTMLElement | null>(null);
@@ -259,6 +282,11 @@ export default function App() {
     appearanceScope,
     appearanceReady,
   );
+  // The custom palette has fixed colours, so it decides light or dark itself.
+  const paletteMode = usePaletteMode();
+  useEffect(() => {
+    if (paletteMode && paletteMode !== theme) setTheme(paletteMode);
+  }, [paletteMode, theme]);
   useEffect(() => {
     if (appearanceReady) restoreAppearance(user?.id, appearanceScope);
   }, [user?.id, appearanceScope, appearanceReady]);
@@ -273,6 +301,18 @@ export default function App() {
     setNavScroll((current) =>
       current.up === next.up && current.down === next.down ? current : next,
     );
+    // Room is judged with Help folded, so opening it never flips the answer.
+    const last = element.lastElementChild;
+    if (!last) return;
+    const helpItems = [
+      ...element.querySelectorAll('[data-group="help"] .nav-item'),
+    ].reduce((sum, item) => sum + item.getBoundingClientRect().height + 4, 0);
+    const used =
+      last.getBoundingClientRect().bottom -
+      element.getBoundingClientRect().top +
+      element.scrollTop -
+      helpItems;
+    setHelpRoom(element.clientHeight - used >= 3 * 48 + 24);
   }
   useEffect(() => {
     const element = navElement;
@@ -606,13 +646,17 @@ export default function App() {
       icon: Cpu,
       run: () => navigate(`maintenance?machine=${encodeURIComponent(m.id)}`),
     })),
-    {
-      id: "action-theme",
-      label: theme === "dark" ? "Светла тема" : "Тъмна тема",
-      group: "Действия",
-      icon: Palette,
-      run: () => setTheme(theme === "dark" ? "light" : "dark"),
-    },
+    ...(paletteMode
+      ? []
+      : [
+          {
+            id: "action-theme",
+            label: theme === "dark" ? "Светла тема" : "Тъмна тема",
+            group: "Действия",
+            icon: Palette,
+            run: () => setTheme(theme === "dark" ? "light" : "dark"),
+          },
+        ]),
     {
       id: "action-experiment",
       label: "Нов експеримент",
@@ -717,7 +761,9 @@ export default function App() {
   };
   return (
     <FactoryContext.Provider value={factory}>
-      <div className={`app-shell ${navCollapsed ? "nav-collapsed" : ""}`}>
+      <div
+        className={`app-shell ${navCollapsed ? "nav-collapsed" : ""} ${navMotion ? `nav-${navMotion}` : ""}`}
+      >
         <SplashFlight />
         <a
           className="skip-link"
@@ -736,9 +782,14 @@ export default function App() {
             onClick={() => setMobile(false)}
           />
         )}
+        {navHint.node}
         <aside className={`sidebar ${mobile ? "open" : ""}`}>
           <Brand />
-          <div className="workspace factory-switcher" title="Смени фабриката">
+          <div
+            className="workspace factory-switcher"
+            title={navCollapsed ? undefined : "Смени фабриката"}
+            {...navHint.bind(factory.name, "Смени фабриката")}
+          >
             <BusinessAvatar logo={branding.logo} className="workspace-avatar" />
             <div>
               <strong>{factory.name}</strong>
@@ -772,6 +823,10 @@ export default function App() {
                 setMobile(false);
                 setWizard(true);
               }}
+              {...navHint.bind(
+                "Нова фабрика",
+                "Създай работно място за своята фабрика",
+              )}
             >
               <Plus size={16} />
               <span>Нова фабрика</span>
@@ -799,17 +854,21 @@ export default function App() {
                 if (!items.length) return null;
                 const folded =
                   group.id === "help" &&
-                  !helpOpen &&
+                  !(helpOpen ?? helpRoom) &&
                   !navCollapsed &&
                   !items.some((n) => n.id === page);
                 return (
-                  <div className="nav-group" key={group.id}>
+                  <div
+                    className="nav-group"
+                    key={group.id}
+                    data-group={group.id}
+                  >
                     {group.id === "help" ? (
                       <button
                         type="button"
                         className="nav-group-label foldable"
                         aria-expanded={!folded}
-                        onClick={() => setHelpOpen((v) => !v)}
+                        onClick={() => setHelpOpen((v) => !(v ?? helpRoom))}
                       >
                         {group.label}
                         <ChevronDown size={12} />
@@ -818,13 +877,13 @@ export default function App() {
                       <div className="nav-group-label">{group.label}</div>
                     )}
                     {!folded &&
-                      items.map(({ id, name, icon: Icon }) => (
+                      items.map(({ id, name, hint, icon: Icon }) => (
                         <button
                           key={id}
                           className={`nav-item ${page === id ? "active" : ""}`}
                           onClick={() => navigate(id)}
                           aria-current={page === id ? "page" : undefined}
-                          title={navCollapsed ? name : undefined}
+                          {...navHint.bind(name, hint, page === id)}
                         >
                           <Icon size={18} />
                           <span>{name}</span>
@@ -899,9 +958,9 @@ export default function App() {
             <button
               type="button"
               className="nav-item nav-collapse"
-              onClick={() => setNavCollapsed((v) => !v)}
+              onClick={toggleNav}
               aria-label={navCollapsed ? "Разгъни менюто" : "Свий менюто"}
-              title={navCollapsed ? "Разгъни менюто" : "Свий менюто"}
+              {...navHint.bind("Разгъни менюто", "Покажи имената до иконите")}
             >
               {navCollapsed ? (
                 <PanelLeftOpen size={18} />
@@ -913,11 +972,25 @@ export default function App() {
             <button
               className={`nav-item ${page === "settings" ? "active" : ""}`}
               onClick={() => navigate("settings")}
+              {...navHint.bind(
+                "Настройки",
+                "Профил, външен вид и сигурност",
+                page === "settings",
+              )}
             >
               <Settings2 size={18} />
               <span>Настройки</span>
             </button>
-            <button className="user-card" onClick={() => navigate("settings")}>
+            <button
+              className="user-card"
+              onClick={() => navigate("settings")}
+              {...navHint.bind(
+                displayName || "Референтен режим",
+                accessRole
+                  ? roleLabels[accessRole]
+                  : "Без вход · публични данни",
+              )}
+            >
               <BusinessAvatar logo={branding.logo} className="user-avatar" />
               <span>
                 <strong>{displayName || "Референтен режим"}</strong>
@@ -965,21 +1038,23 @@ export default function App() {
                 <span className="small-dot" />
                 {supabase ? "Свързан профил" : "Референтен режим"}
               </span>
-              <button
-                className="icon-button swap-icon"
-                aria-label={theme === "dark" ? "Светла тема" : "Тъмна тема"}
-                onClick={(e) =>
-                  revealFrom(e, () =>
-                    setTheme(theme === "dark" ? "light" : "dark"),
-                  )
-                }
-              >
-                {theme === "dark" ? (
-                  <Sun key="sun" size={18} />
-                ) : (
-                  <Moon key="moon" size={18} />
-                )}
-              </button>
+              {!paletteMode && (
+                <button
+                  className="icon-button swap-icon"
+                  aria-label={theme === "dark" ? "Светла тема" : "Тъмна тема"}
+                  onClick={(e) =>
+                    revealFrom(e, () =>
+                      setTheme(theme === "dark" ? "light" : "dark"),
+                    )
+                  }
+                >
+                  {theme === "dark" ? (
+                    <Sun key="sun" size={18} />
+                  ) : (
+                    <Moon key="moon" size={18} />
+                  )}
+                </button>
+              )}
               <MaintenanceBell
                 workspace={
                   activeBusiness?.storage === "cloud"
@@ -1319,6 +1394,7 @@ export default function App() {
                     companyBaseline={companyBaseline}
                     theme={theme}
                     setTheme={setTheme}
+                    paletteMode={paletteMode}
                     user={user}
                     role={accessRole}
                     name={displayName}
@@ -1373,6 +1449,7 @@ function Settings({
   companyBaseline,
   theme,
   setTheme,
+  paletteMode,
   user,
   role,
   name,
@@ -1390,6 +1467,7 @@ function Settings({
   business?: Business;
   theme: string;
   setTheme: (s: string) => void;
+  paletteMode: "light" | "dark" | null;
   user: User | null;
   role: Role | null;
   name: string;
@@ -1420,17 +1498,30 @@ function Settings({
             <div className="segmented">
               <button
                 className={theme === "dark" ? "active" : ""}
+                aria-pressed={theme === "dark"}
+                disabled={paletteMode === "light"}
                 onClick={(e) => revealFrom(e, () => setTheme("dark"))}
               >
                 <Moon size={14} /> Тъмна
               </button>
               <button
                 className={theme === "light" ? "active" : ""}
+                aria-pressed={theme === "light"}
+                disabled={paletteMode === "dark"}
                 onClick={(e) => revealFrom(e, () => setTheme("light"))}
               >
                 <Sun size={14} /> Светла
               </button>
             </div>
+            {paletteMode && (
+              <small className="micro muted">
+                {paletteMode === "light"
+                  ? "Собствената тема е със светъл фон."
+                  : "Собствената тема е с тъмен фон."}{" "}
+                За избор между светло и тъмно изберете някоя от готовите
+                палитри.
+              </small>
+            )}
           </Field>
           <Field label="Език на интерфейса">
             <LanguageSelect />
@@ -1468,6 +1559,7 @@ function Settings({
         </Panel>
       </div>
       <Appearance
+        theme={theme}
         key={`${user?.id ?? "reference"}:${business?.id ?? factory.id}`}
         owner={user?.id}
         workspace={business?.id ?? factory.id}

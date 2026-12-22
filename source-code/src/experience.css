@@ -3464,7 +3464,8 @@ html.lite-motion .achievement-toast.leaving {
 .role-notice > .button { margin-top: 20px; width: 100%; justify-content: center; }
 /* Base-machine notice: eases in, and the backdrop fades instead of snapping. */
 .notice-motion[open] {
-  animation: notice-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* The backdrop dims first, then the card rises into it. */
+  animation: notice-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
 }
 .notice-motion[open]::backdrop {
   animation: notice-backdrop-in 0.32s ease-out both;
