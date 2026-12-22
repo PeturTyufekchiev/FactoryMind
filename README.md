@@ -50,14 +50,14 @@ FactoryMind/
 ├── docs/
 │   ├── machine-manuals/  # Manufacturer brochures and their sources
 │   └── presentation/     # Project presentation and brochure (PDF)
-└── reports/              # Earlier test runs and screenshots (historical)
+└── reports/              # Earlier test runs: results/ (JSON), browser-artifacts/, html-report/
 ```
 
 ## Requirements
 
-- Node.js 22.12 or newer (required by Vite 8 and Vitest 5)
+- Node.js 22.12+, 24 or 26+ (required by Vite 8 and Vitest 5)
 - pnpm (the version is pinned in `source-code/package.json`; `npx pnpm@<version>` works without installing it)
-- A Supabase project, only to sign in and save data locally
+- A Supabase project, only to sign in and save data (without one the app runs in demo mode)
 
 ## Installation
 
@@ -90,8 +90,10 @@ Never put a service-role or secret key in this file: everything in it ends up in
 | Unit tests | `pnpm test` | No |
 | Database rules on a local Postgres (PGlite) | `pnpm test:database` | No |
 | Browser tests | `pnpm test:e2e` (first time: `pnpm exec playwright install chromium`) | No |
-| Signed-in browser tests | `pnpm test:auth` | Yes |
+| Signed-in browser tests (mocked Supabase; needs the app served on port 5173) | `pnpm test:auth` | Only `login.spec.ts`, which tries one invalid sign-in on the live project |
 | A build is safe to publish | `pnpm check:site dist` | No |
+
+Known state (22 December 2026): `test:e2e` passes 5 of 16 and `test:auth` 6 of the 74 mocked tests (`login.spec.ts` was not run). The failures predate the dependency upgrade and are identical before and after it: the tests look for text that the interface has since changed or shows twice.
 
 ## Deployment
 
