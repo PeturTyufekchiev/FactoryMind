@@ -643,3 +643,223 @@ html.lite-motion .swap-icon > svg {
   height: max(100%, 44px);
   translate: -50% -50%;
 }
+
+/* Collapsed sidebar hint: a cyan beam leaves the icon, the card unfolds along it,
+   glides between neighbouring icons and folds back into the beam when left. */
+/* Only transform, scale and opacity animate here: the compositor runs them without repaints. */
+.nav-hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  translate: 0 -50%;
+  transform-origin: left center;
+  max-width: 260px;
+  padding: 9px 14px 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface2);
+  box-shadow: 0 10px 30px #0206104d;
+  pointer-events: none;
+}
+.nav-hint::before {
+  content: "";
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
+}
+.nav-hint-body {
+  display: grid;
+  gap: 2px;
+}
+.nav-hint strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.nav-hint em {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cyan) 16%, transparent);
+  color: var(--cyan);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.nav-hint span {
+  font-size: 12px;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .nav-hint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-hint {
+    transition: transform 0.24s var(--ease-premium);
+    will-change: transform, scale, opacity;
+    animation: nav-hint-unfold 0.42s var(--ease-premium) both;
+  }
+  .nav-hint::before {
+    animation: nav-hint-beam 0.42s var(--ease-premium) both;
+  }
+  .nav-hint-body > * {
+    animation: nav-hint-text 0.32s var(--ease-premium) both;
+    animation-delay: 0.14s;
+  }
+  .nav-hint-body > span {
+    animation-delay: 0.2s;
+  }
+  .nav-hint.leaving {
+    animation: nav-hint-fold 0.16s ease-in both;
+  }
+}
+@keyframes nav-hint-unfold {
+  0% {
+    opacity: 0;
+    scale: 0.02 0.1;
+  }
+  40% {
+    opacity: 1;
+    scale: 1 0.1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes nav-hint-fold {
+  to {
+    opacity: 0;
+    scale: 0.02 0.1;
+  }
+}
+@keyframes nav-hint-beam {
+  0% {
+    opacity: 0;
+    scale: 1 0.2;
+  }
+  40% {
+    opacity: 1;
+    scale: 1 0.2;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes nav-hint-text {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Sidebar expand: the rail is revealed left to right (clip), the page slides over
+   by the same distance (FLIP: one layout, then a transform), and the labels fade in
+   group by group. Desktop only; nothing here changes layout while it plays. */
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .app-shell.nav-expanding .sidebar {
+    animation: nav-rail-open 0.42s var(--ease-premium) both;
+  }
+  .app-shell.nav-expanding .main-shell {
+    animation: nav-main-slide 0.42s var(--ease-premium) both;
+  }
+  .app-shell.nav-expanding .sidebar .brand > div,
+  .app-shell.nav-expanding .sidebar .factory-switcher > div,
+  .app-shell.nav-expanding .sidebar .new-business-button > span,
+  .app-shell.nav-expanding .sidebar .nav-item > span,
+  .app-shell.nav-expanding .sidebar .nav-group-label,
+  .app-shell.nav-expanding .sidebar .user-card > span:not(.user-avatar) {
+    animation: nav-label-in 0.3s var(--ease-premium) 0.08s both;
+  }
+  .app-shell.nav-expanding
+    .nav-group:nth-child(2)
+    :is(.nav-item > span, .nav-group-label) {
+    animation-delay: 0.12s;
+  }
+  .app-shell.nav-expanding
+    .nav-group:nth-child(3)
+    :is(.nav-item > span, .nav-group-label) {
+    animation-delay: 0.16s;
+  }
+  .app-shell.nav-expanding
+    .nav-group:nth-child(4)
+    :is(.nav-item > span, .nav-group-label),
+  .app-shell.nav-expanding
+    .sidebar-bottom
+    :is(.nav-item > span, .user-card > span:not(.user-avatar)) {
+    animation-delay: 0.2s;
+  }
+}
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .app-shell.nav-collapsing .sidebar {
+    animation: nav-rail-close 0.3s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .app-shell.nav-collapsing .main-shell {
+    animation: nav-main-close 0.3s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .app-shell.nav-collapsing .sidebar .brand > div,
+  .app-shell.nav-collapsing .sidebar .factory-switcher > div,
+  .app-shell.nav-collapsing .sidebar .new-business-button > span,
+  .app-shell.nav-collapsing .sidebar .nav-item > span,
+  .app-shell.nav-collapsing .sidebar .nav-group-label,
+  .app-shell.nav-collapsing .sidebar .user-card > span:not(.user-avatar) {
+    animation: nav-label-out 0.16s ease-in both;
+  }
+}
+@keyframes nav-rail-open {
+  from {
+    clip-path: inset(0 calc(100% - 76px) 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes nav-main-slide {
+  from {
+    transform: translateX(-162px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes nav-label-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes nav-rail-close {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 calc(100% - 76px) 0 0);
+  }
+}
+@keyframes nav-main-close {
+  to {
+    transform: translateX(-162px);
+  }
+}
+@keyframes nav-label-out {
+  to {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}

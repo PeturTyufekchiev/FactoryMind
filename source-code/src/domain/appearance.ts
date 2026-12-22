@@ -35,20 +35,6 @@ export const palettes: Record<string, Palette> = {
     text: "#e5f7ec",
     accent: "#8be1b4",
   },
-  copper: {
-    background: "#241711",
-    surface: "#35241c",
-    sidebar: "#2b1c15",
-    text: "#fff1df",
-    accent: "#ffbd82",
-  },
-  rose: {
-    background: "#251723",
-    surface: "#362333",
-    sidebar: "#2c1c28",
-    text: "#ffeaf7",
-    accent: "#ffafd7",
-  },
   sand: {
     background: "#f2e9da",
     surface: "#fff9ee",
@@ -63,7 +49,175 @@ export const palettes: Record<string, Palette> = {
     text: "#163e3d",
     accent: "#176c70",
   },
+  graphite: {
+    background: "#16181c",
+    surface: "#1f2228",
+    sidebar: "#1a1d22",
+    text: "#eceff3",
+    accent: "#b8c4d6",
+  },
+  ruby: {
+    background: "#1d0f12",
+    surface: "#2c171b",
+    sidebar: "#241216",
+    text: "#fbe9ec",
+    accent: "#ff8a9a",
+  },
+  neon: {
+    background: "#0a0c0a",
+    surface: "#141814",
+    sidebar: "#0f120f",
+    text: "#e9f5e6",
+    accent: "#a6f04a",
+  },
+  lavender: {
+    background: "#f3f0fa",
+    surface: "#fdfcff",
+    sidebar: "#e9e4f5",
+    text: "#2c2340",
+    accent: "#6a4fb0",
+  },
+  onyx: {
+    background: "#1f1f21",
+    surface: "#28282a",
+    sidebar: "#232325",
+    text: "#efe9df",
+    accent: "#f5e8d3",
+  },
+  coral: {
+    background: "#eeeeee",
+    surface: "#ffffff",
+    sidebar: "#e4e6ea",
+    text: "#1d2433",
+    accent: "#b83225",
+  },
+  petrol: {
+    background: "#0f2230",
+    surface: "#152e40",
+    sidebar: "#12283a",
+    text: "#e8f1f5",
+    accent: "#ceff52",
+  },
+  ironwork: {
+    background: "#f1ece3",
+    surface: "#fbf8f2",
+    sidebar: "#e8e1d4",
+    text: "#18191a",
+    accent: "#87482d",
+  },
+  stone: {
+    background: "#f8f9f3",
+    surface: "#ffffff",
+    sidebar: "#eceee4",
+    text: "#23261f",
+    accent: "#4a7300",
+  },
 };
+/** The other half of each palette, so every ready palette has a light and a dark version. */
+export const paletteCounterparts: Record<string, Palette> = {
+  forest: {
+    background: "#eef6f1",
+    surface: "#fbfffc",
+    sidebar: "#e1eee6",
+    text: "#12302a",
+    accent: "#1d6b4a",
+  },
+  sand: {
+    background: "#1f1a14",
+    surface: "#2b241c",
+    sidebar: "#251f18",
+    text: "#f4ead8",
+    accent: "#e0b47c",
+  },
+  ocean: {
+    background: "#0d1d1e",
+    surface: "#15292b",
+    sidebar: "#112325",
+    text: "#e2f4f2",
+    accent: "#6fd3cf",
+  },
+  graphite: {
+    background: "#f1f2f4",
+    surface: "#ffffff",
+    sidebar: "#e6e8ec",
+    text: "#1d2129",
+    accent: "#4a5568",
+  },
+  ruby: {
+    background: "#fbf0f1",
+    surface: "#fffafa",
+    sidebar: "#f4e2e5",
+    text: "#3a1219",
+    accent: "#a3283f",
+  },
+  neon: {
+    background: "#f2f7ef",
+    surface: "#ffffff",
+    sidebar: "#e6eee2",
+    text: "#1a2418",
+    accent: "#356b0f",
+  },
+  lavender: {
+    background: "#16121f",
+    surface: "#211b2e",
+    sidebar: "#1b1626",
+    text: "#efe9fb",
+    accent: "#c3b0f5",
+  },
+  onyx: {
+    background: "#f5e8d3",
+    surface: "#fbf5ea",
+    sidebar: "#efe0c6",
+    text: "#28282a",
+    accent: "#28282a",
+  },
+  coral: {
+    background: "#101826",
+    surface: "#18223a",
+    sidebar: "#141d30",
+    text: "#eef1f6",
+    accent: "#ff5e4e",
+  },
+  petrol: {
+    background: "#eef4f2",
+    surface: "#ffffff",
+    sidebar: "#e1ebea",
+    text: "#152e40",
+    accent: "#3f6b00",
+  },
+  ironwork: {
+    background: "#18191a",
+    surface: "#222325",
+    sidebar: "#1d1e20",
+    text: "#efe9df",
+    accent: "#d98a62",
+  },
+  stone: {
+    background: "#2f332e",
+    surface: "#3a3f39",
+    sidebar: "#343833",
+    text: "#f3f5ec",
+    accent: "#c6fe56",
+  },
+};
+/** Palettes that were replaced: a saved old choice opens as its successor. */
+const replacedDesigns: Record<string, string> = {
+  amber: "onyx",
+  midnight: "petrol",
+  rose: "coral",
+  copper: "ironwork",
+  olive: "stone",
+};
+export function normalizeDesign(style: string) {
+  return replacedDesigns[style] ?? style;
+}
+/** The version of a ready palette that matches the chosen light or dark theme. */
+export function paletteFor(style: string, theme: string) {
+  const own = palettes[style];
+  if (!own) return undefined;
+  const ownIsLight = luminance(own.background) > 0.4;
+  return ownIsLight === (theme === "light") ? own : paletteCounterparts[style];
+}
 export const defaultPalette = palettes.forest;
 export const paletteVariables = [
   "--bg",
@@ -153,7 +307,18 @@ export function readCustomPalette(owner?: string, workspace?: string): Palette {
     return { ...defaultPalette };
   }
 }
-export function applyDesign(style: string, owner?: string, workspace?: string) {
+let lastDesign: [string, string?, string?] | null = null;
+/** Applies the last design again, e.g. after the light/dark theme changed. */
+export function reapplyDesign() {
+  if (lastDesign) applyDesign(...lastDesign);
+}
+export function applyDesign(
+  saved: string,
+  owner?: string,
+  workspace?: string,
+) {
+  const style = normalizeDesign(saved);
+  lastDesign = [style, owner, workspace];
   const root = document.documentElement;
   paletteVariables.forEach((v) => root.style.removeProperty(v));
   root.style.removeProperty("color-scheme");
@@ -169,7 +334,7 @@ export function applyDesign(style: string, owner?: string, workspace?: string) {
     style === "custom"
       ? readCustomPalette(owner, workspace)
       : Object.hasOwn(palettes, style)
-        ? palettes[style]
+        ? paletteFor(style, root.dataset.theme ?? "dark")
         : undefined;
   if (p) {
     Object.entries(paletteTokens(p)).forEach(([k, v]) =>

@@ -759,6 +759,14 @@ select:focus {
 :root[data-theme="light"] .user-card {
   background: #e2edee66;
 }
+/* The "more sections" fade must match the tinted light sidebar, not plain white
+   (palettes set --sidebar themselves). */
+:root[data-theme="light"]:is([data-design="command"], :not([data-design])) .nav-scroll-wrap.has-more-below:after {
+  background: linear-gradient(transparent, #e9f1f2 50%);
+}
+:root[data-theme="light"]:is([data-design="command"], :not([data-design])) .nav-scroll-wrap.has-more-above:before {
+  background: linear-gradient(#f3f9f8 50%, transparent);
+}
 :root[data-theme="light"] .user-card small {
   color: #54717e;
 }

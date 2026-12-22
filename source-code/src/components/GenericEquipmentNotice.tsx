@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { afterWorkspaceTransition } from "../lib/motion";
 import { equipmentMode } from "../domain/equipment";
 import type { SimConfig } from "../domain/simulation";
 
@@ -14,7 +15,9 @@ export function GenericEquipmentNotice({
   const [closing, setClosing] = useState(false);
   useLayoutEffect(() => {
     const node = dialog.current;
-    node?.showModal();
+    afterWorkspaceTransition(() => {
+      if (node?.isConnected && !node.open) node.showModal();
+    });
     return () => node?.close();
   }, []);
 

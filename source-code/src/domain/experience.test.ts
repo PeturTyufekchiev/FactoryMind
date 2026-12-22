@@ -1,5 +1,14 @@
 import { it, expect } from "vitest";
-import { palettes, paletteError, paletteTokens, contrast } from "./appearance";
+import { readFileSync } from "node:fs";
+import {
+  palettes,
+  paletteCounterparts,
+  paletteError,
+  paletteFor,
+  paletteTokens,
+  normalizeDesign,
+  contrast,
+} from "./appearance";
 import { summarizeSimulation } from "./simulation-summary";
 import { createSimulation, defaultConfig, runSimulation } from "./simulation";
 it("validates every new palette and detects unreadable or malformed custom colors", () => {
@@ -32,4 +41,29 @@ it("reports exact differences, inventory and no percentage for zero baseline pro
   expect(zero.deltaPercent).toBeNull();
   expect(zero.yield).toBeNull();
   expect(() => summarizeSimulation(cfg, state, empty)).toThrow();
+});
+it("gives every ready palette a readable light and dark version", () => {
+  for (const id of Object.keys(palettes)) {
+    const other = paletteCounterparts[id];
+    expect(paletteError(other)).toBe("");
+    expect(
+      contrast(paletteTokens(other)["--theme-button"], other.accent),
+    ).toBeGreaterThanOrEqual(4.5);
+    const light = paletteFor(id, "light")!,
+      dark = paletteFor(id, "dark")!;
+    expect(contrast(light.background, "#ffffff")).toBeLessThan(
+      contrast(dark.background, "#ffffff"),
+    );
+  }
+});
+it("lets the boot script restore every ready palette", () => {
+  const boot = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  for (const id of Object.keys(palettes)) expect(boot).toContain(`"${id}"`);
+});
+it("opens a saved, replaced palette as its successor", () => {
+  expect(normalizeDesign("rose")).toBe("coral");
+  expect(normalizeDesign("amber")).toBe("onyx");
+  expect(normalizeDesign("forest")).toBe("forest");
+  for (const old of ["amber", "midnight", "rose", "copper", "olive"])
+    expect(palettes[normalizeDesign(old)]).toBeDefined();
 });

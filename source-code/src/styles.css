@@ -6403,7 +6403,7 @@ body {
   .app-shell.nav-collapsed .sidebar .new-business-button > span,
   .app-shell.nav-collapsed .sidebar .new-business-button > svg:last-child,
   .app-shell.nav-collapsed .sidebar .nav-item > span,
-  .app-shell.nav-collapsed .sidebar .user-card > span,
+  .app-shell.nav-collapsed .sidebar .user-card > span:not(.user-avatar),
   .app-shell.nav-collapsed .sidebar .user-card > svg,
   .app-shell.nav-collapsed .sidebar .nav-scroll-cue span {
     display: none;
@@ -6435,6 +6435,48 @@ body {
   }
   .app-shell.nav-collapsed .sidebar .nav-collapse > svg {
     transform: none;
+  }
+  /* Bigger hit area for the icons: each one reaches the full rail width and the gap
+     to its neighbours, while the visible button keeps its size. */
+  .app-shell.nav-collapsed .nav-scroll-wrap > nav {
+    margin: 0 -12px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .app-shell.nav-collapsed .sidebar .nav-item {
+    position: relative;
+  }
+  .app-shell.nav-collapsed .sidebar .nav-item::after {
+    content: "";
+    position: absolute;
+    inset: -2px -12px;
+  }
+  /* In the narrow rail the inset bar bends round the corners; a short pill on the
+     rail's edge marks the open page instead. */
+  .app-shell.nav-collapsed .sidebar .nav-item.active {
+    box-shadow: none;
+  }
+  /* :root keeps this ahead of the palette rules in themes.css. */
+  :root .app-shell.nav-collapsed .sidebar .nav-item.active::before {
+    content: "";
+    display: block;
+    position: absolute;
+    left: -12px;
+    top: 50%;
+    bottom: auto;
+    width: 3px;
+    height: 20px;
+    translate: 0 -50%;
+    border-radius: 0 3px 3px 0;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+  }
+  :root[data-theme="light"]
+    .app-shell.nav-collapsed
+    .sidebar
+    .nav-item.active::before {
+    background: #008c79;
+    box-shadow: none;
   }
 }
 /* Saved shift details and unfinished shifts */
