@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 async function menu(page: Page) {
+  // Until the app has drawn itself, the menu button does not exist yet.
+  await page.getByRole("navigation").waitFor();
   const toggle = page.getByRole("button", { name: "Отвори менюто" });
   if (await toggle.isVisible()) await toggle.click();
 }
@@ -47,7 +49,7 @@ test("LED profile changes data, product, machines and comparison baseline", asyn
     fullPage: true,
     animations: "disabled",
   });
-  await navigate(page, "Scenario Lab LAB");
+  await navigate(page, "Scenario Lab");
   await page
     .getByRole("button", { name: "Сравни сценария", exact: true })
     .click();
@@ -84,7 +86,11 @@ test("data manager lists and validates labelled LED files", async ({
   await expect(page.locator(".dataset-context")).toContainText(
     "OEEdataset_afterLSS.csv",
   );
-  await expect(page.getByText("64,3%", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Пулс на фабриката" })
+      .getByText("64,3%", { exact: true }),
+  ).toBeVisible();
 });
 test("profile menu supports keyboard, settings and outside dismissal", async ({
   page,

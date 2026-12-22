@@ -266,6 +266,7 @@ test("cloud layout revisions, restore and team invitations stay in the active bu
   await expect(
     page.getByRole("button", { name: /U-образна линия/ }),
   ).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/#team");
   await page
     .getByLabel("Имейл на член", { exact: true })
     .fill("operator@example.invalid");
