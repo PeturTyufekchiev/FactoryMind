@@ -1,6 +1,6 @@
 import type { FactoryProfile } from "./factories";
 import { validateFactoryProfile } from "./factories";
-import type { MachineConfig } from "./simulation";
+import type { MachineConfig, MachineVisual } from "./simulation";
 export type LineLayout = "linear" | "u-shaped" | "vertical" | "grid";
 export const layoutOptions: { id: LineLayout; label: string; hint: string }[] =
   [
@@ -58,7 +58,36 @@ export const machineVisualOptions = [
   ["welder", "Заваръчна клетка"],
   ["paint", "Бояджийска камера"],
   ["saw", "Банциг / циркуляр"],
+  ["dough", "Тестомесачка"],
+  ["pasteurizer", "Пастьоризатор"],
+  ["washer", "Миячка за бутилки"],
+  ["capper", "Затваряща машина"],
+  ["laser", "Лазерно рязане"],
+  ["pressbrake", "Абкант преса"],
+  ["lathe", "Струг"],
+  ["blowmolder", "Издухване на бутилки"],
+  ["printer3d", "3D принтер"],
+  ["router", "CNC рутер"],
+  ["loom", "Тъкачен стан"],
+  ["sewing", "Шевна станция"],
+  ["printing", "Печатна машина"],
+  ["crusher", "Трошачка"],
+  ["agv", "Автономна количка"],
+  ["boiler", "Индустриален котел"],
 ] as const;
+
+/** Older factories have no pictures; their stations take the brick line's machines in order. */
+const defaultVisuals: MachineVisual[] = [
+  "extruder",
+  "cutter",
+  "robot",
+  "dryer",
+  "kiln",
+  "packaging",
+];
+export function visualOf(machine: MachineConfig, index: number): MachineVisual {
+  return machine.visual ?? defaultVisuals[index % defaultVisuals.length];
+}
 
 export type VisualGroup =
   | "processing"
@@ -82,6 +111,10 @@ export const machineVisualGroups: Record<string, VisualGroup> = {
   compressor: "utilities",
   inspection: "control",
   tester: "control",
+  washer: "transport",
+  capper: "transport",
+  agv: "transport",
+  boiler: "utilities",
 };
 
 export const visualGroupLabels: [VisualGroup | "all", string][] = [
@@ -98,8 +131,14 @@ export const visualIndustries: [string, string, readonly string[]][] = [
   ["glass", "Стъкло и буркани", ["silo", "mixer", "furnace", "forming", "lehr", "inspection", "palletizer", "wrapper"]],
   ["clay", "Керамика и тухли", ["mixer", "extruder", "cutter", "dryer", "kiln", "packaging"]],
   ["electronics", "Електроника", ["pcb", "led", "driver", "housing", "tester"]],
-  ["food", "Пълнене и опаковане", ["tank", "filler", "labeler", "shrink", "palletizer", "wrapper"]],
-  ["metal", "Метал и пластмаса", ["saw", "cnc", "press", "welder", "paint", "injection", "robot"]],
+  ["food", "Пълнене и опаковане", ["tank", "boiler", "pasteurizer", "washer", "filler", "capper", "labeler", "shrink", "palletizer", "wrapper"]],
+  ["bakery", "Хлебни изделия", ["silo", "dough", "kiln", "packaging"]],
+  ["metal", "Метал", ["saw", "laser", "pressbrake", "lathe", "cnc", "press", "welder", "paint", "robot", "agv"]],
+  ["plastic", "Пластмаса", ["silo", "dryer", "injection", "blowmolder", "printer3d", "extruder"]],
+  ["wood", "Дърво и мебели", ["saw", "router", "press", "paint", "packaging"]],
+  ["textile", "Текстил и облекло", ["loom", "cutter", "sewing", "inspection", "packaging"]],
+  ["paper", "Хартия и печат", ["printing", "cutter", "packaging", "palletizer", "agv"]],
+  ["raw", "Добив и рециклиране", ["crusher", "conveyor", "silo", "inspection"]],
 ];
 export interface LayoutSettings {
   gridMetersPerCell?: number;

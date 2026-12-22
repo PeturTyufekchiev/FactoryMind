@@ -15,7 +15,8 @@ import {
 } from "../domain/layout";
 import type { MachineVisual } from "../domain/simulation";
 import { uiText } from "../i18n/translate";
-import { Machine } from "./FactoryLine";
+import { prefersReducedMotion } from "../lib/motion";
+import { LiveModel, MachinePicture } from "./MachineModel";
 
 const running = "#43d7b0";
 
@@ -43,7 +44,7 @@ export function MachineThumb({
     >
       <ellipse className="catalog-floor" cx="1" cy="16" rx="56" ry="28" />
       <g className="catalog-machine">
-        <Machine index={0} color={running} visual={visual} led={false} />
+        <MachinePicture visual={visual} color={running} running={false} />
       </g>
     </svg>
   );
@@ -111,7 +112,8 @@ export function MachineCatalog({
   const [query, setQuery] = useState(""),
     [industry, setIndustry] = useState("all"),
     [group, setGroup] = useState("all"),
-    [picked, setPicked] = useState<MachineVisual | null>(null);
+    [picked, setPicked] = useState<MachineVisual | null>(null),
+    [live, setLive] = useState<MachineVisual | null>(null);
   const root = useRef<HTMLDialogElement>(null),
     search = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
@@ -226,8 +228,17 @@ export function MachineCatalog({
               style={{ "--i": Math.min(i, 16) } as CSSProperties}
               aria-pressed={current}
               onClick={() => setPicked(visual)}
+              onPointerEnter={() => setLive(visual)}
+              onPointerLeave={() => setLive(null)}
+              onFocus={() => setLive(visual)}
+              onBlur={() => setLive(null)}
             >
-              <MachineThumb visual={visual} />
+              <span className="catalog-stage">
+                <MachineThumb visual={visual} />
+                {live === visual && !prefersReducedMotion() && (
+                  <LiveModel visual={visual} />
+                )}
+              </span>
               <strong>{label}</strong>
               <small>
                 {

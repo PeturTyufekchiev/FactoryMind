@@ -4,7 +4,10 @@ import { lineGeometry } from "../domain/layout";
 import { useFactory } from "../lib/factory-context";
 import { states, useBeltActivity, useDownTotals } from "./FactoryLine";
 import { unlock } from "../lib/achievements";
+import { prefersReducedMotion } from "../lib/motion";
 import { pageZoom } from "../lib/page-zoom";
+import { visualOf } from "../domain/layout";
+import { SceneModels } from "./SceneModels";
 import {
   downProgress,
   downRemaining,
@@ -28,7 +31,7 @@ export function FactoryScene3D({
     suppressClick = useRef(false),
     dragTravel = useRef(0);
   const downTotals = useDownTotals(state.machines);
-  const belts = useBeltActivity(config, state);
+  const { active: belts, working } = useBeltActivity(config, state);
   useEffect(() => {
     if (document.documentElement.dataset.theme === "dark") unlock("night-shift");
   }, []);
@@ -75,6 +78,16 @@ export function FactoryScene3D({
     [tilt, setTilt] = useState(52),
     [zoom, setZoom] = useState(0.8);
   const fit = Math.min(1, 740 / geometry.width, 550 / geometry.height) * zoom;
+  const [modelsReady, setModelsReady] = useState(false);
+  const moving = animate && !prefersReducedMotion();
+  // The floor and the machine labels are two layers with the models between them.
+  // Labels turn back by --turn, so they stay upright on the viewer's side.
+  const layer = {
+    "--turn": `${-rotation}deg`,
+    width: geometry.width,
+    height: geometry.height,
+    transform: `translate(-50%,-50%) translate3d(${pan.x}px,${pan.y}px,0) scale(${fit}) rotateX(${tilt}deg) rotateZ(${rotation}deg)`,
+  } as CSSProperties;
   return (
     <div className="scene3d">
       <div className="scene3d-controls">
@@ -222,39 +235,72 @@ export function FactoryScene3D({
           }
         }}
       >
-        <div
-          className="scene3d-world"
-          style={{
-            width: geometry.width,
-            height: geometry.height,
-            transform: `translate(-50%,-50%) translate3d(${pan.x}px,${pan.y}px,0) scale(${fit}) rotateX(${tilt}deg) rotateZ(${rotation}deg)`,
-          }}
-        >
+        <div className={`scene3d-ground ${modelsReady ? "bare" : ""}`} style={layer}>
           <div className="scene3d-floor" />
           {geometry.positions.slice(0, -1).map((p, i) => {
             const b = geometry.positions[i + 1],
               length = Math.hypot(b.x - p.x, b.y - p.y);
-            const feeding = belts[i] ?? false;
+            const feeding = belts[i] ?? false,
+              angle = Math.atan2(b.y - p.y, b.x - p.x);
             return (
               <div
                 className={`scene3d-belt ${animate && feeding ? "moving" : ""} ${feeding ? "" : "stopped"}`}
                 key={"belt" + i}
-                style={{
-                  left: p.x,
-                  top: p.y,
-                  width: length,
-                  transform: `rotate(${Math.atan2(b.y - p.y, b.x - p.x)}rad)`,
-                }}
+                style={{ left: p.x, top: p.y, width: length, transform: `rotate(${angle}rad)` }}
               >
-                <span>
-                  {state.buffers[i] + (state.transit?.[i]?.inFlight ?? 0)} /{" "}
-                  {config.machines[i].buffer}
-                  {config.machines[i].transport && (
-                    <> · {config.machines[i].transport!.lengthMeters} м</>
-                  )}
-                </span>
                 {feeding && <i />}
               </div>
+            );
+          })}
+        </div>
+        <SceneModels
+          onReady={() => setModelsReady(true)}
+          view={{
+            machines: geometry.positions.map((p, i) => ({
+              id: config.machines[i].id,
+              visual: visualOf(config.machines[i], i),
+              x: p.x,
+              y: p.y,
+              color: states[state.machines[i].state].color,
+              running: moving && working[i],
+              selected: selected === i,
+            })),
+            belts: geometry.positions.slice(0, -1).map((from, i) => ({
+              from,
+              to: geometry.positions[i + 1],
+              loaded: belts[i] ?? false,
+              running: moving && (belts[i] ?? false),
+            })),
+            width: geometry.width,
+            height: geometry.height,
+            pan,
+            scale: fit,
+            tilt,
+            rotation,
+          }}
+        />
+        <div
+          className={`scene3d-world ${modelsReady ? "with-models" : ""}`}
+          style={layer}
+        >
+          {geometry.positions.slice(0, -1).map((p, i) => {
+            const b = geometry.positions[i + 1],
+              { buffer, transport } = config.machines[i];
+            // Beside a belt that runs away from the viewer, floating over one that crosses.
+            const away = Math.abs(Math.sin(Math.atan2(b.y - p.y, b.x - p.x) + (rotation * Math.PI) / 180)) > 0.7;
+            return (
+              <span
+                className="scene3d-count"
+                key={"count" + i}
+                style={{
+                  left: (p.x + b.x) / 2,
+                  top: (p.y + b.y) / 2,
+                  transform: `translate(-50%, -50%) translateZ(${away ? 8 : 62}px) rotate(var(--turn)) translate(${away ? "48px, 18px" : "0, 0"})`,
+                }}
+              >
+                {state.buffers[i] + (state.transit?.[i]?.inFlight ?? 0)} / {buffer}
+                {transport && <> · {transport.lengthMeters} м</>}
+              </span>
             );
           })}
           {geometry.positions.map((p, i) => {

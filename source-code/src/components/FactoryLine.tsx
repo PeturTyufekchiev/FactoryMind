@@ -1,8 +1,8 @@
-import { IndustrialMachine } from "./IndustrialMachine";
-import { ExtraMachine, isExtraMachine } from "./ExtraMachines";
+import { MachinePicture } from "./MachineModel";
+import { prefersReducedMotion } from "../lib/motion";
 import { number } from "./ui";
 import { useId, useRef, type CSSProperties } from "react";
-import { lineGeometry, routePath } from "../domain/layout";
+import { lineGeometry, routePath, visualOf } from "../domain/layout";
 import {
   downProgress,
   downRemaining,
@@ -14,7 +14,6 @@ import type {
   SimConfig,
   SimState,
   MachineState,
-  MachineVisual,
 } from "../domain/simulation";
 import {
   beltActivity,
@@ -22,7 +21,7 @@ import {
   type BeltMemory,
 } from "../domain/belt-activity";
 import { useFactory } from "../lib/factory-context";
-import { LedMachine, LedBulb } from "./LedMachine";
+import { LedBulb } from "./LedBulb";
 export const states: Record<MachineState, { label: string; color: string }> = {
   running: { label: "Работи", color: "#43d7b0" },
   idle: { label: "В покой", color: "#7f91a8" },
@@ -32,231 +31,6 @@ export const states: Record<MachineState, { label: string; color: string }> = {
   blocked: { label: "Блокирана", color: "#f59e0b" },
   starved: { label: "Изчаква материал", color: "#7f91a8" },
 };
-function ClayMachine({ index, color }: { index: number; color: string }) {
-  return (
-    <g strokeLinejoin="round" strokeLinecap="round">
-      <path d="M-48 20 L0 43 L50 18 L2 -6Z" fill="#0c1729" stroke="#29405b" />
-      {index === 0 ? (
-        <>
-          <path
-            d="M-36 4V-27L-8 -42L24 -27V4L-6 20Z"
-            fill="#24374a"
-            stroke="#547087"
-          />
-          <path d="M-8 -42V-12L24 4V-27Z" fill="#38556a" />
-          <path d="M-36 -27L-8 -12L24 -27L-8 -42Z" fill="#46657a" />
-          <path
-            d="M-23 -34V-58L-7 -66L9 -58V-35"
-            fill="#2e465b"
-            stroke="#648296"
-          />
-          <path d="M-23 -58L-7 -49L9 -58L-7 -66Z" fill="#7190a0" />
-          <path d="M-8 -12L-8 19" stroke="#6d8b9d" />
-          <path d="M22 -12L44 -1V12L23 2Z" fill="#5c7788" />
-          <ellipse
-            cx="43"
-            cy="6"
-            rx="5"
-            ry="8"
-            fill="#0d1d2b"
-            stroke="#7197a6"
-          />
-        </>
-      ) : null}
-      {index === 1 ? (
-        <>
-          <path
-            d="M-35 12V-34L-16 -45L29 -23V24L10 34Z"
-            fill="#294156"
-            stroke="#607c90"
-          />
-          <path d="M-16 -45V2L29 24V-23Z" fill="#36546a" />
-          <path d="M-35 -34L10 -12L29 -23L-16 -45Z" fill="#56768a" />
-          <path d="M-26 7V-20L4 -5V22Z" fill="#0d1c2b" />
-          <path d="M-23 -11L3 2M-23 -5L3 8" stroke="#83a4b1" />
-          <path d="M-19 -28L4 -16" stroke={color} strokeWidth="3" />
-        </>
-      ) : null}
-      {index === 2 ? (
-        <>
-          <path
-            d="M-33 18V-5L3 -23L37 -6V18L1 36Z"
-            fill="#304d62"
-            stroke="#65899a"
-          />
-          <path d="M-33 -5L1 12L37 -6L3 -23Z" fill="#4a7084" />
-          <path
-            d="M-10 -6V-26L-29 -43L-17 -50L5 -31V-12"
-            fill="#81a0ad"
-            stroke="#9bb6bf"
-          />
-          <path
-            d="M-22 -46L-8 -69L5 -63L-6 -40"
-            fill="#4b8095"
-            stroke="#83b1c3"
-          />
-          <circle cx="-16" cy="-45" r="6" fill="#20384f" stroke={color} />
-          <path
-            d="M-7 -67L18 -62L24 -49L11 -43L2 -56"
-            fill="#7197a9"
-            stroke="#a2bcc9"
-          />
-          <path
-            d="M24 -49L28 -37L19 -33L14 -43"
-            stroke={color}
-            strokeWidth="5"
-          />
-        </>
-      ) : null}
-      {index === 3 ? (
-        <>
-          <path
-            d="M-39 10V-44L-5 -61L38 -40V15L4 32Z"
-            fill="#2a4357"
-            stroke="#62849a"
-          />
-          <path d="M-5 -61V-7L38 15V-40Z" fill="#3d5c70" />
-          <path d="M-39 -44L4 -23L38 -40L-5 -61Z" fill="#55788b" />
-          {[-25, -15, -5, 5, 15].map((x, i) => (
-            <path
-              key={i}
-              d={`M${x} ${-33 + i * 5}v28`}
-              stroke="#0e2436"
-              strokeWidth="5"
-            />
-          ))}
-          <path d="M12 -20L29 -12V3L12 -5Z" fill="#132d40" />
-          <path d="M15 -15L25 -10" stroke={color} strokeWidth="2" />
-          <path
-            d="M-16 -63q-7 -9 0 -18m14 13q-7 -9 0 -18"
-            className="steam"
-            stroke="#6b98ad"
-            fill="none"
-          />
-        </>
-      ) : null}
-      {index === 4 ? (
-        <>
-          <path
-            d="M-42 12V-39Q-8 -69 37 -36V17L3 34Z"
-            fill="#3b4149"
-            stroke="#7e8490"
-          />
-          <path d="M-42 -39Q-8 -69 37 -36L3 -18Z" fill="#646773" />
-          <path
-            d="M-34 10V-28Q-12 -46 4 -16V28Z"
-            fill="#171c27"
-            stroke="#7d7980"
-          />
-          <path d="M-29 6V-22Q-13 -35 -1 -13V20Z" fill="#843a29" />
-          <path
-            d="M-25 3L-19 -16L-14 -8L-10 -20L-6 13Z"
-            fill="#eeb16b"
-            className="furnace"
-          />
-          <path
-            d="M17 -54V-82L30 -88L39 -82V-45"
-            fill="#426071"
-            stroke="#7191a0"
-          />
-          <path d="M17 -82L29 -76L39 -82L30 -88Z" fill="#688798" />
-        </>
-      ) : null}
-      {index === 5 ? (
-        <>
-          <path
-            d="M-34 12V-24L-1 -40L34 -22V15L1 32Z"
-            fill="#2e4b61"
-            stroke="#6b8c9e"
-          />
-          <path d="M-34 -24L1 -6L34 -22L-1 -40Z" fill="#638597" />
-          <path
-            d="M-15 5V-11L1 -19L18 -11V6L1 15Z"
-            fill="#b48859"
-            stroke="#d6ac7c"
-          />
-          <path d="M-15 -11L1 -3L18 -11L1 -19Z" fill="#dbb386" />
-          <path d="M1 -3V15" stroke="#7e5e44" />
-          <path
-            d="M-24 -30V-59L-12 -65L27 -45V-17"
-            fill="none"
-            stroke="#82a6b8"
-            strokeWidth="5"
-          />
-          <path
-            d="M-12 -65V-37L27 -17"
-            fill="none"
-            stroke="#4c7185"
-            strokeWidth="4"
-          />
-          <path d="M3 -44V-25" stroke={color} strokeWidth="3" />
-        </>
-      ) : null}
-      <circle cx="-29" cy="19" r="3" fill={color} />
-    </g>
-  );
-}
-/** The drawing of one machine, as the line and the picture catalog show it. */
-export function Machine({
-  index,
-  color,
-  visual,
-  led,
-}: {
-  index: number;
-  color: string;
-  visual?: MachineVisual;
-  led: boolean;
-}) {
-  if (visual && isExtraMachine(visual))
-    return <ExtraMachine kind={visual} color={color} />;
-  if (
-    visual &&
-    [
-      "conveyor",
-      "mixer",
-      "tank",
-      "cnc",
-      "compressor",
-      "inspection",
-      "press",
-      "palletizer",
-    ].includes(visual)
-  )
-    return <IndustrialMachine kind={visual} color={color} />;
-  if (
-    (visual &&
-      ["pcb", "led", "driver", "housing", "tester"].includes(visual)) ||
-    (led && visual === "packaging")
-  )
-    return <LedMachine kind={visual!} color={color} />;
-  if (visual === "generic")
-    return (
-      <g>
-        <path
-          d="M-35 5V-45L0 -60L35 -42V7L0 25Z"
-          fill="#35536a"
-          stroke="#92adbd"
-        />
-        <path d="M-24 -34L-2 -24V-3L-24 -13Z" fill="#142d40" stroke={color} />
-        <circle cx="16" cy="0" r="3" fill={color} />
-      </g>
-    );
-  const mapping: Record<string, number> = {
-    extruder: 0,
-    cutter: 1,
-    robot: 2,
-    dryer: 3,
-    kiln: 4,
-    packaging: 5,
-  };
-  return (
-    <ClayMachine
-      index={visual ? (mapping[visual] ?? 5) : index % 6}
-      color={color}
-    />
-  );
-}
 /** Directions of the sparks over a machine that has broken down. */
 const SPARKS: readonly (readonly [number, number])[] = [
   [-22, -18],
@@ -276,7 +50,7 @@ export function useDownTotals(machines: MachineRuntime[]) {
 
 export { machineFeeds };
 
-/** Which belts carry product now; remembers the last render's counts. */
+/** Which belts carry product and which machines work now; remembers the last render's counts. */
 export function useBeltActivity(config: SimConfig, state: SimState) {
   const memory = useRef<BeltMemory | null>(null);
   const next = beltActivity(
@@ -285,7 +59,7 @@ export function useBeltActivity(config: SimConfig, state: SimState) {
     config.machines.map((m) => m.rate),
   );
   memory.current = next.memory;
-  return next.active;
+  return next;
 }
 
 export function FactoryLine({
@@ -314,8 +88,9 @@ export function FactoryLine({
   );
   const uid = useId().replaceAll(":", "");
   const isActive = animate && state.seconds < config.durationMinutes * 60;
+  const machinesMove = isActive && !prefersReducedMotion();
   const downTotals = useDownTotals(state.machines);
-  const belts = useBeltActivity(config, state);
+  const { active: belts, working } = useBeltActivity(config, state);
   return (
     <div
       className={`factory-viewport ${compact ? "compact" : ""} ${isActive ? "is-moving" : ""} ${preview ? "layout-preview" : ""} layout-${factory.layout ?? "linear"}`}
@@ -368,24 +143,23 @@ export function FactoryLine({
               data-testid="flow-connection"
               className={feeding ? undefined : "belt-stopped"}
             >
+              {/* Shadow, steel frame with its front side, rubber, seams that show it moving. */}
+              <g fill="none" strokeLinejoin="round">
+                <path d={path} className="line-belt-shadow" strokeWidth="32" transform="translate(2,11)" />
+                <path d={path} className="line-belt-side" strokeWidth="28" transform="translate(0,6)" />
+                <path d={path} className="line-belt-edge" strokeWidth="28" />
+                <path d={path} className="line-belt" strokeWidth="22" />
+              </g>
               <path
                 d={path}
                 fill="none"
-                className="line-belt"
-                strokeWidth="30"
-                strokeLinejoin="round"
-              />
-              <path d={path} fill="none" className="line-belt-edge" strokeWidth="2" />
-              <path
-                d={path}
-                fill="none"
-                strokeWidth="1.5"
-                strokeDasharray="4 12"
+                strokeWidth="22"
+                strokeDasharray="1.5 14.5"
                 className={`line-flow ${beltMoving ? "flow-path" : ""}`}
               />
               <text
                 x={(points[0].x + points[1].x) / 2}
-                y={points[0].y - 8}
+                y={points[0].y - 19}
                 className="line-muted-text"
                 fontSize="12"
                 textAnchor="middle"
@@ -430,14 +204,19 @@ export function FactoryLine({
                     {led ? (
                       <LedBulb small />
                     ) : factory.productVisual === "part" ? (
-                      <circle r="5" fill="#77a9ba" />
+                      <>
+                        <path d="M-6 -4V3A6 3 0 0 0 6 3V-4Z" fill="#8b979d" />
+                        <path d="M-6 -4V3A6 3 0 0 0 -2 5.8V-4Z" fill="#c3ccd0" />
+                        <ellipse cy="-4" rx="6" ry="3" fill="#dde3e6" />
+                        <ellipse cy="-4" rx="2.4" ry="1.2" fill="#3b444a" />
+                      </>
                     ) : (
-                      <path
-                        d="M-6 0L0 -3L7 0V6L0 9L-6 6Z"
-                        fill="#b18c65"
-                        stroke="#cbaa7a"
-                        strokeWidth=".5"
-                      />
+                      <>
+                        <path d="M-8 -5L0 -1V8L-8 4Z" fill="#b98d5c" />
+                        <path d="M8 -5L0 -1V8L8 4Z" fill="#8f6a42" />
+                        <path d="M0 -9L8 -5L0 -1L-8 -5Z" fill="#d8b283" />
+                        <path d="M-5 -6.5L3 -2.5L5 -3.5L-3 -7.5Z" fill="#efe6d3" />
+                      </>
                     )}
                   </g>
                 </g>
@@ -496,11 +275,10 @@ export function FactoryLine({
                     : "machine-body"
                 }
               >
-                <Machine
-                  index={i}
+                <MachinePicture
+                  visual={visualOf(m, i)}
                   color={status.color}
-                  visual={m.visual}
-                  led={led}
+                  running={machinesMove && working[i]}
                 />
               </g>
               {runtime.state === "breakdown" && (

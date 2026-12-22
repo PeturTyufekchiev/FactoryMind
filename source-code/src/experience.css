@@ -675,13 +675,20 @@
   stroke: color-mix(in srgb, var(--border) 80%, transparent);
 }
 .line-belt {
-  stroke: color-mix(in srgb, var(--surface3) 80%, var(--text) 8%);
+  stroke: #3a4146;
 }
 .line-belt-edge {
-  stroke: var(--border);
+  stroke: #c3cbd0;
+}
+.line-belt-side {
+  stroke: #7d888f;
+}
+.line-belt-shadow {
+  stroke: #05090d;
+  opacity: 0.2;
 }
 .line-flow {
-  stroke: color-mix(in srgb, var(--cyan) 75%, var(--muted));
+  stroke: #59636a;
 }
 .line-muted-text {
   fill: var(--muted);
@@ -1429,11 +1436,10 @@
 }
 /* Belt after a machine that is down: no product on it, a calm warning tint. */
 .belt-stopped .line-belt {
-  stroke: color-mix(in srgb, #fb7185 16%, var(--surface2));
+  stroke: color-mix(in srgb, #fb7185 22%, #3a4146);
 }
 .belt-stopped .line-belt-edge {
-  stroke: color-mix(in srgb, #fb7185 55%, var(--border));
-  stroke-dasharray: 6 6;
+  stroke: color-mix(in srgb, #fb7185 65%, #c3cbd0);
 }
 .scene3d-belt.stopped {
   border-color: color-mix(in srgb, #fb7185 60%, #58758a);

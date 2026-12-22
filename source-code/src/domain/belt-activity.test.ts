@@ -38,6 +38,14 @@ describe("belt activity", () => {
       .toEqual([true, true]);
   });
 
+  it("counts a short wait between units as work, but not a breakdown", () => {
+    const first = beltActivity(null, sim(10, [["running", 10], ["running", 9], ["running", 8]]), rates);
+    const next = beltActivity(first.memory, sim(11, [["running", 11], ["starved", 9], ["breakdown", 9]]), rates);
+    expect(next.working).toEqual([true, true, false]);
+    const later = beltActivity(next.memory, sim(14, [["running", 14], ["starved", 9], ["breakdown", 9]]), rates);
+    expect(later.working).toEqual([true, false, false]);
+  });
+
   it("stops the belt after a broken machine at once", () => {
     const first = beltActivity(null, sim(10, [["running", 10], ["running", 9], ["running", 8]]), rates);
     const next = beltActivity(first.memory, sim(11, [["breakdown", 10], ["running", 10], ["running", 9]]), rates);
