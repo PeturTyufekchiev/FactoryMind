@@ -1,0 +1,1 @@
+Synthetic educational/demo data generated for FactoryMind. These values are not measurements from VerdePack, Bosch, or any real factory. License: CC0-1.0.
