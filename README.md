@@ -95,7 +95,7 @@ Never put a service-role or secret key in this file: everything in it ends up in
 
 Known state (23 December 2026):
 
-- `test:e2e` has 16 tests. A few of them, mostly in `core.spec.ts`, fail now and then because a page heading does not appear after navigation; the cause is not known yet.
+- `test:e2e` passes 16 of 16. To run it against a build (`FM_BASE_URL`), do not serve the build with `python3 -m http.server`: it drops connections under load and tests fail at random.
 - `test:auth` passes all 88 tests. The LED drag-ordering test in `layout.spec.ts` fails now and then; run it again.
 - After changing a machine model in `source-code/src/machines3d/`, run `node scripts/render-machines.mjs` to redraw its pictures.
 
