@@ -8,6 +8,7 @@ import {
 } from "../domain/simulation";
 import {
   goodWithoutStop,
+  LAST_STOP_SECOND,
   line,
   moves,
   stopMachine,
@@ -30,7 +31,7 @@ it("gives the same result when the visitor stops the machine mid-run", () => {
 
 it("never makes a stop free and never makes a move harmful", () => {
   for (const { id } of line.machines)
-    for (const at of [1, 60, 200, 360]) {
+    for (const at of [1, 60, 200, LAST_STOP_SECOND + 1]) {
       const good = runSimulation(stopMachine(id, at)).good;
       expect(good).toBeLessThan(goodWithoutStop);
       for (const move of moves)

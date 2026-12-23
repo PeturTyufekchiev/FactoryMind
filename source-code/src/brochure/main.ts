@@ -18,7 +18,7 @@ import {
   waiting,
 } from "./game";
 
-const images = import.meta.glob<string>("./img/*.webp", {
+const images = import.meta.glob<string>("./img/*.{webp,mp4}", {
   eager: true,
   query: "?url",
   import: "default",
@@ -27,7 +27,9 @@ const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const stage = $("stage"),
   panel = $("panel"),
-  strip = $("line");
+  strip = $("line"),
+  film = $<HTMLVideoElement>("film");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const clock = (s: number) =>
   `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const pieces = (n: number) => (n === 1 ? "1\u00a0бройка" : `${n}\u00a0бройки`);
@@ -81,16 +83,38 @@ function action(label: string, className: string, run: () => void) {
   return button;
 }
 
+/** The film starts on the still picture's pose, so it can take over from it and hand back. */
+function roll(on: boolean) {
+  if (!on || calm.matches) {
+    film.pause();
+    return;
+  }
+  film.currentTime = 0;
+  // A phone that saves power may refuse; the still picture is behind the film.
+  film.play().catch(() => {});
+}
+film.onplaying = () => stage.classList.add("live");
+stage.onclick = stop;
+
 function draw() {
   const lost = Math.max(0, undisturbed[state.seconds] - state.good);
+  if (lost > Number($("lost").textContent) && !calm.matches)
+    $("lost").animate({ scale: [1.14, 1] }, 260);
   $("clock").textContent = `${clock(state.seconds)} от ${clock(TOTAL_SECONDS)}`;
   $("good").textContent = String(state.good);
   $("lost").textContent = String(lost);
   $("lost").parentElement!.classList.toggle("on", lost > 0);
   const own = picked === null ? null : state.machines[picked];
-  stage.classList.toggle("down", own?.state === "breakdown");
+  const down = own?.state === "breakdown";
+  if (down !== stage.classList.contains("down")) {
+    stage.classList.toggle("down", down);
+    roll(!down);
+  }
+  if (down)
+    $("repair").style.scale =
+      `${1 - own.repairRemaining / (config.scenarioBreakdown!.repairMinutes * 60)} 1`;
   $("status").textContent =
-    own?.state === "breakdown"
+    down
       ? `Спряна, още ${clock(own.repairRemaining)}`
       : state.seconds === 0
         ? ""
@@ -117,6 +141,7 @@ function play(speed: () => number, each: () => void, done: () => void) {
     each();
     if (state.seconds >= TOTAL_SECONDS) {
       clearInterval(timer);
+      roll(false);
       done();
     }
   }, 50);
@@ -129,20 +154,27 @@ function pick(i: number) {
   const { id, name } = line.machines[i];
   $<HTMLImageElement>("normal").src = images[`./img/${id}.webp`];
   $<HTMLImageElement>("stopped").src = images[`./img/${id}-stop.webp`];
+  stage.classList.remove("live");
+  film.src = images[`./img/${id}-run.mp4`];
+  roll(true);
   $("name").textContent = name;
+  $("hint").textContent = `Натисни и спри „${name}“`;
   document.body.dataset.phase = "run";
   config = line;
   state = createSimulation(line);
   draw();
   scrollTo(0, 0);
+  const message = text("p", "Линията работи. Спри машината, когато решиш.");
   showPanel(
-    text("p", "Линията работи. Спри машината, когато решиш."),
+    message,
     action(`Спри „${name}“`, "stop", stop),
   );
   play(
     () => 1,
     () => {
-      if (state.seconds >= LAST_STOP_SECOND) stop();
+      if (state.seconds < LAST_STOP_SECOND) return;
+      clearInterval(timer);
+      message.textContent = "Линията чака теб. Натисни машината или бутона.";
     },
     finish,
   );
@@ -210,6 +242,7 @@ function tryMove(move: Move) {
   const id = line.machines[picked!].id;
   config = stopMachine(id, stopAt, move);
   state = createSimulation(config);
+  roll(true);
   document.body.dataset.phase = "replay";
   showPanel(
     text("p", `Същата авария в същия момент. ${moveText[move].title}…`),
@@ -271,6 +304,7 @@ function showMove(move: Move) {
 
 function choose() {
   clearInterval(timer);
+  roll(false);
   picked = null;
   stopAt = 0;
   config = line;
@@ -289,7 +323,7 @@ function choose() {
   });
   showPanel(
     text("h1", "Коя машина ще спреш?"),
-    text("p", "Една спряна машина спира и останалите. Виж колко струва това."),
+    text("p", "Натисни една. Когато тя спре, спират и останалите."),
     list,
   );
   scrollTo(0, 0);

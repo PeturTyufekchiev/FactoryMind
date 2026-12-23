@@ -18,8 +18,15 @@
       </header>
       <figure class="stage" id="stage">
         <img id="normal" alt="" width="1200" height="920" />
+        <video id="film" muted loop playsinline preload="none" aria-hidden="true"></video>
         <img id="stopped" alt="" width="1200" height="920" />
         <figcaption><strong id="name"></strong><span id="status"></span></figcaption>
+        <div class="hint" aria-hidden="true">
+          <i></i>
+          <svg viewBox="0 0 24 24" width="44" height="44"><path d="M9 11.5V4.2a1.7 1.7 0 0 1 3.4 0v5.3l5.2 1.1a2.6 2.6 0 0 1 2 3l-.7 4.2a4.6 4.6 0 0 1-4.5 3.8h-1.7a4.6 4.6 0 0 1-3.6-1.8l-4.6-6a1.6 1.6 0 0 1 2.4-2.1Z" /></svg>
+          <span id="hint"></span>
+        </div>
+        <b class="repair" id="repair"></b>
       </figure>
       <section class="score" aria-label="Годни бройки">
         <div><b id="good">0</b><span>годни бройки</span></div>

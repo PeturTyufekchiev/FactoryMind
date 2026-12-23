@@ -8,7 +8,7 @@ import {
 } from "../domain/simulation";
 
 export const REPAIR_MINUTES = 3;
-/** Nobody pressed by then: the machine stops by itself, so the repair always fits in the run. */
+/** The clock waits here until the visitor stops the machine, so the repair always fits in the run. */
 export const LAST_STOP_SECOND = 360;
 
 /** Same line and length as the breakdown demo in Scenario Lab, without random failures. */
