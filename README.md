@@ -93,10 +93,10 @@ Never put a service-role or secret key in this file: everything in it ends up in
 | Signed-in browser tests (mocked Supabase; needs the app served on port 5173) | `pnpm test:auth` | Only `login.spec.ts`, which tries one invalid sign-in on the live project |
 | A build is safe to publish | `pnpm check:site dist` | No |
 
-Known state (22 December 2026):
+Known state (23 December 2026):
 
-- `test:e2e` passes 16 of 16.
-- `test:auth` passes its 78 mocked tests (`login.spec.ts` was not run). The LED drag-ordering test in `layout.spec.ts` fails now and then; run it again.
+- `test:e2e` has 16 tests. A few of them, mostly in `core.spec.ts`, fail now and then because a page heading does not appear after navigation; the cause is not known yet.
+- `test:auth` passes all 88 tests. The LED drag-ordering test in `layout.spec.ts` fails now and then; run it again.
 - After changing a machine model in `source-code/src/machines3d/`, run `node scripts/render-machines.mjs` to redraw its pictures.
 
 ## Deployment
