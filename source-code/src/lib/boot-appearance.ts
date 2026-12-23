@@ -1,3 +1,4 @@
+import { deviceStore } from "./consent";
 /** Cache colors only: no user content, session tokens or permissions. */
 export const bootAppearanceKey = "factorymind.boot-palette.v1";
 export const bootColorProperties = [
@@ -28,7 +29,7 @@ export function cacheBootAppearance() {
         ),
     );
     if (!colors["--bg"] || !colors["--text"]) return;
-    localStorage.setItem(
+    deviceStore.setItem(
       bootAppearanceKey,
       JSON.stringify({
         version: 1,

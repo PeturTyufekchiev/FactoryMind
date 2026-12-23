@@ -1,3 +1,4 @@
+import { deviceStore } from "../lib/consent";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, Pause, Play, RotateCcw, Swords } from "lucide-react";
 import {
@@ -233,7 +234,7 @@ export function LiveComparisonSection({
 }) {
   const [open, setOpen] = useState(() => {
     try {
-      return localStorage.getItem(OPEN_KEY) === "1";
+      return deviceStore.getItem(OPEN_KEY) === "1";
     } catch {
       return false;
     }
@@ -247,7 +248,7 @@ export function LiveComparisonSection({
         const next = e.currentTarget.open;
         setOpen(next);
         try {
-          localStorage.setItem(OPEN_KEY, next ? "1" : "0");
+          deviceStore.setItem(OPEN_KEY, next ? "1" : "0");
         } catch {
           /* The choice is kept for this visit only. */
         }

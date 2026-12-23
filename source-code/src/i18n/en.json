@@ -2239,5 +2239,19 @@
   "Дърво и мебели": "Wood and furniture",
   "Текстил и облекло": "Textiles and clothing",
   "Хартия и печат": "Paper and printing",
-  "Добив и рециклиране": "Quarrying and recycling"
+  "Добив и рециклиране": "Quarrying and recycling",
+  "Бисквитки": "Cookies",
+  "Приеми": "Accept",
+  "Пазим на това устройство входа и работата ви. Ако сте съгласни, ще помним и темата, езика и звуците. Без реклами и проследяване.": "We keep your sign-in and your work on this device. If you agree, we will also remember your theme, language and sounds. No ads, no tracking.",
+  "Избери какво да пазим": "Choose what we keep",
+  "Необходими": "Necessary",
+  "Входът, черновите и работата ви. Без тях приложението не работи.": "Your sign-in, drafts and work. The app does not work without them.",
+  "Предпочитания": "Preferences",
+  "Тема, цветове, език, звуци и изглед на симулатора.": "Theme, colours, language, sounds and simulator view.",
+  "Значки": "Badges",
+  "Кои раздели сте отворили и копие на значките ви. Спечелените остават в профила ви.": "Which sections you have opened and a copy of your badges. Earned badges stay in your profile.",
+  "Ако изключите група, записите ѝ се изтриват от това устройство.": "If you turn a group off, its records are deleted from this device.",
+  "Запази избора": "Save choice",
+  "Какво помни FactoryMind на това устройство. Можете да промените избора си по всяко време.": "What FactoryMind remembers on this device. You can change your choice at any time.",
+  "Промени избора": "Change choice"
 }

@@ -105,6 +105,7 @@ import {
 import { Panel, Field, Note, download } from "./components/ui";
 import { supabase, can, canViewPage, roleLabels, type Role } from "./lib/auth";
 import { Brand, Login, PasswordChangeForm } from "./components/AuthForms";
+import { CookieSettings } from "./components/Cookies";
 import {
   MfaChallenge,
   PasswordRecovery,
@@ -1576,6 +1577,7 @@ function Settings({
       {user && <PasswordChangeForm />}
       {user && <TwoFactorSettings />}
       <AchievementsPanel />
+      <CookieSettings />
       {business && (
         <BusinessBranding
           logo={logo}

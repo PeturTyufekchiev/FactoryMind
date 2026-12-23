@@ -1,0 +1,352 @@
+/* Cookie choice (components/Cookies.tsx): a card in the corner, a sheet on phones. */
+.cookies {
+  position: fixed;
+  /* Above the training coach (70), below presentation mode (80). */
+  z-index: 75;
+  left: 24px;
+  bottom: 24px;
+  width: min(420px, calc(100% - 48px));
+  max-height: calc(100dvh - 48px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 20px 22px 22px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 70px #0006;
+  transform-origin: 18px calc(100% - 18px);
+}
+.cookies:focus {
+  outline: none;
+}
+/* Inside the workspace the left corner belongs to the menu. */
+:root:has(.app-shell) .cookies {
+  left: auto;
+  right: 24px;
+  transform-origin: calc(100% - 18px) calc(100% - 18px);
+}
+/* It waits for the loading screen, then plays its entrance. */
+:root:has(.app-loading, .boot-loader) :is(.cookies, .cookies-launcher),
+:root:has(.app-shell) .cookies-launcher {
+  display: none;
+}
+.cookies > header {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding-bottom: 2px;
+}
+/* The belt the cookie rolls along. */
+.cookies > header::after {
+  content: "";
+  position: absolute;
+  inset: auto -22px 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cyan), var(--border) 70%);
+  transform-origin: left;
+}
+.cookie-art {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.cookie-bite {
+  transform-origin: 38px 6px;
+  scale: 0;
+}
+.bitten .cookie-bite {
+  scale: 1;
+}
+.cookies h2 {
+  flex: 1;
+  margin: 0 0 9px;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.cookies > header .icon-button {
+  align-self: center;
+  margin-right: -8px;
+}
+.cookies > p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.cookies-more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 4px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cyan);
+  font-size: 14px;
+  font-weight: 600;
+}
+.cookies-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cookies :is(.cookies-more, input):focus-visible,
+.cookies-launcher:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+.cookies-more[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.cookies-details {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+.cookies-details.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+.cookies-details > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.cookies-details p {
+  margin: 2px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.cookies-details .button {
+  width: 100%;
+  margin-bottom: 10px;
+}
+.cookie-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 4px 12px 0;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+.cookie-choice:has(:disabled) {
+  cursor: default;
+}
+.cookie-choice span {
+  display: grid;
+  gap: 2px;
+}
+.cookie-choice strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.cookie-choice small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.cookie-choice input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid;
+  /* Every palette restyles inputs (themes.css); on and off must stay visible in all of them. */
+  border-color: var(--muted) !important;
+  border-radius: 99px;
+  background: transparent !important;
+  cursor: inherit;
+}
+.cookie-choice input::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 3px;
+  margin-block: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.cookie-choice input:checked {
+  border-color: var(--cyan) !important;
+  background: var(--cyan) !important;
+}
+.cookie-choice input:checked::before {
+  background: var(--surface);
+  translate: 20px 0;
+}
+.cookie-choice input:disabled {
+  opacity: 0.55;
+}
+/* Refusing is as easy as accepting: same size, same row. */
+.cookies-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.cookies .button {
+  min-height: 46px;
+  font-size: 14px;
+  font-weight: 600;
+}
+/* Signed out there is no Settings page, so the choice stays one press away. */
+.cookies-launcher {
+  position: fixed;
+  z-index: 60;
+  left: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+}
+.cookies-launcher:hover {
+  border-color: var(--cyan);
+}
+
+@media (max-width: 760px) {
+  .cookies,
+  :root:has(.app-shell) .cookies {
+    inset: auto 10px calc(10px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: calc(100dvh - 20px);
+    padding: 16px 18px 18px;
+    transform-origin: 50% 100%;
+  }
+  .cookies > header::after {
+    inset-inline: -18px;
+  }
+  /* What the sheet covers can still be scrolled into view. */
+  body:has(.cookies) {
+    padding-bottom: 320px;
+  }
+  .cookies-launcher {
+    position: absolute;
+    bottom: auto;
+    top: 18px;
+    left: auto;
+    right: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cookies {
+    animation: cookies-in 0.55s var(--ease-premium) both;
+  }
+  .cookies.closing {
+    animation: cookies-out 0.32s cubic-bezier(0.5, 0, 0.9, 0.4) both;
+  }
+  /* A saved answer stays on screen just long enough to be seen. */
+  .cookies.closing.saved {
+    animation-delay: 0.34s;
+  }
+  /* One full turn over its own circumference (π × 44 px), so it rolls instead of sliding. */
+  .cookies .cookie-art {
+    animation: cookie-roll 1s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .cookies > header::after {
+    animation: cookies-belt 0.9s 0.1s var(--ease-premium) both;
+  }
+  .cookies h2,
+  .cookies > :not(header) {
+    animation: cookies-rise 0.5s 0.16s var(--ease-premium) both;
+  }
+  .cookies > .cookies-more {
+    animation-delay: 0.22s;
+  }
+  .cookies > .cookies-actions {
+    animation-delay: 0.28s;
+  }
+  .cookie-bite {
+    transition: scale 0.26s var(--ease-spring);
+  }
+  .cookies-more svg {
+    transition: rotate 0.35s var(--ease-premium);
+  }
+  .cookies-details {
+    transition:
+      grid-template-rows 0.42s var(--ease-premium),
+      opacity 0.25s,
+      visibility 0.42s;
+  }
+  .cookies-details.open .cookie-choice {
+    animation: cookies-rise 0.4s var(--ease-premium) both;
+  }
+  .cookies-details.open .cookie-choice:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .cookies-details.open .cookie-choice:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .cookie-choice input {
+    transition:
+      background 0.25s,
+      border-color 0.25s;
+  }
+  .cookie-choice input::before {
+    transition:
+      translate 0.35s var(--ease-spring),
+      background 0.25s;
+  }
+  .cookies-launcher {
+    transition: border-color 0.2s;
+    animation: cookies-launcher-in 0.4s var(--ease-spring) both;
+  }
+}
+@keyframes cookies-in {
+  from {
+    opacity: 0;
+    scale: 0.86;
+    translate: 0 20px;
+  }
+}
+@keyframes cookies-out {
+  to {
+    opacity: 0;
+    scale: 0.8;
+    translate: 0 10px;
+  }
+}
+@keyframes cookie-roll {
+  from {
+    translate: -138px 0;
+    rotate: -1turn;
+  }
+}
+@keyframes cookies-belt {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes cookies-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes cookies-launcher-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+@media print {
+  .cookies,
+  .cookies-launcher {
+    display: none;
+  }
+}

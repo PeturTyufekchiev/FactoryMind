@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./auth";
+import { deviceStore } from "./consent";
 
 /**
  * Badges for exploring FactoryMind. Earned in this browser at once and, for a
@@ -51,7 +52,7 @@ export function mergeEarned(a: Earned, b: Earned): Earned {
 export function readEarned(): Earned {
   let local: Earned = {};
   try {
-    local = cleanEarned(JSON.parse(localStorage.getItem(storageKey()) ?? "{}"));
+    local = cleanEarned(JSON.parse(deviceStore.getItem(storageKey()) ?? "{}"));
   } catch {
     local = {};
   }
@@ -70,7 +71,7 @@ export function unlock(id: AchievementId) {
   if (earned[id]) return;
   const next = { ...earned, [id]: new Date().toISOString() };
   try {
-    localStorage.setItem(storageKey(), JSON.stringify(next));
+    deviceStore.setItem(storageKey(), JSON.stringify(next));
   } catch {
     /* Private mode: the badge still shows for this visit. */
   }
@@ -88,9 +89,9 @@ export function unlock(id: AchievementId) {
 export function notePageVisit(page: string) {
   const key = `factorymind.visited.v1.${owner}`;
   try {
-    const seen = new Set<string>(JSON.parse(localStorage.getItem(key) ?? "[]"));
+    const seen = new Set<string>(JSON.parse(deviceStore.getItem(key) ?? "[]"));
     seen.add(page);
-    localStorage.setItem(key, JSON.stringify([...seen]));
+    deviceStore.setItem(key, JSON.stringify([...seen]));
     if (seen.size >= 6) unlock("explorer");
   } catch {
     /* Without storage the badge waits. */

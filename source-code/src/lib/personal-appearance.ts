@@ -1,3 +1,4 @@
+import { deviceStore } from "./consent";
 import { cacheBootAppearance } from "./boot-appearance";
 import {
   readAppearance,
@@ -19,7 +20,7 @@ export function usePersonalTheme(
   useEffect(() => {
     if (!enabled) return;
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem(key, theme);
+    deviceStore.setItem(key, theme);
     // Ready palettes come in a light and a dark version: switch to the matching one.
     reapplyDesign();
     cacheBootAppearance();

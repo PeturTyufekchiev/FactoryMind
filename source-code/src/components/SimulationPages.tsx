@@ -1,3 +1,4 @@
+import { deviceStore } from "../lib/consent";
 import { lowPowerActive } from "../lib/lite-motion";
 import { expandInto, pulseConfirm } from "../lib/motion";
 import { breakdownDemoName, demoFailureHypothesis, hasBreakdownDemo, makeBreakdownDemo } from "../domain/breakdown-demo";
@@ -156,12 +157,12 @@ export function Simulator({
   const seenFailures = useRef(0);
   // The 2D/3D choice is the user's; presentation mode keeps it.
   const [view, setViewState] = useState(() =>
-    localStorage.getItem(VIEW_KEY) === "3d" ? "3d" : "2d",
+    deviceStore.getItem(VIEW_KEY) === "3d" ? "3d" : "2d",
   );
   const setView = (next: "2d" | "3d") => {
     setViewState(next);
     try {
-      localStorage.setItem(VIEW_KEY, next);
+      deviceStore.setItem(VIEW_KEY, next);
     } catch {
       /* the choice just won't be remembered */
     }

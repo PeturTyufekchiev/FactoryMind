@@ -1,3 +1,4 @@
+import { deviceStore } from "./consent";
 /**
  * Light motion: when the browser draws without the graphics card (hardware
  * acceleration off, or a software renderer), full-screen masks, backdrop blur
@@ -35,7 +36,7 @@ export function detectSoftwareRendering(
 
 export function readLiteMotionChoice(): LiteMotionChoice {
   try {
-    const value = localStorage.getItem(STORAGE_KEY);
+    const value = deviceStore.getItem(STORAGE_KEY);
     return value === "on" || value === "off" ? value : "auto";
   } catch {
     return "auto";
@@ -44,8 +45,8 @@ export function readLiteMotionChoice(): LiteMotionChoice {
 
 export function writeLiteMotionChoice(choice: LiteMotionChoice) {
   try {
-    if (choice === "auto") localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, choice);
+    if (choice === "auto") deviceStore.removeItem(STORAGE_KEY);
+    else deviceStore.setItem(STORAGE_KEY, choice);
   } catch {
     /* Private mode: the choice lasts for this page only. */
   }

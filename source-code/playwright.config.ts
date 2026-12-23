@@ -1,9 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
+import { cookiesAnswered } from "./tests/cookies-answered";
+const baseURL = process.env.FM_BASE_URL || "http://127.0.0.1:5180";
 export default defineConfig({
   testDir: "tests/e2e",
   outputDir: "test-results/reference",
   use: {
-    baseURL: process.env.FM_BASE_URL || "http://127.0.0.1:5180",
+    baseURL,
+    storageState: cookiesAnswered(baseURL),
     trace: "retain-on-failure",
   },
   projects: [

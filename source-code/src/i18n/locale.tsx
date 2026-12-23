@@ -1,13 +1,14 @@
+import { deviceStore } from "../lib/consent";
 import { alphabetical } from "../lib/choice-order";
 import { useContext, useState, type ReactNode } from "react";
 import { LocaleContext, type Language } from "./context";
 export { LocaleContext } from "./context";
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() =>
-    localStorage.getItem("factorymind.language") === "en" ? "en" : "bg",
+    deviceStore.getItem("factorymind.language") === "en" ? "en" : "bg",
   );
   function setLanguage(value: Language) {
-    localStorage.setItem("factorymind.language", value);
+    deviceStore.setItem("factorymind.language", value);
     document.documentElement.lang = value;
     setLanguageState(value);
   }

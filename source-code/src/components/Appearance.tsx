@@ -1,3 +1,4 @@
+import { deviceStore } from "../lib/consent";
 import { alphabetical } from "../lib/choice-order";
 import { useContext } from "react";
 import { LocaleContext } from "../i18n/context";
@@ -54,17 +55,17 @@ export function Appearance({
   const [message, setMessage] = useState("");
   useEffect(() => {
     applyDesign(style, owner, workspace);
-    localStorage.setItem(storageKey, style);
+    deviceStore.setItem(storageKey, style);
   }, [style, storageKey, owner, workspace]);
   const error = paletteError(draft);
   function save() {
     if (error) return;
-    localStorage.setItem(
+    deviceStore.setItem(
       appearanceKey("palette", owner, workspace),
       JSON.stringify(draft),
     );
     setStyle("custom");
-    localStorage.setItem(storageKey, "custom");
+    deviceStore.setItem(storageKey, "custom");
     applyDesign("custom", owner, workspace);
     setMessage("Личната тема е приложена.");
   }

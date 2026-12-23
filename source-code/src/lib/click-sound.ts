@@ -1,3 +1,4 @@
+import { deviceStore } from "./consent";
 /**
  * Short synthesized click feedback. Sounds are generated with the Web Audio API,
  * so no audio files are downloaded and nothing plays before a user gesture.
@@ -31,7 +32,7 @@ let lastPlayedAt = Number.NEGATIVE_INFINITY;
 let unsavedChoice: boolean | null = null;
 
 /** Sounds are on unless the person has switched them off in this browser. */
-export function readClickSoundEnabled(store: PreferenceStore = localStorage) {
+export function readClickSoundEnabled(store: PreferenceStore = deviceStore) {
   if (unsavedChoice !== null) return unsavedChoice;
   try {
     return store.getItem(CLICK_SOUND_KEY) !== "off";
@@ -42,7 +43,7 @@ export function readClickSoundEnabled(store: PreferenceStore = localStorage) {
 
 export function writeClickSoundEnabled(
   enabled: boolean,
-  store: PreferenceStore = localStorage,
+  store: PreferenceStore = deviceStore,
 ) {
   try {
     store.setItem(CLICK_SOUND_KEY, enabled ? "on" : "off");

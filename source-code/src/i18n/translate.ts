@@ -1,3 +1,4 @@
+import { deviceStore } from "../lib/consent";
 import en from "./en.json";
 const dictionary: Record<string, string> = en;
 const prefixes: Record<string, string> = {
@@ -55,7 +56,7 @@ export function translate(value: string) {
 }
 export function uiText(value: string) {
   return typeof localStorage !== "undefined" &&
-    localStorage.getItem("factorymind.language") === "en"
+    deviceStore.getItem("factorymind.language") === "en"
     ? translate(value)
     : value;
 }
@@ -64,7 +65,7 @@ export function confirmTranslated(value: string) {
 }
 export function uiLocale() {
   return typeof localStorage !== "undefined" &&
-    localStorage.getItem("factorymind.language") === "en"
+    deviceStore.getItem("factorymind.language") === "en"
     ? "en-GB"
     : "bg-BG";
 }

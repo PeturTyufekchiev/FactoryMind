@@ -1,3 +1,4 @@
+import { deviceStore } from "../lib/consent";
 import { cacheBootAppearance } from "../lib/boot-appearance";
 export function appearanceKey(
   kind: string,
@@ -12,12 +13,12 @@ export function readAppearance(
   workspace?: string,
 ) {
   const key = appearanceKey(kind, owner, workspace);
-  const saved = localStorage.getItem(key);
+  const saved = deviceStore.getItem(key);
   if (saved !== null) return saved;
   const legacy = workspace
-    ? localStorage.getItem(appearanceKey(kind, owner))
+    ? deviceStore.getItem(appearanceKey(kind, owner))
     : null;
-  if (legacy !== null) localStorage.setItem(key, legacy);
+  if (legacy !== null) deviceStore.setItem(key, legacy);
   return legacy;
 }
 export interface Palette {

@@ -1,4 +1,5 @@
 import { InteractionMotion } from "./components/InteractionMotion";
+import { Cookies } from "./components/Cookies";
 import { LocaleProvider } from "./i18n/locale";
 import React from "react";
 import ReactDOM from "react-dom/client";
@@ -21,6 +22,7 @@ import "./grid.css";
 import "./polish.css";
 import "./entrance.css";
 import "./motion.css";
+import "./cookies.css";
 import { applyLiteMotion } from "./lib/lite-motion";
 import { pauseOffscreenAnimations } from "./lib/pause-offscreen";
 applyLiteMotion();
@@ -29,6 +31,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <LocaleProvider>
       <InteractionMotion />
+      <Cookies />
       <App />
     </LocaleProvider>
   </React.StrictMode>,
