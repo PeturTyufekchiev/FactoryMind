@@ -228,3 +228,325 @@
     flex: none;
   }
 }
+
+/* Entering shifts: everything stays inside a phone screen. */
+.dataset-manual,
+.manual-entry {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dataset-manual > .entry-periods {
+  justify-self: start;
+}
+/* The save button stays in sight while the form is on the screen. */
+.dataset-manual > .button-group {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 12px 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.waiting-kept {
+  margin-top: 14px;
+}
+.quick-shift {
+  min-height: 34px;
+  padding: 6px 12px;
+}
+/* A short choice, so the fields themselves are on the first screen. */
+.entry-choice > button {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 13px;
+  padding: 12px 16px;
+}
+.entry-choice > button svg {
+  grid-row: span 2;
+  align-self: center;
+  margin: 0;
+}
+.entry-choice .badge {
+  top: 9px;
+  right: 12px;
+}
+#shift-entry {
+  outline: none;
+  scroll-margin-top: 90px;
+}
+.main-content .panel[id] {
+  scroll-margin-top: 90px;
+}
+.settings-tabs {
+  margin-bottom: 20px;
+}
+.overview-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+/* A member's shift: one summary line, three large numbers, one button. */
+.shift-entry form {
+  max-width: 46rem;
+}
+.shift-entry .shift-when {
+  width: 100%;
+  min-height: 48px;
+  justify-content: flex-end;
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+.shift-when > span {
+  display: grid;
+  margin-right: auto;
+  text-align: left;
+}
+.shift-when strong {
+  color: var(--text);
+  font-size: 15px;
+}
+.shift-when.open + .entry-grid {
+  margin: 0 0 18px;
+}
+.shift-numbers input {
+  min-height: 52px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.shift-numbers .entry-label {
+  font-size: 14px;
+}
+.missing-shifts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--amber);
+  border-radius: 12px;
+}
+.missing-shifts strong {
+  margin-right: 6px;
+}
+.missing-shifts .button,
+.missing-shifts .text-button {
+  min-height: 44px;
+}
+.spoken-numbers {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin-top: 22px;
+}
+.spoken-numbers .button {
+  min-height: 48px;
+}
+.spoken-numbers .button[aria-pressed="true"] {
+  border-color: var(--text);
+}
+.shift-qr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+.shift-qr img {
+  border-radius: 8px;
+}
+.shift-qr > div {
+  flex: 1 1 240px;
+}
+.phone-steps {
+  margin: 0;
+  padding: 0 16px 14px 32px;
+  line-height: 1.6;
+}
+.tap-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+.tap-choice legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tap-choice button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+}
+.tap-choice button[aria-pressed="true"] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+.shift-save {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 18px;
+}
+.shift-save .button {
+  min-height: 48px;
+  min-width: 11rem;
+  justify-content: center;
+}
+.shift-save b {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .shift-numbers {
+    grid-template-columns: 1fr;
+  }
+  .shift-save .button {
+    flex: 1;
+    min-width: 0;
+  }
+}
+/* Room between controls and the text or buttons next to them. */
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
+}
+.segmented + .micro,
+.upload-zone + .micro,
+.button + .micro,
+.button-group + .micro,
+.action-row + .micro {
+  margin-top: 10px;
+}
+.panel + .machine-disclosure,
+.machine-disclosure + .panel {
+  margin-top: 18px;
+}
+.kpi-accent .kpi-value > span {
+  color: #265d52;
+}
+td a[download] {
+  display: inline-flex;
+  padding: 10px;
+  margin: -10px;
+}
+@media (max-width: 700px) {
+  .entry-periods {
+    flex-wrap: wrap;
+  }
+  .entry-toggle {
+    flex-wrap: wrap;
+  }
+  .entry-title {
+    flex: 1;
+  }
+  .entry-more {
+    min-height: 36px;
+  }
+  /* Below 16px an iPhone zooms the page on every tap into a field. */
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+.am-toolbar label > input:not([type="checkbox"]) {
+  display: block;
+  margin-top: 8px;
+}
+/* Light theme: these kept colours that only read on a dark surface. */
+.new-business-button {
+  color: var(--cyan);
+  border-color: color-mix(in srgb, var(--cyan) 30%, transparent);
+  background: color-mix(in srgb, var(--cyan) 6%, transparent);
+}
+.brand-mark {
+  color: var(--theme-button, #102b29);
+}
+:root[data-theme="light"] .brand-mark {
+  color: var(--theme-button, #fff);
+}
+/* Mixed with the text colour, so it also reads on a dark palette of one's own. */
+:root[data-theme="light"] .button.danger,
+:root[data-theme="light"] .weekly-change.down {
+  color: color-mix(in srgb, #c81e3a 65%, var(--text));
+}
+.nav-group-label {
+  color: color-mix(in srgb, var(--text) 75%, transparent);
+}
+/* Short enough to leave the last whole icon above the "more" button clear. */
+.nav-scroll-wrap.has-more-below:after {
+  height: 44px;
+}
+.workspace-onboarding > .brand {
+  margin-bottom: 24px;
+}
+.scene3d-viewport + .micro {
+  margin-top: 12px;
+}
+.stat-row + .button-group {
+  margin-top: 18px;
+}
+/* Details that kept the mint of the old default look on every palette. */
+.portfolio-card.selected {
+  border-color: var(--cyan);
+  box-shadow:
+    inset 0 3px var(--cyan),
+    0 12px 30px #0002;
+}
+.portfolio-symbol {
+  border-color: color-mix(in srgb, var(--cyan) 20%, transparent);
+  background: color-mix(in srgb, var(--cyan) 5%, transparent);
+}
+.portfolio-card-flow:before,
+.portfolio-card-flow > span {
+  border-color: color-mix(in srgb, var(--cyan) 45%, transparent);
+}
+.portfolio-card:hover .portfolio-card-flow > span,
+.portfolio-card.selected .portfolio-card-flow > span {
+  border-color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 45%, var(--surface));
+}
+.kpi:not(.kpi-accent):after {
+  background: var(--cyan);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--cyan) 8%, transparent);
+}
+:root[data-theme="light"][data-design]:not([data-design="command"])
+  .app-shell.nav-collapsed
+  .sidebar
+  .nav-item.active::before {
+  background: var(--cyan);
+}
+.role-notice::backdrop,
+.simulation-summary::backdrop,
+.generic-equipment-dialog::backdrop {
+  background: #0009;
+}
+@media (max-width: 700px) {
+  .dataset-manual > .button-group > .button {
+    flex: 1 1 0;
+    padding-inline: 8px;
+    white-space: normal;
+  }
+  .quick-shift {
+    margin-left: auto;
+    min-height: 44px;
+  }
+}
+/* The header with the close button stays over the open menu; the logo starts below it. */
+@media (max-width: 760px) {
+  .app-shell .sidebar {
+    padding-top: 78px;
+  }
+}
+.saved-detail .button {
+  margin-block: 4px 10px;
+}

@@ -110,7 +110,7 @@ test("machine passport shows manufacturer search links beside protected PDF uplo
 }) => {
   await mockMaintenance(page, "editor");
   await expect(
-    page.getByRole("heading", { name: /Оборудване и сервиз/ }),
+    page.getByRole("heading", { name: /^Сервиз/ }),
   ).toBeVisible();
   await expect(
     page.getByText("Документация за машината", { exact: true }),

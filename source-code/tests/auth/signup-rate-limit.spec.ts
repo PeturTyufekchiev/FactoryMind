@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { LEGAL_PAGES } from "../../src/domain/terms";
 async function form(page: Page) {
   await page.route("https://api.pwnedpasswords.com/**", (route) =>
     route.fulfill({ status: 200, body: "" }),
@@ -8,11 +9,10 @@ async function form(page: Page) {
     .getByRole("button", { name: "Създай акаунт", exact: true })
     .click();
   await page.getByLabel("Име", { exact: true }).fill("Test registration");
+  await page.getByLabel("Име на фирмата", { exact: true }).fill("Тест ООД");
   await page.getByLabel("Имейл", { exact: true }).fill("test@example.invalid");
   await page.getByLabel("Парола", { exact: true }).fill("Test-only-passw0rd!");
-  await page
-    .getByLabel("Потвърдете паролата", { exact: true })
-    .fill("Test-only-passw0rd!");
+  if (LEGAL_PAGES) await page.getByRole("checkbox", { name: /^Приемам/ }).check();
 }
 test("email quota shows the real window without a fabricated countdown", async ({
   page,

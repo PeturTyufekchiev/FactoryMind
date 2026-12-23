@@ -220,8 +220,6 @@ html.lite-motion *::after {
 }
 html.lite-motion .app-loading::before,
 html.lite-motion .app-loading .brand-mark::after,
-html.lite-motion .hero-process-core,
-html.lite-motion .hero-process-track i,
 html.lite-motion .loading-glow,
 html.lite-motion .loading-mark > span,
 html.lite-motion .sound-waves i,

@@ -1,48 +1,94 @@
-import type { CSSProperties } from "react";
-import { Activity } from "lucide-react";
-import type { Shift } from "../domain/data";
-import { metrics } from "../domain/analytics";
-import { percent } from "./ui";
+import type { CSSProperties, ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
+import { uiLocale } from "../i18n/translate";
+import type { Downtime, Shift } from "../domain/data";
+import {
+  diagnostics,
+  losses,
+  metrics,
+  unknownLocation,
+  type LossKind,
+} from "../domain/analytics";
+import { locationLabel } from "./HistoricalPages";
+import { number, percent } from "./ui";
 
 const RING = 2 * Math.PI * 52;
-const SPARK_POINTS = 30;
-
-/** Points of a small line chart of OEE per shift, oldest first. */
-export function sparkline(rows: readonly Shift[], width = 220, height = 56) {
-  const values = [...rows]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-SPARK_POINTS)
-    .map((r) => r.oee)
-    .filter((v) => Number.isFinite(v));
-  if (values.length < 2) return "";
-  const min = Math.min(...values),
-    max = Math.max(...values),
-    span = max - min || 1;
-  return values
-    .map((v, i) => {
-      const x = (i / (values.length - 1)) * width;
-      const y = height - 4 - ((v - min) / span) * (height - 8);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-}
+const LABELS: Record<LossKind, string> = {
+  stops: "Престой",
+  speed: "Бавна работа",
+  scrap: "Брак",
+};
 
 /**
- * The overview at a glance: the selected period's OEE as a filling ring, its
- * three parts as bars and the recent shifts as a line. Uses the same
- * calculations as the indicators below it; nothing new is computed.
+ * The overview's one answer: how efficient the line is, where it loses most
+ * and what to do about it. The same calculations as the pages behind it.
  */
-export function FactoryPulse({ shifts }: { shifts: Shift[] }) {
+export function FactoryPulse({
+  shifts,
+  stops,
+  canAddStops,
+  onNavigate,
+}: {
+  shifts: Shift[];
+  stops: Downtime[];
+  canAddStops: boolean;
+  onNavigate: (page: string) => void;
+}) {
   const m = metrics(shifts);
   const oee = m.meanOee;
-  const points = sparkline(shifts);
-  const parts = [
-    { label: "Наличност", value: m.availability },
-    { label: "Производителност", value: m.performance },
-    { label: "Качество", value: m.quality },
-  ];
+  const parts = losses(shifts);
+  const worst = parts[0]?.share >= 0.005 ? parts[0].kind : null;
+  const { causes, locations } = diagnostics(stops);
+  const cause = causes[0];
+  const machine = locations.find((l) => l.name !== unknownLocation);
+  const dates = shifts.map((r) => r.date).sort();
+  const day = (date = "") =>
+    new Date(`${date}T00:00:00`).toLocaleDateString(uiLocale(), {
+      day: "numeric",
+      month: "short",
+    });
+  const period = `${day(dates[0])} – ${day(dates.at(-1))} · ${shifts.length} ${shifts.length === 1 ? "смяна" : "смени"}`;
+  const advice: Record<LossKind, { text: ReactNode; page: string; button: string }> = {
+    stops: {
+      text: (
+        <>
+          Линията е стояла {number(m.unplannedStops / 3600, 1)} ч.{" "}
+          {cause && (
+            <>
+              Главна причина: {cause.name}, {number(cause.minutes)} мин.{" "}
+            </>
+          )}
+          {machine ? (
+            <>
+              Най-дълго е спирало: {locationLabel(machine.name)},{" "}
+              {number(machine.minutes)} мин. Започнете оттам.
+            </>
+          ) : (
+            !cause &&
+            "Избирайте причина за престоя при всяка смяна, за да видите откъде да започнете."
+          )}
+        </>
+      ),
+      page: cause ? "diagnostics" : canAddStops ? "data" : "analytics",
+      button: cause
+        ? "Виж причините"
+        : canAddStops
+          ? "Запиши престоите"
+          : "Виж по смени",
+    },
+    speed: {
+      text: "Линията работи под планираната си скорост. Проверете коя машина бави останалите.",
+      page: "simulator",
+      button: "Пусни симулатора",
+    },
+    scrap: {
+      text: `${number(m.scrap)} бройки са бракувани. Вижте в кои смени бракът е най-голям.`,
+      page: "analytics",
+      button: "Виж по смени",
+    },
+  };
   return (
-    <section className="factory-pulse" aria-label="Пулс на фабриката">
+    <section className="factory-pulse" aria-label="Къде губите">
       <div className="pulse-ring">
         <svg viewBox="0 0 120 120" aria-hidden="true">
           <circle cx="60" cy="60" r="52" className="pulse-ring-track" />
@@ -63,39 +109,52 @@ export function FactoryPulse({ shifts }: { shifts: Shift[] }) {
         </svg>
         <div>
           <strong>{oee === null ? "—" : percent(oee)}</strong>
-          <small>OEE</small>
+          <small>Ефективност</small>
         </div>
       </div>
       <div className="pulse-body">
-        <span className="pulse-title">
-          <Activity size={15} aria-hidden="true" /> Пулс на фабриката
-          <span className="pulse-beat" aria-hidden="true" />
-        </span>
+        {!shifts.length ? (
+          <h2>Няма смени в избрания период</h2>
+        ) : !worst ? (
+          <>
+            <small>{period}</small>
+            <h2>Линията работи почти без загуби</h2>
+          </>
+        ) : (
+          <>
+            <small>{period}</small>
+            <span className="pulse-lead">Най-много губите от</span>
+            <h2>{LABELS[worst]}</h2>
+            <p>{advice[worst].text}</p>
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => onNavigate(advice[worst].page)}
+            >
+              {advice[worst].button} <ArrowRight size={15} />
+            </button>
+          </>
+        )}
+      </div>
+      {parts.length > 0 && (
         <div className="pulse-parts">
+          <small>Загуби от планираното време</small>
           {parts.map((part, index) => (
-            <div key={part.label}>
-              <span>{part.label}</span>
+            <div key={part.kind} className={part.kind === worst ? "worst" : ""}>
+              <span>{LABELS[part.kind]}</span>
               <i>
                 <b
                   style={
                     {
-                      "--part": `${Math.min(100, Math.max(0, (part.value ?? 0) * 100))}%`,
+                      "--part": `${part.share * 100}%`,
                       animationDelay: `${0.15 + index * 0.12}s`,
                     } as CSSProperties
                   }
                 />
               </i>
-              <strong>{part.value === null ? "—" : percent(part.value)}</strong>
+              <strong>{percent(part.share)}</strong>
             </div>
           ))}
-        </div>
-      </div>
-      {points && (
-        <div className="pulse-spark">
-          <small>OEE по смени · последните {Math.min(SPARK_POINTS, shifts.length)}</small>
-          <svg viewBox="0 0 220 56" preserveAspectRatio="none" aria-hidden="true">
-            <polyline points={points} pathLength={1} />
-          </svg>
         </div>
       )}
     </section>

@@ -2,8 +2,11 @@ import type { Role } from "../lib/auth";
 
 const RANK: Record<Role, number> = { operator: 0, editor: 1, administrator: 2 };
 
+export const roleRank = (role: Role) => RANK[role];
+
 /** What each role can do in the app, in the words a member reads. */
 const ABILITIES: Array<{ text: string; from: Role }> = [
+  { text: "Въвеждане на смени: произведени, брак и престой", from: "operator" },
   { text: "Пускане на симулации и работа в Scenario Lab", from: "operator" },
   { text: "Запазване на собствени сценарии и експерименти", from: "operator" },
   { text: "Преглед на анализите, отчетите и паспортите на машините", from: "operator" },

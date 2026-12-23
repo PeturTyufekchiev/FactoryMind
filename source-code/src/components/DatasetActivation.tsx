@@ -1,12 +1,15 @@
+import { wholeShift } from "../domain/data";
 import { confirmTranslated } from "../i18n/translate";
 import {
   Fragment,
   useEffect,
+  useMemo,
   useState,
   type ChangeEvent,
   type FormEvent,
+  type ReactNode,
 } from "react";
-import type { Business } from "../lib/businesses";
+import type { OpenBusiness } from "../lib/businesses";
 import {
   fileSlots,
   parseBusinessFiles,
@@ -19,10 +22,12 @@ import {
   datasetVersions,
   type DatasetVersion,
 } from "../lib/dataset-versions";
-import { Panel, Note, DownloadButton } from "./ui";
+import { Panel, Note, DownloadButton, percent } from "./ui";
 import { ChevronDown, PenLine, Trash2, UploadCloud } from "lucide-react";
 import {
+  AUTO_DRAFT,
   draftLabel,
+  keepTyped,
   readDrafts,
   removeDraft,
   saveDraft,
@@ -30,14 +35,20 @@ import {
 } from "../lib/shift-drafts";
 import { Collapsible, PeriodEntry } from "./ManualEntry";
 import {
-  emptyShift,
+  isBlankPeriod,
+  isBlankShift,
   newPeriods,
+  nextEntry,
   periodFiles,
   shiftsAlreadyOn,
   nameOf,
   savedShifts,
+  withoutRow,
+  withoutStopOf,
   stopsOn,
+  openingShift,
   type ManualPeriods,
+  type WantedShift,
 } from "../domain/manual-entry";
 import type { FactoryProfile } from "../domain/factories";
 export function DatasetActivation({
@@ -45,35 +56,71 @@ export function DatasetActivation({
   owner,
   preview,
   onActivate,
+  wanted,
+  children,
 }: {
-  business?: Business;
+  business?: OpenBusiness;
   owner?: string;
   preview: { name: string; kind: "oee" | "downtime"; text: string } | null;
   onActivate?: (
     files: BusinessFiles,
     source: FactoryProfile["source"],
   ) => Promise<void>;
+  /** A missing shift someone tapped: the form opens on it. */
+  wanted?: WantedShift | null;
+  /** The CSV check: it stands between the form and activating what it read. */
+  children?: ReactNode;
 }) {
+  const [saved] = useState(() =>
+    owner && business ? readDrafts(owner, business.id) : [],
+  );
+  const unsent = saved.find((d) => d.id === AUTO_DRAFT);
   const [slot, setSlot] = useState<FileSlot>("beforeOee"),
     [versions, setVersions] = useState<DatasetVersion[]>([]),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState(""),
+    [message, setMessage] = useState(
+      unsent
+        ? "Върнахме смените, които не бяхте добавили. Проверете ги и ги добавете."
+        : "",
+    ),
+    [statusAt, setStatusAt] = useState<"form" | "file">("form"),
     [entry, setEntry] = useState<"manual" | "file">("manual"),
-    [periods, setPeriods] = useState<ManualPeriods>(newPeriods),
+    [periods, setPeriods] = useState<ManualPeriods>(
+      () => unsent?.periods ?? newPeriods(business?.files),
+    ),
     [showAll, setShowAll] = useState(false),
-    [drafts, setDrafts] = useState<ShiftDraft[]>([]),
+    [drafts, setDrafts] = useState<ShiftDraft[]>(saved),
+    [kept, setKept] = useState(false),
     [draftId, setDraftId] = useState<string | null>(null),
     [formKey, setFormKey] = useState(0);
   useEffect(() => {
-    setDrafts(owner && business ? readDrafts(owner, business.id) : []);
-    setDraftId(null);
-  }, [owner, business?.id]);
+    if (owner && business)
+      setKept(keepTyped(owner, business.id, periods, draftId ?? undefined));
+  }, [periods, draftId]);
+  useEffect(() => {
+    if (!wanted) return;
+    setEntry("manual");
+    setPeriods((p) => {
+      const card = { ...openingShift(business?.files.beforeOee?.text), ...wanted };
+      return {
+        ...p,
+        before: {
+          ...p.before,
+          shifts: [...p.before.shifts.filter((s) => !isBlankShift(s)), card],
+        },
+      };
+    });
+    setFormKey((k) => k + 1);
+  }, [wanted]);
+  const namedDrafts = drafts.filter((d) => d.id !== AUTO_DRAFT);
   function keepDraft() {
     if (!owner || !business) return;
     setError("");
+    setStatusAt("form");
     try {
       const d = saveDraft(owner, business.id, periods, draftId ?? undefined);
+      removeDraft(owner, business.id, AUTO_DRAFT);
       setDraftId(d.id);
       setDrafts(readDrafts(owner, business.id));
       setMessage(
@@ -97,11 +144,6 @@ export function DatasetActivation({
   const [selection, setSelection] = useState<Partial<Record<FileSlot, File>>>(
     {},
   );
-  useEffect(() => {
-    setSelection({});
-    setError("");
-    setMessage("");
-  }, [business?.id]);
   function selectFile(slot: FileSlot, event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     setSelection((previous) => ({ ...previous, [slot]: file }));
@@ -145,18 +187,13 @@ export function DatasetActivation({
     });
   }
   async function addTyped() {
-    if (
-      busy ||
-      !confirmTranslated(
-        "Да добавя въведените смени към данните на фирмата?",
-      )
-    )
-      return;
+    if (busy) return;
     await guarded(async () => {
       const current = await currentFiles();
-      const dates = [...periods.before.shifts, ...periods.after.shifts]
-        .filter((s) => s.total !== null)
-        .map((s) => s.date);
+      const typed = [...periods.before.shifts, ...periods.after.shifts].filter(
+        (s) => !isBlankShift(s),
+      );
+      const dates = typed.map((s) => s.date);
       const taken = [
         ...shiftsAlreadyOn(current.beforeOee?.text, dates),
         ...shiftsAlreadyOn(current.afterOee?.text, dates),
@@ -168,16 +205,17 @@ export function DatasetActivation({
         )
       )
         return;
-      const { files, added: count, skipped } = periodFiles(periods, current);
-      if (!count) {
+      const { files, added: count, skipped, stops } = periodFiles(periods, current);
+      if (!count && !stops) {
         setMessage(
           "Тези смени вече са записани без промяна. Нищо не е добавено.",
         );
         return;
       }
-      const names = [...periods.before.shifts, ...periods.after.shifts]
-        .filter((s) => s.total !== null)
-        .map((s) => `${s.date.split("-").reverse().join(".")}${nameOf(s) ? ` ${nameOf(s)}` : ""}`);
+      const names = typed.map(
+        (s) =>
+          `${s.date.split("-").reverse().join(".")}${nameOf(s) ? ` ${nameOf(s)}` : ""}`,
+      );
       await apply(
         files,
         {
@@ -187,9 +225,11 @@ export function DatasetActivation({
             "Смени, въведени ръчно от фирмения администратор; произходът изисква проверка.",
           license: "User provided — verify rights",
         },
-        names.length <= 3
-          ? `Смени: ${names.join(", ")}`
-          : `Смени: ${names.slice(0, 2).join(", ")} и още ${names.length - 2}`,
+        !names.length
+          ? `Престои: ${stops}`
+          : names.length <= 3
+            ? `Смени: ${names.join(", ")}`
+            : `Смени: ${names.slice(0, 2).join(", ")} и още ${names.length - 2}`,
       );
       if (draftId && owner && business) {
         removeDraft(owner, business.id, draftId);
@@ -197,15 +237,46 @@ export function DatasetActivation({
         setDraftId(null);
       }
       setPeriods({
-        before: {
-          shifts: [emptyShift(periods.before.shifts.at(-1))],
-          stops: [],
-        },
-        after: { shifts: [emptyShift(periods.after.shifts.at(-1))], stops: [] },
+        before: nextEntry(periods.before),
+        after: nextEntry(periods.after),
       });
       setMessage(
-        `Добавени смени: ${count}.${skipped ? ` Пропуснати като вече записани: ${skipped}.` : ""}`,
+        [
+          count && `Добавени смени: ${count}.`,
+          stops && `Добавени престои: ${stops}.`,
+          skipped && `Пропуснати като вече записани: ${skipped}.`,
+        ]
+          .filter(Boolean)
+          .join(" "),
       );
+    });
+  }
+  async function removeSaved(slot: "beforeOee" | "afterOee", row: SavedRow) {
+    const file = business?.files[slot];
+    const label = `${row.date.split("-").reverse().join(".")}${row.name ? ` ${row.name}` : ""}`;
+    if (
+      busy ||
+      !file ||
+      !confirmTranslated(
+        `Да изтрия ли тази смяна? Предишната версия остава в архива на този браузър.\n${label}`,
+      )
+    )
+      return;
+    await guarded(async () => {
+      const files = structuredClone(business!.files);
+      const text = withoutRow(file.text, row.sourceRow);
+      const its = slot === "beforeOee" ? "beforeDowntime" : "afterDowntime";
+      const stops = withoutStopOf(files[its]?.text, row);
+      if (stops) files[its] = { ...files[its]!, text: stops };
+      else delete files[its];
+      if (savedShifts(text).length) files[slot] = { ...file, text };
+      else if (slot === "afterOee" && !files.afterDowntime) delete files[slot];
+      else
+        throw Error(
+          "Това е единствената смяна за периода. Първо добавете вярната, после изтрийте тази.",
+        );
+      await apply(files, business!.profile.source, `Без смяна: ${label}`);
+      setMessage(`Изтрита смяна: ${label}.`);
     });
   }
   async function currentFiles() {
@@ -280,8 +351,12 @@ export function DatasetActivation({
       "Наборът е активен за фирмата. Предишната версия е архивирана в този браузър.",
     );
   }
-  async function guarded(action: () => Promise<void>) {
+  async function guarded(
+    action: () => Promise<void>,
+    at: "form" | "file" = "form",
+  ) {
     setBusy(true);
+    setStatusAt(at);
     setError("");
     setMessage("");
     try {
@@ -292,256 +367,297 @@ export function DatasetActivation({
       setBusy(false);
     }
   }
-  if (business?.role !== "administrator" || !owner || !onActivate) return null;
-  return (
-    <Panel title="Активни данни и версии">
-      <Note>
-        Активирането променя общите графики на тази фирма. CSV оригиналите
-        остават непроменени. Възстановимите версии тук са само в този браузър и
-        профил; изтегляйте архив преди смяна на устройство. Сървърният архив на
-        отделни импорти е показан по-долу.
-      </Note>
-      <div className="entry-choice" role="group" aria-label="Начин на добавяне">
-        <button
-          type="button"
-          className={entry === "manual" ? "selected" : ""}
-          aria-pressed={entry === "manual"}
-          onClick={() => setEntry("manual")}
-        >
-          <PenLine size={20} />
-          <strong>Добави смени тук</strong>
-          <small>Попълни полетата на място. Без файлове.</small>
-          <span className="badge">Препоръчано</span>
-        </button>
-        <button
-          type="button"
-          className={entry === "file" ? "selected" : ""}
-          aria-pressed={entry === "file"}
-          onClick={() => setEntry("file")}
-        >
-          <UploadCloud size={20} />
-          <strong>Качи CSV набор</strong>
-          <small>Замества целия набор с нови файлове.</small>
-        </button>
-      </div>
-      {entry === "manual" ? (
-        <div className="dataset-manual">
-          <p className="muted">
-            Новите смени се добавят към сегашните. Старите остават непроменени,
-            а предишната версия се архивира.
-          </p>
-          {drafts.length > 0 && (
-            <Collapsible
-              title="Незавършени смени"
-              count={drafts.length}
-              hint="Смени, които още текат или не са попълнени докрай. Заредете, довършете и добавете."
-            >
-              <ul className="draft-list">
-                {drafts.map((d) => (
-                  <li key={d.id} className={d.id === draftId ? "current" : ""}>
-                    <span>
-                      <strong>{draftLabel(d)}</strong>
-                      <small>
-                        Запазена {new Date(d.saved).toLocaleString("bg-BG")}
-                      </small>
-                    </span>
-                    <button
-                      type="button"
-                      className="button subtle"
-                      onClick={() => {
-                        setPeriods(structuredClone(d.periods));
-                        setDraftId(d.id);
-                        setFormKey((k) => k + 1);
-                        setMessage(
-                          "Незавършената смяна е заредена. Довършете я и я добавете.",
-                        );
-                      }}
-                    >
-                      {d.id === draftId ? "Заредена" : "Зареди"}
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={`Изтрий незавършената смяна ${draftLabel(d)}`}
-                      onClick={() => {
-                        if (
-                          !confirmTranslated(
-                            "Да изтрия ли тази незавършена смяна? Не може да се възстанови.",
-                          )
-                        )
-                          return;
-                        removeDraft(owner, business.id, d.id);
-                        setDrafts(readDrafts(owner, business.id));
-                        if (d.id === draftId) setDraftId(null);
-                      }}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Collapsible>
-          )}
-          <SavedShifts files={business.files} />
-          <PeriodEntry
-            key={formKey}
-            periods={periods}
-            product={business.profile.product}
-            knownMachines={business.profile.baseline.machines.map((m) => m.name)}
-            onChange={setPeriods}
-          />
-          <div className="button-group">
-            <button
-              type="button"
-              className="button primary"
-              disabled={busy}
-              onClick={() => void addTyped()}
-            >
-              Провери и добави смените
-            </button>
-            <button
-              type="button"
-              className="button subtle"
-              disabled={busy}
-              onClick={keepDraft}
-            >
-              Запази като незавършена
-            </button>
-          </div>
-        </div>
-      ) : (
-      <form
-        key={business.id}
-        onSubmit={activateSet}
-        className="dataset-set-form"
-      >
-        <h3>Качване на CSV набор</h3>
-        <p className="muted">
-          Файлът със смени за основния период е задължителен. Престоите са по
-          желание, но без тях страниците с причини за спирания остават празни.
-        </p>
-        <div className="two-columns">
-          {fileSlots.map((item) => (
-            <label key={item.key}>
-              {item.label}
-              {item.required ? " *" : ""}
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                required={item.required}
-                disabled={busy}
-                onChange={(event) => selectFile(item.key, event)}
-              />
-            </label>
-          ))}
-        </div>
-        <button className="button primary" disabled={busy}>
-          Провери и активирай набора
-        </button>
-      </form>
-      )}
-      {preview && Object.keys(business.files).length > 0 && (
-        <div className="am-toolbar">
-          <label>
-            Период за активиране
-            <select
-              aria-label="Период за активиране"
-              value={slot}
-              onChange={(e) => setSlot(e.target.value as FileSlot)}
-            >
-              {fileSlots
-                .filter((s) => s.kind === preview.kind)
-                .map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.label}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <button
-            className="button primary"
-            disabled={busy}
-            onClick={() => {
-              if (
-                !confirmTranslated(
-                  "Да активирам този файл за всички потребители на избраната фирма?",
-                )
-              )
-                return;
-              void guarded(async () => {
-                const files = await currentFiles();
-                files[slot] = { name: preview.name, text: preview.text };
-                await apply(
-                  files,
-                  {
-                    kind: "user",
-                    label: "Потребителски активиран набор",
-                    attribution:
-                      "Предоставен от фирмения администратор; произходът изисква проверка.",
-                    license: "User provided — verify rights",
-                  },
-                  preview.name,
-                );
-              });
-            }}
-          >
-            Активирай проверения файл
-          </button>
-        </div>
-      )}
+  if (business?.role !== "administrator" || !owner || !onActivate)
+    return children;
+  const status = (
+    <>
       {error && <Note tone="error">{error}</Note>}
       {message && <p role="status">{message}</p>}
-      {versions.length > 0 && (
-        <Collapsible
-          title="Архив на версиите"
-          count={versions.length}
-          hint="Всяко добавяне или качване пази предишното състояние."
-        >
-                {(showAll ? versions : versions.slice(0, 3)).map((version) => (
-            <div className="am-record" key={version.id}>
-              <strong>{version.name}</strong>
-              <small>
-                {version.created} · {version.source.label}
-              </small>
-              <div className="button-group">
-                <button
-                  className="button subtle"
-                  disabled={busy}
-                  onClick={() => {
-                    if (confirmTranslated("Да възстановя тази версия за фирмата?"))
-                      void guarded(() =>
-                        apply(version.files, version.source, version.name),
-                      );
-                  }}
-                >
-                  Активирай версията
-                </button>
-                <DownloadButton
-                  filename={`dataset-${version.id}.json`}
-                  data={version}
-                />
-              </div>
+    </>
+  );
+  return (
+    <>
+      <Panel title="Активни данни и версии">
+        <div className="entry-choice" role="group" aria-label="Начин на добавяне">
+          <button
+            type="button"
+            className={entry === "manual" ? "selected" : ""}
+            aria-pressed={entry === "manual"}
+            onClick={() => setEntry("manual")}
+          >
+            <PenLine size={20} />
+            <strong>Добави смени тук</strong>
+            <small>Попълни полетата на място. Без файлове.</small>
+            <span className="badge">Препоръчано</span>
+          </button>
+          <button
+            type="button"
+            className={entry === "file" ? "selected" : ""}
+            aria-pressed={entry === "file"}
+            onClick={() => setEntry("file")}
+          >
+            <UploadCloud size={20} />
+            <strong>Качи CSV набор</strong>
+            <small>Замества целия набор с нови файлове.</small>
+          </button>
+        </div>
+        {entry === "manual" ? (
+          <div className="dataset-manual">
+            {namedDrafts.length > 0 && (
+              <Collapsible
+                title="Незавършени смени"
+                count={namedDrafts.length}
+                hint="Смени, които още текат или не са попълнени докрай. Заредете, довършете и добавете."
+              >
+                <ul className="draft-list">
+                  {namedDrafts.map((d) => (
+                    <li key={d.id} className={d.id === draftId ? "current" : ""}>
+                      <span>
+                        <strong>{draftLabel(d)}</strong>
+                        <small>
+                          Запазена {new Date(d.saved).toLocaleString("bg-BG")}
+                        </small>
+                      </span>
+                      <button
+                        type="button"
+                        className="button subtle"
+                        onClick={() => {
+                          // What is in the form goes to the list, not away.
+                          if (
+                            !draftId &&
+                            !(
+                              isBlankPeriod(periods.before) &&
+                              isBlankPeriod(periods.after)
+                            )
+                          )
+                            saveDraft(owner, business.id, periods);
+                          removeDraft(owner, business.id, AUTO_DRAFT);
+                          setDrafts(readDrafts(owner, business.id));
+                          setStatusAt("form");
+                          setPeriods(structuredClone(d.periods));
+                          setDraftId(d.id);
+                          setFormKey((k) => k + 1);
+                          setMessage(
+                            "Незавършената смяна е заредена. Довършете я и я добавете.",
+                          );
+                        }}
+                      >
+                        {d.id === draftId ? "Заредена" : "Зареди"}
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={`Изтрий незавършената смяна ${draftLabel(d)}`}
+                        onClick={() => {
+                          if (
+                            !confirmTranslated(
+                              "Да изтрия ли тази незавършена смяна? Не може да се възстанови.",
+                            )
+                          )
+                            return;
+                          removeDraft(owner, business.id, d.id);
+                          setDrafts(readDrafts(owner, business.id));
+                          if (d.id === draftId) setDraftId(null);
+                        }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </Collapsible>
+            )}
+            <SavedShifts files={business.files} busy={busy} onRemove={removeSaved} />
+            <PeriodEntry
+              key={formKey}
+              periods={periods}
+              product={business.profile.product}
+              knownMachines={business.profile.baseline.machines.map((m) => m.name)}
+              onChange={setPeriods}
+            />
+            <div className="button-group">
+              <button
+                type="button"
+                className="button primary"
+                disabled={busy}
+                onClick={() => void addTyped()}
+              >
+                Провери и добави смените
+              </button>
+              <button
+                type="button"
+                className="button subtle"
+                disabled={busy}
+                onClick={keepDraft}
+              >
+                Запази като незавършена
+              </button>
             </div>
-          ))}
-          {versions.length > 3 && (
+            <p className="micro muted">
+              Новите смени се добавят към сегашните. Старите остават непроменени,
+              а предишната версия се архивира.
+            </p>
+            {kept && (
+              <p className="micro muted">
+                Въведеното се пази само в този браузър, докато го добавите.
+              </p>
+            )}
+          </div>
+        ) : (
+        <form
+          key={business.id}
+          onSubmit={activateSet}
+          className="dataset-set-form"
+        >
+          <h3>Качване на CSV набор</h3>
+          <p className="muted">
+            Файлът със смени за основния период е задължителен. Престоите са по
+            желание, но без тях страниците с причини за спирания остават празни.
+          </p>
+          <div className="two-columns">
+            {fileSlots.map((item) => (
+              <label key={item.key}>
+                {item.label}
+                {item.required ? " *" : ""}
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  required={item.required}
+                  disabled={busy}
+                  onChange={(event) => selectFile(item.key, event)}
+                />
+              </label>
+            ))}
+          </div>
+          <button className="button primary" disabled={busy}>
+            Провери и активирай набора
+          </button>
+        </form>
+        )}
+        {statusAt === "form" && status}
+        <Note>
+          Активирането променя общите графики на тази фирма. CSV оригиналите
+          остават непроменени. Възстановимите версии тук са само в този браузър и
+          профил; изтегляйте архив преди смяна на устройство. Сървърният архив на
+          отделни импорти е показан по-долу.
+        </Note>
+        {versions.length > 0 && (
+          <Collapsible
+            title="Архив на версиите"
+            count={versions.length}
+            hint="Всяко добавяне или качване пази предишното състояние."
+          >
+                  {(showAll ? versions : versions.slice(0, 3)).map((version) => (
+              <div className="am-record" key={version.id}>
+                <strong>{version.name}</strong>
+                <small>
+                  {version.created} · {version.source.label}
+                </small>
+                <div className="button-group">
+                  <button
+                    className="button subtle"
+                    disabled={busy}
+                    onClick={() => {
+                      if (confirmTranslated("Да възстановя тази версия за фирмата?"))
+                        void guarded(() =>
+                          apply(version.files, version.source, version.name),
+                        );
+                    }}
+                  >
+                    Активирай версията
+                  </button>
+                  <DownloadButton
+                    filename={`dataset-${version.id}.json`}
+                    data={version}
+                  />
+                </div>
+              </div>
+            ))}
+            {versions.length > 3 && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => setShowAll((v) => !v)}
+              >
+                {showAll ? "Покажи само последните 3" : `Покажи всички ${versions.length}`}
+              </button>
+            )}
+          </Collapsible>
+        )}
+      </Panel>
+      {children}
+        {preview && Object.keys(business.files).length > 0 && (
+          <Panel title="Активиране на проверения файл">
+          <div className="am-toolbar">
+            <label>
+              Период за активиране
+              <select
+                aria-label="Период за активиране"
+                value={slot}
+                onChange={(e) => setSlot(e.target.value as FileSlot)}
+              >
+                {fileSlots
+                  .filter((s) => s.kind === preview.kind)
+                  .map((s) => (
+                    <option key={s.key} value={s.key}>
+                      {s.label}
+                    </option>
+                  ))}
+              </select>
+            </label>
             <button
-              type="button"
-              className="text-button"
-              onClick={() => setShowAll((v) => !v)}
+              className="button primary"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  !confirmTranslated(
+                    "Да активирам този файл за всички потребители на избраната фирма?",
+                  )
+                )
+                  return;
+                void guarded(async () => {
+                  const files = await currentFiles();
+                  files[slot] = { name: preview.name, text: preview.text };
+                  await apply(
+                    files,
+                    {
+                      kind: "user",
+                      label: "Потребителски активиран набор",
+                      attribution:
+                        "Предоставен от фирмения администратор; произходът изисква проверка.",
+                      license: "User provided — verify rights",
+                    },
+                    preview.name,
+                  );
+                }, "file");
+              }}
             >
-              {showAll ? "Покажи само последните 3" : `Покажи всички ${versions.length}`}
+              Активирай проверения файл
             </button>
-          )}
-        </Collapsible>
-      )}
-    </Panel>
+          </div>
+          {statusAt === "file" && status}
+          </Panel>
+        )}
+    </>
   );
 }
 
 /** The shifts already in the factory's data, folded away until asked for. */
-function SavedShifts({ files }: { files: BusinessFiles }) {
+type SavedRow = ReturnType<typeof savedShifts>[number];
+export function SavedShifts({
+  files,
+  busy,
+  onRemove,
+}: {
+  files: BusinessFiles;
+  busy?: boolean;
+  /** Only administrators may take a wrong shift out. */
+  onRemove?: (slot: "beforeOee" | "afterOee", row: SavedRow) => void;
+}) {
   const [openRow, setOpenRow] = useState<string | null>(null);
-  const read = (period: "before" | "after") => {
+  // Parsed once per data set, not on every key typed in the form above.
+  const rows = useMemo(() => {
+    const read = (period: "before" | "after") => {
     try {
       return savedShifts(files[`${period}Oee`]?.text).map((r) => ({
         ...r,
@@ -550,13 +666,13 @@ function SavedShifts({ files }: { files: BusinessFiles }) {
     } catch {
       return [];
     }
-  };
-  const rows = [...read("before"), ...read("after")];
+    };
+    return [...read("before"), ...read("after")];
+  }, [files]);
   if (!rows.length) return null;
   const hasAfter = rows.some((r) => r.period === "after");
   const min = (seconds: number) =>
     `${Math.round(seconds / 60).toLocaleString("bg-BG")} мин.`;
-  const pc = (v: number) => `${(v * 100).toFixed(1)} %`;
   const day = (iso: string) => iso.split("-").reverse().join(".");
   return (
     <Collapsible
@@ -573,7 +689,7 @@ function SavedShifts({ files }: { files: BusinessFiles }) {
               {hasAfter && <th>Период</th>}
               <th>Произведени</th>
               <th>Годни</th>
-              <th>OEE</th>
+              <th>Ефективност</th>
               <th aria-label="Подробности" />
             </tr>
           </thead>
@@ -605,7 +721,7 @@ function SavedShifts({ files }: { files: BusinessFiles }) {
                     )}
                     <td>{r.total.toLocaleString("bg-BG")}</td>
                     <td>{r.good.toLocaleString("bg-BG")}</td>
-                    <td>{pc(r.oee)}</td>
+                    <td>{percent(r.oee)}</td>
                     <td>
                       <ChevronDown className="saved-chevron" size={14} />
                     </td>
@@ -613,22 +729,32 @@ function SavedShifts({ files }: { files: BusinessFiles }) {
                   {open && (
                     <tr className="saved-detail">
                       <td colSpan={hasAfter ? 7 : 6}>
+                        {onRemove && (
+                          <button
+                            type="button"
+                            className="button subtle"
+                            disabled={busy}
+                            onClick={() => onRemove(`${r.period}Oee`, r)}
+                          >
+                            <Trash2 size={14} /> Изтрий смяната
+                          </button>
+                        )}
                         <div className="saved-detail-grid">
                           <div>
                             <span>Наличност</span>
-                            <b>{pc(r.availability)}</b>
+                            <b>{percent(r.availability)}</b>
                           </div>
                           <div>
                             <span>Производителност</span>
-                            <b>{pc(r.performance)}</b>
+                            <b>{percent(r.performance)}</b>
                           </div>
                           <div>
                             <span>Качество</span>
-                            <b>{pc(r.quality)}</b>
+                            <b>{percent(r.quality)}</b>
                           </div>
                           <div>
-                            <span>OEE</span>
-                            <b>{pc(r.oee)}</b>
+                            <span>Ефективност</span>
+                            <b>{percent(r.oee)}</b>
                           </div>
                           <div>
                             <span>Работно време</span>
@@ -661,9 +787,13 @@ function SavedShifts({ files }: { files: BusinessFiles }) {
                             {stops.map((st) => (
                               <li key={st.sourceRow}>
                                 <span>
-                                  {st.start.slice(11)}–{st.end.slice(11)}
+                                  {wholeShift(st)
+                                    ? st.note.split(" · ")[0]
+                                    : `${st.start.slice(11)}–${st.end.slice(11)}`}
                                 </span>
-                                <strong>{st.location}</strong>
+                                {st.location !== "-" && (
+                                  <strong>{st.location}</strong>
+                                )}
                                 <span>{st.cause}</span>
                                 <b>{st.minutes} мин.</b>
                               </li>

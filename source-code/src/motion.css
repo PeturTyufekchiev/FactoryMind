@@ -28,6 +28,17 @@
 .password-toggle:hover {
   color: var(--text);
 }
+/* Their own colours: a palette may turn --green and --amber into its accent. */
+:root {
+  --good: #4fd08b;
+  --warn: #f5b84b;
+  --bad: #ff8f86;
+}
+:root[data-theme="light"] {
+  --good: #14693f;
+  --warn: #7d5000;
+  --bad: #a8231b;
+}
 .password-checklist {
   margin: 8px 0 4px;
   font-size: 13px;
@@ -45,21 +56,22 @@
   transition: background 0.25s;
 }
 .password-strength i.on {
-  background: var(--amber);
+  background: var(--bad);
 }
-.password-strength[data-level="4"] i.on {
-  background: var(--cyan);
+.password-strength:is([data-level="3"], [data-level="4"]) i.on {
+  background: var(--warn);
 }
 .password-strength[data-level="5"] i.on {
-  background: var(--green);
+  background: var(--good);
 }
 .password-checklist ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 5px 14px;
+  grid-template-columns: repeat(2, auto);
+  justify-content: start;
+  gap: 5px 18px;
   color: var(--muted);
 }
 .password-checklist li {
@@ -68,11 +80,11 @@
   gap: 7px;
   transition: color 0.2s;
 }
-.password-checklist li.met {
-  color: var(--text);
+.password-checklist.started li {
+  color: var(--bad);
 }
-.password-checklist li.met svg {
-  color: var(--green);
+.password-checklist li.met {
+  color: var(--good);
 }
 @media (prefers-reduced-motion: no-preference) {
   .password-toggle svg {
@@ -375,6 +387,11 @@ html.lite-motion .swap-icon > svg {
     animation: empty-arrive 0.32s 0.1s var(--ease-premium) backwards;
   }
 }
+@keyframes ring-fill {
+  from {
+    --ring: 0deg;
+  }
+}
 @keyframes empty-arrive {
   from {
     opacity: 0;
@@ -383,33 +400,303 @@ html.lite-motion .swap-icon > svg {
   }
 }
 
-/* Avatar fan (BusinessTeam): overlapping initials open like a fan on hover or focus, names appear above. */
-.avatar-fan {
-  display: flex;
-  flex-wrap: wrap;
-  row-gap: 6px;
-  padding: 6px 0 14px;
-  width: fit-content;
-  border-radius: 999px;
+/* Team circles (BusinessTeam): the ring has one arc per level of access, so it reads without colour. */
+@property --ring {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
 }
-.avatar-chip {
+.access-ring {
   position: relative;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
+  display: inline-grid;
+  flex: none;
   place-items: center;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  background: var(--surface2);
-  border: 2px solid var(--surface);
-  margin-left: -12px;
+  padding: 7px;
+  border-radius: 50%;
+}
+.access-ring::before {
+  --ring: calc(var(--arcs) * 120deg);
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--cyan) var(--ring),
+    color-mix(in srgb, var(--text) 20%, transparent) 0
+  );
+  mask:
+    radial-gradient(closest-side, #0000 calc(100% - 4px), #000 calc(100% - 3px)),
+    repeating-conic-gradient(#0000 0 5deg, #000 0 115deg, #0000 0 120deg);
+  mask-composite: intersect;
+}
+.access-ring.waiting::before {
+  background: none;
+  mask: none;
+  border: 2px dashed color-mix(in srgb, var(--text) 45%, transparent);
+}
+.access-ring > .member-photo {
+  border: 0;
+  background: color-mix(in srgb, var(--cyan) 9%, var(--surface));
+}
+.team-circles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 22px 10px;
+  margin: 6px 0 26px;
   padding: 0;
-  font-family: inherit;
+  list-style: none;
+}
+.team-circle {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 6px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
   cursor: pointer;
 }
-.avatar-chip > img,
+.team-circle:hover {
+  background: color-mix(in srgb, var(--cyan) 6%, transparent);
+}
+.team-circle:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.team-circle strong {
+  margin-top: 9px;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.team-circle small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.team-circle .team-you {
+  padding: 1px 9px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+}
+.team-requests {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+.team-requests h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.team-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.team-request > span:nth-child(2) {
+  display: grid;
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.team-request small,
+.team-code small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.team-request .action-row {
+  margin: 0;
+}
+.team-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.team-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.team-legend .access-ring {
+  padding: 0;
+}
+.team-legend .member-photo {
+  width: 20px;
+  height: 20px;
+  background: none;
+}
+.team-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.team-code > span {
+  display: grid;
+  flex: 1 1 240px;
+}
+.team-code > code {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.team-dialog-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+.team-dialog > h2,
+.member-dialog-head h2 {
+  margin-right: 34px;
+}
+/* The button that saves, and a refusal, stay in sight when the window is taller than the
+   screen. They cover the padding below too, or the list would show under them. */
+.member-dialog {
+  --pad: 28px;
+  padding: var(--pad);
+}
+.member-confirm {
+  position: sticky;
+  bottom: calc(-1 * var(--pad));
+  margin: 4px calc(-1 * var(--pad)) calc(-1 * var(--pad));
+  padding: 14px var(--pad) var(--pad);
+  background: linear-gradient(transparent, var(--surface) 14px);
+}
+.member-confirm > .glass-hold {
+  margin-top: 0;
+}
+.member-confirm > [role="alert"] + .glass-hold {
+  margin-top: 12px;
+}
+@media (max-width: 560px) {
+  .member-dialog {
+    --pad: 20px;
+  }
+  .member-dialog-head {
+    flex-wrap: nowrap;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .member-dialog-head .member-photo.large {
+    width: 62px;
+    height: 62px;
+    font-size: 20px;
+  }
+  .member-dialog h2 {
+    font-size: 19px;
+    margin-bottom: 4px;
+  }
+  .member-dialog h3 {
+    margin-top: 14px;
+  }
+  .ability-list {
+    gap: 3px;
+    font-size: 13px;
+  }
+}
+.role-picker {
+  display: flex;
+}
+/* The sliding plate passes under the words of the other roles. */
+.role-picker > button {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  justify-content: center;
+  padding-inline: 6px;
+}
+.role-picker > button[aria-pressed="true"] {
+  z-index: 0;
+  color: var(--cyan);
+}
+.role-picker > button[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -1px;
+  bottom: -1px;
+  left: -1px;
+  width: calc(100% + 2px);
+  border: 1px solid var(--cyan);
+  border-radius: inherit;
+  background: var(--surface3);
+}
+.ability-list li {
+  color: var(--text);
+}
+.ability-list li.none {
+  color: var(--muted);
+}
+.ability-list li.gained svg {
+  color: var(--good);
+}
+.ability-list li.lost svg {
+  color: var(--bad);
+}
+.ability-list li.lost > span:not(.sr-only) {
+  text-decoration: line-through;
+  text-decoration-color: var(--bad);
+}
+.team-dialog form > .button {
+  margin-top: 20px;
+  width: 100%;
+  justify-content: center;
+}
+.role-notice > .invite-text {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+/* The circle grows into the photo on the card. */
+:root[data-morph^="team-member"] .main-content {
+  view-transition-name: none;
+}
+:root[data-morph="team-member-new"] .member-dialog .access-ring {
+  view-transition-name: team-member;
+}
+::view-transition-group(team-member) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease-premium);
+}
+/* The bell grows into its window of notices (MaintenanceBell). */
+:root[data-morph^="bell-notices"] .main-content {
+  view-transition-name: none;
+}
+:root[data-morph="bell-notices-new"] .bell-notices {
+  view-transition-name: bell-notices;
+}
+::view-transition-group(bell-notices) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease-premium);
+}
+/* The bell stays in the bar; only the window grows, without a stretched icon over it. */
+::view-transition-old(bell-notices) {
+  display: none;
+}
+::view-transition-new(bell-notices) {
+  animation: none;
+}
 .member-photo > img {
   width: 100%;
   height: 100%;
@@ -443,34 +730,6 @@ html.lite-motion .swap-icon > svg {
   gap: 18px;
   margin-bottom: 20px;
   overflow-wrap: anywhere;
-}
-.avatar-chip:first-child {
-  margin-left: 0;
-}
-.avatar-chip.more {
-  color: var(--muted);
-}
-.avatar-fan:is(:hover, :focus-within) > .avatar-chip:not(:first-child) {
-  margin-left: 6px;
-}
-.avatar-chip[data-name]::after {
-  content: attr(data-name);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  translate: -50% 0;
-  white-space: nowrap;
-  padding: 3px 7px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  background: var(--text);
-  color: var(--surface);
-  opacity: 0;
-  pointer-events: none;
-}
-.avatar-chip:is(:hover, :focus-visible)::after {
-  opacity: 1;
 }
 
 /* Notice stack (maintenance Notifications): the newest sits on two edges; opening lets the rest drop in. */
@@ -506,22 +765,40 @@ html.lite-motion .swap-icon > svg {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .avatar-chip {
-    transition:
-      margin 0.22s calc(var(--i) * 25ms) var(--ease-spring),
-      translate 0.22s var(--ease-spring);
+  .access-ring::before {
+    transition: --ring 0.55s var(--ease-premium);
   }
-  .avatar-fan:is(:hover, :focus-within) > .avatar-chip:hover {
-    translate: 0 -3px;
+  .team-circle .member-photo {
+    transition: scale 0.3s var(--ease-spring);
   }
-  .avatar-chip[data-name]::after {
-    translate: -50% 4px;
-    transition:
-      opacity 0.15s,
-      translate 0.15s;
+  .team-circle:is(:hover, :focus-visible) .member-photo {
+    scale: 1.05;
   }
-  .avatar-chip:is(:hover, :focus-visible)::after {
-    translate: -50% 0;
+  .team-circles > li {
+    animation: empty-arrive 0.32s var(--ease-premium) backwards;
+  }
+  .team-circles > li .access-ring::before {
+    animation: ring-fill 0.7s 0.1s var(--ease-premium) backwards;
+  }
+  .ability-list li {
+    transition: color 0.25s calc(var(--i) * 18ms);
+    animation: empty-arrive 0.34s calc(0.12s + var(--i) * 22ms) var(--ease-premium)
+      backwards;
+  }
+  .ability-list li:is(.gained, .lost) svg {
+    animation: icon-morph 0.28s calc(var(--i) * 18ms) var(--ease-premium) backwards;
+  }
+  .bell-notices li {
+    animation: stack-drop 0.38s var(--ease-premium) backwards;
+  }
+  .bell-notices li:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .bell-notices li:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .bell-notices li:nth-child(n + 4) {
+    animation-delay: 120ms;
   }
   .am-stack-more:hover .am-stack-edge {
     translate: 0 2px;
@@ -555,6 +832,11 @@ html.lite-motion .swap-icon > svg {
     opacity: 0;
     translate: 0 -12px;
   }
+}
+
+/* The row lifts from its left end: from the middle, the handle slid from under the cursor and the drag did not start. */
+.machine-editor-list > li.machine-folder-row {
+  transform-origin: left center;
 }
 
 /* Drag lift: the grabbed item rises; rows open a gap where it will land (FactoryLayoutEditor, GridLayoutEditor, maintenance Calendar). */

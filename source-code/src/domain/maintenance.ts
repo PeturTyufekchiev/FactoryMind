@@ -391,3 +391,45 @@ export function jobConflict(
       Date.parse(j.due_at) > Date.parse(job.start_at!),
   );
 }
+
+/** Where each list of the maintenance page is read. Rows that do not carry the
+ * company themselves name the parent row that does; `money` is for administrators. */
+export const maintenanceLists = {
+  assets: { table: "asset_passports" },
+  incidents: { table: "asset_incidents" },
+  jobs: { table: "work_orders" },
+  parts: { table: "spare_parts" },
+  reservations: { table: "part_reservations", key: ["job_id", "part_id"], parent: "work_orders" },
+  observations: { table: "asset_observations", parent: "asset_passports" },
+  knowledge: { table: "maintenance_knowledge" },
+  notices: { table: "maintenance_notifications" },
+  reads: { table: "notification_reads", key: ["notification_id", "user_id"], parent: "maintenance_notifications" },
+  costs: { table: "maintenance_costs", key: ["job_id"], parent: "work_orders", money: true },
+  prices: { table: "part_prices", key: ["part_id"], parent: "spare_parts", money: true },
+  finance: { table: "asset_finance", key: ["asset_id"], parent: "asset_passports", money: true },
+  movements: { table: "stock_movements", parent: "spare_parts" },
+  purchases: { table: "purchase_requests" },
+  votes: { table: "knowledge_votes", key: ["knowledge_id", "user_id"], parent: "maintenance_knowledge" },
+} satisfies Record<string, { table: string; key?: string[]; parent?: string; money?: boolean }>;
+export type MaintenanceList = keyof typeof maintenanceLists;
+/** The lists each action changes in the database; proven in maintenance-lists.test.ts. */
+export const changedBy: Record<string, MaintenanceList[]> = {
+  save_asset_passport: ["assets", "finance"],
+  record_asset_observation: ["observations", "assets"],
+  register_asset_incident: ["incidents"],
+  save_work_order: ["jobs", "reservations"],
+  reserve_job_part: ["reservations"],
+  complete_work_order: ["jobs", "assets", "parts", "movements", "reservations", "costs"],
+  set_job_costs: ["costs"],
+  attach_work_order_file: [],
+  save_spare_part: ["parts", "prices"],
+  set_part_price_source: ["prices"],
+  move_spare_part: ["parts", "movements"],
+  request_spare_purchase: ["purchases"],
+  update_spare_purchase: ["purchases", "parts", "movements"],
+  publish_repair_knowledge: ["knowledge"],
+  confirm_repair_knowledge: ["knowledge"],
+  vote_repair_knowledge: ["votes"],
+  refresh_maintenance_alerts: ["notices"],
+  mark_maintenance_notification: ["reads"],
+};

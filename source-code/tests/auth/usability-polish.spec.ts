@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockOperator } from "./fixtures";
+import { mockOperator, openSettings } from "./fixtures";
 
 test("custom theme stays last and machine folders expand without losing draft edits", async ({
   page,
@@ -9,6 +9,7 @@ test("custom theme stays last and machine folders expand without losing draft ed
   await expect(page.locator(".appearance-choice").last()).toContainText(
     "Собствена тема",
   );
+  await openSettings(page, "line");
   const folders = page.locator(".machine-folder-toggle");
   await expect(folders).toHaveCount(6);
   await expect(folders.first()).toHaveAttribute("aria-expanded", "true");
@@ -37,6 +38,7 @@ test("custom theme stays last and machine folders expand without losing draft ed
       path: test.info().outputPath("machine-folders.png"),
       animations: "disabled",
     });
+  await page.locator(".settings-tabs button").first().click();
   await page
     .getByLabel("Език на интерфейса", { exact: true })
     .selectOption("en");
@@ -88,7 +90,7 @@ test("zoomed 3D camera pans with drag and trackpad and preserves machine selecti
   );
   await expect(page.locator(".clock strong")).toHaveText("00:00");
 });
-for (const role of ["operator", "editor", "administrator"] as const)
+for (const role of ["editor", "administrator"] as const)
   test(`new ${role} lands in training, can skip and is not redirected again`, async ({
     page,
   }) => {
@@ -112,10 +114,10 @@ for (const role of ["operator", "editor", "administrator"] as const)
     await expect(page).toHaveURL(/#overview$/);
     await page.reload();
     await expect(page).toHaveURL(/#overview$/);
-    // Help pages sit in a folded "Помощ" group in the sidebar.
+    // Help pages sit behind "Още" in the sidebar.
     await page
       .getByRole("navigation")
-      .getByRole("button", { name: "Помощ", exact: true })
+      .getByRole("button", { name: "Още", exact: true })
       .click();
     await page
       .getByRole("navigation")
@@ -130,7 +132,7 @@ test("new user can start training and the onboarding choice is sent only as pers
 }) => {
   await mockOperator(
     page,
-    "operator",
+    "editor",
     "00000000-0000-4000-a000-000000000099",
     true,
     true,

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FactoryAbout } from "./components/FactoryAbout";
 import { Users } from "lucide-react";
 import { WorkspaceOnboarding } from "./components/WorkspaceOnboarding";
@@ -23,7 +24,6 @@ import {
 import { usePlatformOwner } from "./lib/platform";
 import { emptyParsed } from "./domain/onboarding";
 import { useFirstRun } from "./lib/first-run";
-import { useBootLoading } from "./lib/boot-loading";
 import { alphabetical } from "./lib/choice-order";
 import { LoadingMark } from "./components/InteractionMotion";
 import { LoadingScreen, SplashFlight } from "./components/SplashFlight";
@@ -42,8 +42,9 @@ import { MaintenanceBell } from "./components/maintenance/Notifications";
 import { EquipmentGate } from "./components/EquipmentGate";
 import { Appearance, restoreAppearance } from "./components/Appearance";
 import { DangerZone } from "./components/DangerZone";
+import { AUTO_DRAFT, readDrafts } from "./lib/shift-drafts";
 import { flushSync } from "react-dom";
-import { useEffect, useState, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useState, useMemo, useRef } from "react";
 import { useNavHint } from "./components/NavHint";
 import type { User } from "@supabase/supabase-js";
 import {
@@ -56,6 +57,7 @@ import {
   Database,
   BookOpen,
   Settings2,
+  Wrench,
   Search,
   Cpu,
   Palette,
@@ -63,6 +65,8 @@ import {
   ChevronUp,
   ArrowUpRight,
   ChevronsUpDown,
+  ClipboardList,
+  Ellipsis,
   PanelLeftClose,
   PanelLeftOpen,
   Sun,
@@ -106,6 +110,8 @@ import { Panel, Field, Note, download } from "./components/ui";
 import { supabase, can, canViewPage, roleLabels, type Role } from "./lib/auth";
 import { Brand, Login, PasswordChangeForm } from "./components/AuthForms";
 import { CookieSettings } from "./components/Cookies";
+import { LegalLink } from "./components/Legal";
+import { LEGAL_PAGES } from "./domain/terms";
 import {
   MfaChallenge,
   PasswordRecovery,
@@ -135,13 +141,26 @@ import {
 import { PortfolioOverview } from "./components/PortfolioOverview";
 import { BusinessWizard } from "./components/BusinessWizard";
 import { BusinessTeam } from "./components/BusinessTeam";
-import { useBusinesses, type Business } from "./lib/businesses";
+import { MissingShifts, ShiftEntry } from "./components/ShiftEntry";
+import { LETTER_SENT, WeeklyEmailSwitch } from "./components/WeeklyEmailSwitch";
+import { ShiftQr } from "./components/ShiftQr";
+import { missingShifts, type WantedShift } from "./domain/manual-entry";
+import {
+  useBusinesses,
+  type Business,
+  type OpenBusiness,
+} from "./lib/businesses";
 import {
   parseBusinessFiles,
   validateBusinessProfileData,
   type BusinessFiles,
 } from "./domain/onboarding";
-import { usePageMotion, transitionWorkspace, revealFrom } from "./lib/motion";
+import {
+  usePageMotion,
+  prefersReducedMotion,
+  transitionWorkspace,
+  revealFrom,
+} from "./lib/motion";
 import {
   applyLayout,
   settingsFromProfile,
@@ -150,24 +169,24 @@ import {
 } from "./domain/layout";
 
 const nav = [
-  { id: "overview", name: "Обзор", hint: "Цялата фабрика на един екран", icon: LayoutDashboard, group: "analysis" },
-  { id: "simulator", name: "Фабричен симулатор", hint: "Пусни линията и виж къде засяда", icon: Factory, group: "simulation" },
-  { id: "scenarios", name: "Scenario Lab", hint: "Сравни „ами ако“ сценарии", icon: FlaskConical, group: "simulation" },
-  { id: "analytics", name: "Производствен анализ", hint: "Производителност, OEE и загуби", icon: ChartNoAxesCombined, group: "analysis" },
+  { id: "overview", name: "Обзор", hint: "Къде губите най-много и какво да направите", icon: LayoutDashboard, group: "main" },
+  { id: "data", name: "Смени", hint: "Въведи смяна и виж записаните", icon: ClipboardList, group: "main" },
+  { id: "team", name: "Екип", hint: "Хора, роли и покани", icon: Users, group: "main" },
+  { id: "maintenance", name: "Сервиз", hint: "Машини, ремонти и резервни части", icon: Wrench, group: "main" },
+  { id: "analytics", name: "Производствен анализ", hint: "Ефективност, качество и загуби", icon: ChartNoAxesCombined, group: "analysis" },
   { id: "diagnostics", name: "Диагностика", hint: "Открий тесните места и причините", icon: Activity, group: "analysis" },
   { id: "finance", name: "Финансов анализ", hint: "Разходи, печалба и възвръщаемост", icon: CircleDollarSign, group: "analysis" },
-  { id: "data", name: "Център за данни", hint: "Качи и провери данните на фабриката", icon: Database, group: "data" },
-  { id: "team", name: "Екип", hint: "Хора, роли и покани", icon: Users, group: "data" },
+  { id: "simulator", name: "Фабричен симулатор", hint: "Пусни линията и виж къде засяда", icon: Factory, group: "simulation" },
+  { id: "scenarios", name: "Scenario Lab", hint: "Сравни „ами ако“ сценарии", icon: FlaskConical, group: "simulation" },
   { id: "methodology", name: "Методология", hint: "Как смятаме резултатите", icon: BookOpen, group: "help" },
-  { id: "maintenance", name: "Оборудване и сервиз", hint: "Машини, ремонти и резервни части", icon: Settings2, group: "data" },
   { id: "training", name: "Първи стъпки", hint: "Кратко въведение стъпка по стъпка", icon: GraduationCap, group: "help" },
   { id: "about", name: "За FactoryMind", hint: "Какво е FactoryMind и за кого е", icon: Info, group: "help" },
 ];
-/** The sidebar shows the pages in these groups; Help starts folded. */
+/** The daily pages stay in sight; the other groups open under „Още“. */
 const navGroups = [
+  { id: "main", label: "" },
   { id: "analysis", label: "Анализ" },
   { id: "simulation", label: "Симулация" },
-  { id: "data", label: "Данни и екип" },
   { id: "help", label: "Помощ" },
 ] as const;
 function route() {
@@ -178,7 +197,6 @@ function route() {
 }
 export default function App() {
   const { language } = useContext(LocaleContext);
-  const bootLoading = useBootLoading();
   const [page, setPage] = useState(route);
   const [mobile, setMobile] = useState(false);
   // The app always opens with the menu collapsed; expanding lasts for the visit.
@@ -210,9 +228,8 @@ export default function App() {
     } else setNavCollapsed(true);
   };
   const navHint = useNavHint(navCollapsed);
-  // null: Help opens by itself when the menu has room for it, folds when it does not.
-  const [helpOpen, setHelpOpen] = useState<boolean | null>(null);
-  const [helpRoom, setHelpRoom] = useState(false);
+  // null: folded for a company, open in the public demo, which is there to look around.
+  const [moreChoice, setMoreOpen] = useState<boolean | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   // The menu mounts only after the session check, so measure it when it does.
   const [navElement, setNavElement] = useState<HTMLElement | null>(null);
@@ -267,6 +284,9 @@ export default function App() {
   const activeBusiness = businesses.items.find(
     (b) => b.profile.id === baseFactory.id,
   );
+  const openBusiness = activeBusiness?.files
+    ? (activeBusiness as OpenBusiness)
+    : undefined;
   // The active company's reference point, its history and editors' proposals.
   const companyBaseline = useCompanyBaseline(activeBusiness, businesses);
   const appearanceScope = activeBusiness?.id ?? baseFactory.id;
@@ -293,6 +313,7 @@ export default function App() {
     if (appearanceReady) restoreAppearance(user?.id, appearanceScope);
   }, [user?.id, appearanceScope, appearanceReady]);
   const accessRole = activeBusiness?.role ?? role;
+  const moreOpen = moreChoice ?? !activeBusiness;
   function measureNavScroll() {
     const element = navRef.current;
     if (!element) return;
@@ -303,18 +324,6 @@ export default function App() {
     setNavScroll((current) =>
       current.up === next.up && current.down === next.down ? current : next,
     );
-    // Room is judged with Help folded, so opening it never flips the answer.
-    const last = element.lastElementChild;
-    if (!last) return;
-    const helpItems = [
-      ...element.querySelectorAll('[data-group="help"] .nav-item'),
-    ].reduce((sum, item) => sum + item.getBoundingClientRect().height + 4, 0);
-    const used =
-      last.getBoundingClientRect().bottom -
-      element.getBoundingClientRect().top +
-      element.scrollTop -
-      helpItems;
-    setHelpRoom(element.clientHeight - used >= 3 * 48 + 24);
   }
   useEffect(() => {
     const element = navElement;
@@ -330,7 +339,7 @@ export default function App() {
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [navElement, accessRole, mobile, page, helpOpen, navCollapsed]);
+  }, [navElement, accessRole, mobile, page, moreOpen, navCollapsed]);
   const branding = useBusinessBranding(
     activeBusiness,
     baseFactory.id,
@@ -343,7 +352,9 @@ export default function App() {
       profileFor === user?.id &&
       businesses.status !== "loading" &&
       (!supabase || !!activeBusiness) &&
-      !!accessRole,
+      !!accessRole &&
+      // An operator starts with the shift; the training stays in the menu.
+      (!activeBusiness || accessRole !== "operator"),
     () => {
       window.location.hash = "training";
       setPage("training");
@@ -363,6 +374,17 @@ export default function App() {
     setAchievementOwner(user?.id ?? null, user?.user_metadata?.factorymind_badges_v1);
   }, [user?.id]);
   useEffect(() => notePageVisit(page), [page, user?.id]);
+  // An operator comes to enter a shift, everyone else for the overview.
+  const landedFor = useRef("");
+  useLayoutEffect(() => {
+    if (!user || !activeBusiness || !accessRole || landedFor.current === user.id)
+      return;
+    landedFor.current = user.id;
+    if (accessRole === "operator" && !window.location.hash) {
+      window.history.replaceState(null, "", "#data");
+      setPage("data");
+    }
+  }, [user?.id, activeBusiness, accessRole]);
   // Each visit to the simulator or Scenario Lab shows the base-machine notice
   // once; staying on the page and editing values does not.
   const [gateVisit, setGateVisit] = useState(0);
@@ -378,6 +400,9 @@ export default function App() {
   const [historicalFactoryId, setHistoricalFactoryId] = useState("");
   const historicalSource = useRef("");
   const [settingsTarget, setSettingsTarget] = useState<string | null>(null);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("me");
+  const [wanted, setWanted] = useState<WantedShift | null>(null);
+  const [skips, setSkips] = useState(0);
   const [historicalData, setHistorical] = useState<Historical | null>(null);
   const [dataError, setDataError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -464,14 +489,21 @@ export default function App() {
     setWizard(false);
     navigate("overview");
   }
-  useEffect(() => {
-    const id = new URLSearchParams(
-      window.location.hash.split("?")[1] ?? "",
-    ).get("workspace");
-    const match = businesses.items.find((b) => b.id === id);
-    if (match) setFactoryId(match.profile.id);
-  }, [businesses.items]);
-  const historical = historicalFactoryId === factory.id ? historicalData : null;
+  // A link opens its factory once, so a later choice stays. It is followed while
+  // rendering: an effect would first load the data of the previous factory.
+  const [linkFollowed, setLinkFollowed] = useState<string | null>(null);
+  const linkId = new URLSearchParams(
+    window.location.hash.split("?")[1] ?? "",
+  ).get("workspace");
+  const linked = businesses.items.find((b) => b.id === linkId);
+  if (linkId !== linkFollowed && (!linkId || linked)) {
+    setLinkFollowed(linkId);
+    if (linked) setFactoryId(linked.profile.id);
+  }
+  const historical =
+    historicalFactoryId === factory.id && activeBusiness?.files !== null
+      ? historicalData
+      : null;
   const containsSynthetic = useMemo(
     () =>
       historical
@@ -489,18 +521,32 @@ export default function App() {
     setScenarioName(null);
     setFrom("");
     setTo("");
+    setWanted(null);
     localStorage.setItem("factorymind.active-factory", factory.id);
   }, [factory]);
   useEffect(() => {
-    if (page === "settings" && settingsTarget) {
+    if (settingsTarget) {
       const target = document.getElementById(settingsTarget);
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-        target.focus({ preventScroll: true });
+      const tab = target?.closest<HTMLElement>("[data-settings-tab]")?.dataset
+        .settingsTab as SettingsTab | undefined;
+      if (tab && tab !== settingsTab) {
+        setSettingsTab(tab); // runs again once the section is on the screen
+      } else if (target) {
+        // Entering shifts starts in the first number that is still missing.
+        const missing = [
+          ...target.querySelectorAll<HTMLInputElement>(
+            ".entry-card.open input[inputmode=decimal], .shift-numbers input",
+          ),
+        ].find((input) => !input.value);
+        (missing ?? target).scrollIntoView({
+          behavior: "smooth",
+          block: missing ? "center" : "start",
+        });
+        (missing ?? target).focus({ preventScroll: true });
         setSettingsTarget(null);
       }
     }
-  }, [page, settingsTarget, historical]);
+  }, [page, settingsTarget, settingsTab, historical]);
 
   useEffect(() => {
     const listener = () => setPage(route());
@@ -510,13 +556,23 @@ export default function App() {
   useEffect(() => {
     let active = true;
     setDataError("");
+    // Until a company is open there is no page to show these files on.
+    if (supabase && !activeBusiness) return;
     // A save returns the same factory with a new revision: keep the page up
     // while its data reloads, or every open form and message on it is lost.
     const source = `${activeBusiness?.id ?? "reference"}:${factory.id}`;
     if (historicalSource.current !== source) setHistorical(null);
     historicalSource.current = source;
-    (activeBusiness && Object.keys(activeBusiness.files).length
-      ? Promise.resolve(parseBusinessFiles(activeBusiness.files))
+    if (activeBusiness && !activeBusiness.files) {
+      businesses.loadFiles(activeBusiness).catch((e) => {
+        if (active) setDataError(e.message);
+      });
+      return () => {
+        active = false;
+      };
+    }
+    (openBusiness && Object.keys(openBusiness.files).length
+      ? Promise.resolve(parseBusinessFiles(openBusiness.files))
       : activeBusiness?.profile.id.startsWith("firm-")
         ? Promise.resolve({
             before: {
@@ -710,7 +766,9 @@ export default function App() {
     setDisplayName("");
     setMobile(false);
   }
-  if (bootLoading || !authReady)
+  const shiftFile = openBusiness?.files.beforeOee?.text;
+  const notEntered = useMemo(() => missingShifts(shiftFile), [shiftFile]);
+  if (!authReady)
     return <LoadingScreen>Проверка на сесията…</LoadingScreen>;
   if (supabase && user && recovering)
     return <PasswordRecovery onDone={() => setRecovering(false)} />;
@@ -741,9 +799,173 @@ export default function App() {
   const shifts = selected ? filterDates(selected.shifts.data, from, to) : [];
   const stops = selected ? filterDates(selected.stops.data, from, to) : [];
   const isHistorical = ["overview", "analytics", "diagnostics"].includes(page);
+  const noShifts =
+    !!historical &&
+    !historical.before.shifts.data.length &&
+    !historical.after.shifts.data.length;
+  const canEnterShifts = !!activeBusiness && !!accessRole;
+  // Typed while the company waited for approval, or left unfinished.
+  const typedShifts =
+    noShifts &&
+    canEnterShifts &&
+    !!user &&
+    readDrafts(user.id, activeBusiness.id).some((d) => d.id === AUTO_DRAFT);
+  const enterShifts = () => {
+    navigate("data");
+    setSettingsTarget("shift-entry");
+  };
+  // shortcut: "we did not work" is remembered on this device only, share it when factories ask.
+  const daysOffKey = `factorymind.days-off.${activeBusiness?.id}`;
+  const daysOff = localStorage.getItem(daysOffKey) ?? "";
+  const missing = notEntered.filter(
+    (s) => !daysOff.includes(`${s.date}${s.shift};`),
+  );
   const props = historical
     ? { shifts, stops, all: historical, period, onNavigate: navigate }
     : null;
+  const trainingInvite = page === "overview" &&
+    !training.complete &&
+    !training.active && (
+              <div className="training-invite">
+                <GraduationCap size={22} />
+                <div>
+                  <strong>За първи път във FactoryMind?</strong>
+                  <span>
+                    Минете от данните до първата симулация с кратко обучение.
+                  </span>
+                </div>
+                <button
+                  className="button subtle"
+                  onClick={() => navigate("training")}
+                >
+                  Първи стъпки <ArrowUpRight size={14} />
+                </button>
+              </div>
+    );
+  // Over the charts it filters; on the overview it waits under „Виж подробно“.
+  const filterBar = isHistorical && historical && (
+    <>
+              <div className="filterbar">
+                {(!activeBusiness ||
+                  historical.after.shifts.data.length > 0 ||
+                  historical.after.stops.data.length > 0) && (
+                <div className="segmented" aria-label="Избор на набор">
+                  <button
+                    className={period === "before" ? "active" : ""}
+                    onClick={() => {
+                      setPeriod("before");
+                      setFrom("");
+                      setTo("");
+                    }}
+                  >
+                    {factory.datasets.before.label}
+                  </button>
+                  <button
+                    className={period === "after" ? "active" : ""}
+                    onClick={() => {
+                      setPeriod("after");
+                      setFrom("");
+                      setTo("");
+                    }}
+                  >
+                    {factory.datasets.after.label}
+                  </button>
+                </div>
+                )}
+                <button
+                  type="button"
+                  className="button subtle filter-toggle"
+                  aria-expanded={filtersOpen}
+                  onClick={() => setFiltersOpen((open) => !open)}
+                >
+                  <SlidersHorizontal size={14} /> Филтри
+                  {(from || to) && <span className="filter-dot" />}
+                </button>
+                <div className={`filter-extra ${filtersOpen ? "open" : ""}`}>
+                <div className="date-filters">
+                  <label>
+                    <span>От</span>
+                    <input
+                      type="date"
+                      aria-label="Начална дата"
+                      value={from}
+                      onChange={(e) => setFrom(e.target.value)}
+                    />
+                  </label>
+                  <span className="muted">—</span>
+                  <label>
+                    <span>До</span>
+                    <input
+                      type="date"
+                      aria-label="Крайна дата"
+                      value={to}
+                      onChange={(e) => setTo(e.target.value)}
+                    />
+                  </label>
+                  {(from || to) && (
+                    <button
+                      className="icon-button"
+                      aria-label="Изчисти датите"
+                      onClick={() => {
+                        setFrom("");
+                        setTo("");
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+                <button
+                  className="button subtle export-button"
+                  onClick={() =>
+                    download(
+                      "factorymind-historical-report.json",
+                      JSON.stringify(
+                        {
+                          period,
+                          from,
+                          to,
+                          factory: factory.name,
+                          provenance: factory.source,
+                          dataset: factory.datasets[period].oee,
+                          metrics: metrics(shifts),
+                          diagnostics: diagnostics(stops),
+                        },
+                        null,
+                        2,
+                      ),
+                    )
+                  }
+                >
+                  <Download size={14} /> Експорт
+                </button>
+                <button
+                  className="button subtle"
+                  onClick={() =>
+                    download(
+                      `factorymind-report-${factory.id}.html`,
+                      factoryReport(
+                        factory,
+                        shifts,
+                        stops,
+                        { period: factory.datasets[period].label, from, to },
+                        language === "en",
+                      ),
+                      "text/html;charset=utf-8",
+                    )
+                  }
+                >
+                  <FileText size={14} /> Обобщен отчет
+                </button>
+                </div>
+              </div>
+              <div className="dataset-context">
+                {shifts.length
+                  ? `${openBusiness?.files[`${period}Oee`]?.name ?? factory.datasets[period].oee.split("/").pop()} · ${shifts[0].date} — ${shifts[shifts.length - 1].date}`
+                  : "Няма смени в избрания период"}
+              </div>
+    </>
+  );
   const simProps = {
     companyBaseline,
     config,
@@ -855,6 +1077,7 @@ export default function App() {
               aria-label="Основна навигация"
             >
               {navGroups.map((group) => {
+                const main = group.id === "main";
                 const items = nav.filter(
                   (n) =>
                     n.group === group.id &&
@@ -862,46 +1085,50 @@ export default function App() {
                     (n.id !== "team" || !!activeBusiness),
                 );
                 if (!items.length) return null;
-                const folded =
-                  group.id === "help" &&
-                  !(helpOpen ?? helpRoom) &&
-                  !navCollapsed &&
-                  !items.some((n) => n.id === page);
+                // Folded, „Още“ still shows the page that is open.
+                const shown = (id: string) => main || moreOpen || id === page;
                 return (
                   <div
-                    className="nav-group"
+                    className={`nav-group ${items.some((n) => shown(n.id)) ? "" : "folded"}`}
                     key={group.id}
-                    data-group={group.id}
                   >
-                    {group.id === "help" ? (
+                    {!main && (
+                      <NavFold shown={moreOpen}>
+                        <div className="nav-group-label">{group.label}</div>
+                      </NavFold>
+                    )}
+                    {items.map(({ id, name, hint, icon: Icon }) => (
+                      <NavFold key={id} shown={shown(id)}>
+                      <button
+                        className={`nav-item ${page === id ? "active" : ""}`}
+                        onClick={() => navigate(id)}
+                        aria-current={page === id ? "page" : undefined}
+                        {...navHint.bind(name, hint, page === id)}
+                      >
+                        <Icon size={18} />
+                        <span>{name}</span>
+                        {id === "scenarios" && (
+                          <span className="nav-new">LAB</span>
+                        )}
+                      </button>
+                      </NavFold>
+                    ))}
+                    {main && (
                       <button
                         type="button"
-                        className="nav-group-label foldable"
-                        aria-expanded={!folded}
-                        onClick={() => setHelpOpen((v) => !(v ?? helpRoom))}
+                        className="nav-item nav-more"
+                        aria-expanded={moreOpen}
+                        onClick={() => setMoreOpen(!moreOpen)}
+                        {...navHint.bind(
+                          "Още",
+                          "Анализи, симулатор, Scenario Lab и помощ",
+                        )}
                       >
-                        {group.label}
-                        <ChevronDown size={12} />
+                        <Ellipsis size={18} />
+                        <span>Още</span>
+                        <ChevronDown size={14} />
                       </button>
-                    ) : (
-                      <div className="nav-group-label">{group.label}</div>
                     )}
-                    {!folded &&
-                      items.map(({ id, name, hint, icon: Icon }) => (
-                        <button
-                          key={id}
-                          className={`nav-item ${page === id ? "active" : ""}`}
-                          onClick={() => navigate(id)}
-                          aria-current={page === id ? "page" : undefined}
-                          {...navHint.bind(name, hint, page === id)}
-                        >
-                          <Icon size={18} />
-                          <span>{name}</span>
-                          {id === "scenarios" && (
-                            <span className="nav-new">LAB</span>
-                          )}
-                        </button>
-                      ))}
                   </div>
                 );
               })}
@@ -1071,7 +1298,7 @@ export default function App() {
                     ? activeBusiness.id
                     : undefined
                 }
-                onOpen={() => navigate("maintenance?tab=alerts")}
+                onAll={() => navigate("maintenance?tab=alerts")}
               />
               <ProfileMenu
                 logo={branding.logo}
@@ -1100,40 +1327,50 @@ export default function App() {
             tabIndex={-1}
             key={factory.id}
           >
-            {page === "overview" && !training.complete && !training.active && (
+            {isHistorical && noShifts && canEnterShifts && (
               <div className="training-invite">
-                <GraduationCap size={22} />
+                <Database size={22} />
                 <div>
-                  <strong>За първи път във FactoryMind?</strong>
+                  <strong>
+                    {typedShifts
+                      ? "Смените, които въведохте, ви чакат."
+                      : "Фабриката още няма въведени смени."}
+                  </strong>
                   <span>
-                    Минете от данните до първата симулация с кратко обучение.
+                    {typedShifts
+                      ? "Прегледайте ги и ги добавете. Графиките ще се появят веднага."
+                      : accessRole === "administrator"
+                        ? "Попълнете една смяна или поставете редове от Excel и графиките ще се появят веднага."
+                        : "Въведете вашата смяна и графиките ще се появят веднага."}
                   </span>
                 </div>
                 <button
-                  className="button subtle"
-                  onClick={() => navigate("training")}
+                  className="button primary"
+                  onClick={enterShifts}
                 >
-                  Първи стъпки <ArrowUpRight size={14} />
+                  {typedShifts ? "Към смените" : "Въведи първата смяна"}{" "}
+                  <ArrowUpRight size={14} />
                 </button>
               </div>
             )}
-            {page === "overview" && (
-              <PortfolioOverview
-                businesses={businesses.items}
-                active={factory.id}
-                onSelect={setFactoryId}
-              />
-            )}
+            {noShifts && trainingInvite}
             {activeBusiness && (
               <div className="business-context">
                 <span className="small-dot" />
-                <strong>
-                  {activeBusiness.storage === "cloud"
-                    ? "ФИРМЕНО ПРОСТРАНСТВО"
-                    : "ЛОКАЛНА ФАБРИКА"}
-                </strong>
+                {activeBusiness.storage === "local" && (
+                  <strong>ЛОКАЛНА ФАБРИКА</strong>
+                )}
                 <span>{factory.name}</span>
                 <span>{accessRole ? roleLabels[accessRole] : "Без вход"}</span>
+                {canEnterShifts && !noShifts && page !== "data" && (
+                  <button
+                    type="button"
+                    className="button subtle quick-shift"
+                    onClick={enterShifts}
+                  >
+                    <Plus size={14} /> Добави смяна
+                  </button>
+                )}
               </div>
             )}
             {firstRun.error && <Note tone="warning">{firstRun.error}</Note>}
@@ -1153,126 +1390,23 @@ export default function App() {
                 </Note>
               </div>
             )}
-            {isHistorical && historical && (
-              <div className="filterbar">
-                <div className="segmented" aria-label="Избор на набор">
-                  <button
-                    className={period === "before" ? "active" : ""}
-                    onClick={() => {
-                      setPeriod("before");
-                      setFrom("");
-                      setTo("");
-                    }}
-                  >
-                    {factory.datasets.before.label}
-                  </button>
-                  <button
-                    className={period === "after" ? "active" : ""}
-                    onClick={() => {
-                      setPeriod("after");
-                      setFrom("");
-                      setTo("");
-                    }}
-                  >
-                    {factory.datasets.after.label}
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className="button subtle filter-toggle"
-                  aria-expanded={filtersOpen}
-                  onClick={() => setFiltersOpen((open) => !open)}
-                >
-                  <SlidersHorizontal size={14} /> Филтри
-                  {(from || to) && <span className="filter-dot" />}
-                </button>
-                <div className={`filter-extra ${filtersOpen ? "open" : ""}`}>
-                <div className="date-filters">
-                  <label>
-                    <span>От</span>
-                    <input
-                      type="date"
-                      aria-label="Начална дата"
-                      value={from}
-                      onChange={(e) => setFrom(e.target.value)}
-                    />
-                  </label>
-                  <span className="muted">—</span>
-                  <label>
-                    <span>До</span>
-                    <input
-                      type="date"
-                      aria-label="Крайна дата"
-                      value={to}
-                      onChange={(e) => setTo(e.target.value)}
-                    />
-                  </label>
-                  {(from || to) && (
-                    <button
-                      className="icon-button"
-                      aria-label="Изчисти датите"
-                      onClick={() => {
-                        setFrom("");
-                        setTo("");
-                      }}
-                    >
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-                <button
-                  className="button subtle export-button"
-                  onClick={() =>
-                    download(
-                      "factorymind-historical-report.json",
-                      JSON.stringify(
-                        {
-                          period,
-                          from,
-                          to,
-                          factory: factory.name,
-                          provenance: factory.source,
-                          dataset: factory.datasets[period].oee,
-                          metrics: metrics(shifts),
-                          diagnostics: diagnostics(stops),
-                        },
-                        null,
-                        2,
-                      ),
-                    )
-                  }
-                >
-                  <Download size={14} /> Експорт
-                </button>
-                <button
-                  className="button subtle"
-                  onClick={() =>
-                    download(
-                      `factorymind-report-${factory.id}.html`,
-                      factoryReport(
-                        factory,
-                        shifts,
-                        stops,
-                        { period: factory.datasets[period].label, from, to },
-                        language === "en",
-                      ),
-                      "text/html;charset=utf-8",
-                    )
-                  }
-                >
-                  <FileText size={14} /> Обобщен отчет
-                </button>
-                </div>
-              </div>
+            {(page === "overview" || page === "data") && (
+              <MissingShifts
+                shifts={missing}
+                onPick={(shift) => {
+                  setWanted({ ...shift });
+                  enterShifts();
+                }}
+                onSkip={() => {
+                  localStorage.setItem(
+                    daysOffKey,
+                    notEntered.map((s) => `${s.date}${s.shift};`).join(""),
+                  );
+                  setSkips(skips + 1);
+                }}
+              />
             )}
-            {isHistorical && historical && (
-              <div className="dataset-context">
-                {factory.datasets[period].oee.split("/").pop()} ·{" "}
-                {shifts.length
-                  ? `${shifts[0].date} — ${shifts[shifts.length - 1].date}`
-                  : "Няма смени в избрания период"}
-              </div>
-            )}
+            {page !== "overview" && filterBar}
             {from && to && from > to && isHistorical && (
               <Note tone="error">
                 Началната дата трябва да е преди крайната.
@@ -1282,14 +1416,16 @@ export default function App() {
               accessRole === "administrator" && activeBusiness ? (
                 <>
                   <PageHeading
-                    eyebrow="ФИРМЕНО ПРОСТРАНСТВО"
+                    eyebrow="ХОРА И ДОСТЪП"
                     title="Екип"
-                    description="Управлявайте членове, покани и заявки за присъединяване."
+                    description="Натиснете човек, за да видите какво може и да смените ролята му."
                   />
                   <BusinessTeam
                     key={activeBusiness.id}
                     business={activeBusiness}
+                    userId={user?.id}
                   />
+                  <ShiftQr business={activeBusiness} />
                 </>
               ) : (
                 <Panel title="Достъп само за администратор на фабриката">
@@ -1302,6 +1438,17 @@ export default function App() {
               >
                 <MaintenancePage business={activeBusiness} userId={user?.id} />
               </Suspense>
+            ) : page === "data" &&
+              openBusiness &&
+              accessRole !== "administrator" ? (
+              <ShiftEntry
+                key={openBusiness.id}
+                business={openBusiness}
+                wanted={wanted}
+                onAdd={(shift, again, stop) =>
+                  businesses.addShift(openBusiness, shift, again, stop)
+                }
+              />
             ) : page === "about" ? (
               <AboutPage />
             ) : page === "training" ? (
@@ -1309,6 +1456,14 @@ export default function App() {
                 training={training}
                 role={accessRole}
                 firstVisit={firstRun.pending}
+                onEnterShifts={
+                  noShifts && canEnterShifts
+                    ? () => {
+                        firstRun.mark("skipped");
+                        enterShifts();
+                      }
+                    : undefined
+                }
                 onSkip={() => {
                   firstRun.mark("skipped");
                   navigate("overview");
@@ -1337,7 +1492,14 @@ export default function App() {
               </div>
             ) : (
               <>
-                {page === "overview" && props && <Overview {...props} />}
+                {page === "overview" && props && (
+                  <Overview
+                    {...props}
+                    canAddStops={!activeBusiness || accessRole === "administrator"}
+                    filters={filterBar}
+                    filtered={!!(from || to)}
+                  />
+                )}
                 {page === "analytics" && props && <Analytics {...props} />}
                 {page === "diagnostics" && props && <Diagnostics {...props} />}
                 {!canViewPage(accessRole, page) && (
@@ -1361,21 +1523,22 @@ export default function App() {
                 )}
                 {page === "data" && canViewPage(accessRole, page) && (
                   <DataManager
-                    business={activeBusiness}
+                    business={openBusiness}
                     owner={user?.id}
                     onActivate={
-                      activeBusiness
+                      openBusiness
                         ? (files, source) =>
                             businesses.activateFiles(
-                              activeBusiness,
+                              openBusiness,
                               files,
                               source,
                             )
                         : undefined
                     }
-                    files={activeBusiness?.files}
+                    files={openBusiness?.files}
                     all={historical}
                     role={accessRole}
+                    wanted={wanted}
                   />
                 )}
                 {page === "methodology" && <Methodology all={historical} />}
@@ -1384,15 +1547,19 @@ export default function App() {
                 {page === "finance" && canViewPage(accessRole, page) && (
                   <FinancePage {...simProps} />
                 )}
-                {page === "settings" && activeBusiness && (
-                  <FactoryAbout
-                    key={activeBusiness.id}
-                    business={activeBusiness}
-                    onReload={businesses.reload}
-                  />
-                )}
                 {page === "settings" && (
                   <Settings
+                    tab={settingsTab}
+                    setTab={setSettingsTab}
+                    about={
+                      activeBusiness && (
+                        <FactoryAbout
+                          key={activeBusiness.id}
+                          business={activeBusiness}
+                          onReload={businesses.reload}
+                        />
+                      )
+                    }
                     logo={branding.logo}
                     onSaveLogo={branding.save}
                     logoError={branding.error}
@@ -1414,12 +1581,26 @@ export default function App() {
                 )}
               </>
             )}
+            {page === "overview" && (
+              <PortfolioOverview
+                businesses={businesses.items}
+                active={factory.id}
+                onSelect={setFactoryId}
+              />
+            )}
+            {!noShifts && trainingInvite}
             <footer className="app-footer">
               <span>
                 <Factory size={13} /> FactoryMind <b>·</b> Simulate. Analyze.
                 Optimize.
               </span>
               <span>Изследвайте възможностите. Проверявайте допусканията.</span>
+              {LEGAL_PAGES && (
+                <span className="legal-links">
+                  <LegalLink page="terms">Общи условия</LegalLink>
+                  <LegalLink page="privacy">Политика за поверителност</LegalLink>
+                </span>
+              )}
             </footer>
           </main>
         </div>
@@ -1447,7 +1628,18 @@ export default function App() {
     </FactoryContext.Provider>
   );
 }
+/** A menu row that folds away and back instead of vanishing. */
+function NavFold({ shown, children }: { shown: boolean; children: ReactNode }) {
+  return (
+    <div className={`nav-fold ${shown ? "" : "folded"}`}>
+      <div>{children}</div>
+    </div>
+  );
+}
+type SettingsTab = "me" | "factory" | "line";
 function Settings({
+  tab,
+  setTab,
   logo,
   onSaveLogo,
   logoError,
@@ -1465,7 +1657,11 @@ function Settings({
   name,
   setName,
   onLogout,
+  about,
 }: {
+  tab: SettingsTab;
+  setTab: (tab: SettingsTab) => void;
+  about?: ReactNode;
   companyBaseline: CompanyBaseline | null;
   logo: BusinessLogo;
   onSaveLogo: (logo: BusinessLogo) => Promise<void>;
@@ -1500,8 +1696,28 @@ function Settings({
       <PageHeading
         eyebrow="ВАШЕТО РАБОТНО ПРОСТРАНСТВО"
         title="Настройки"
-        description="Профил, визуална среда и състояние на интеграцията."
+        description="Вашият профил, фабриката и линията."
       />
+      <nav className="segmented settings-tabs" aria-label="Раздели в настройките">
+        {(
+          [
+            ["me", "Моят профил"],
+            ["factory", "Фабрика"],
+            ["line", "Линия"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            className={tab === id ? "active" : ""}
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {/* Hidden, not removed: an unsaved line stays while another tab is open. */}
+      <div data-settings-tab="me" hidden={tab !== "me"}>
       <div className="two-columns">
         <Panel title="Визуална среда">
           <Field label="Тема">
@@ -1568,6 +1784,9 @@ function Settings({
           {message && <Note>{message}</Note>}
         </Panel>
       </div>
+      {LETTER_SENT && user && business?.role === "administrator" && (
+        <WeeklyEmailSwitch userId={user.id} />
+      )}
       <Appearance
         theme={theme}
         key={`${user?.id ?? "reference"}:${business?.id ?? factory.id}`}
@@ -1578,6 +1797,9 @@ function Settings({
       {user && <TwoFactorSettings />}
       <AchievementsPanel />
       <CookieSettings />
+      </div>
+      <div data-settings-tab="factory" hidden={tab !== "factory"}>
+      {about}
       {business && (
         <BusinessBranding
           logo={logo}
@@ -1587,30 +1809,13 @@ function Settings({
         />
       )}
       {logoError && <Note tone="warning">{logoError}</Note>}
-      <FactoryLayoutEditor
-        workspace={business?.storage === "cloud" ? business.id : undefined}
-        cloud={business?.storage === "cloud"}
-        profile={factory}
-        role={role}
-        onSave={onSaveLayout}
-        onReset={onResetLayout}
-      />
       <FactorySettings
         allowImport={!business}
         profile={factory}
         role={role}
         onImport={onImportFactory}
       />
-      {companyBaseline && (
-        <>
-          <BaselineProposals company={companyBaseline} />
-          <CompanyBaselineForm
-            company={companyBaseline}
-            baseline={factory.baseline}
-          />
-          <BaselineHistory company={companyBaseline} />
-        </>
-      )}
+      {!supabase && (
       <Panel title="Състояние на системата">
         <div className="stat-row">
           <span>Исторически данни</span>
@@ -1623,24 +1828,42 @@ function Settings({
         </div>
         <div className="stat-row">
           <span>Удостоверяване</span>
-          <span className={`badge ${supabase ? "success" : "amber"}`}>
-            {supabase ? "Supabase е конфигуриран" : "Очаква конфигурация"}
-          </span>
+          <span className="badge amber">Очаква конфигурация</span>
         </div>
-        {!supabase && (
-          <Note>
+        <Note>
             Това е референтен режим без удостоверяване. Достъпни са публичните
             исторически данни и локални симулации. За вход, роли и облачно
             записване задайте VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY,
             изпълнете миграцията и създайте профилите по ръководството.
-          </Note>
-        )}
+        </Note>
         <p className="muted micro">
           Изходният код съдържа SQL миграция и RLS правила. Наличието им не
           доказва, че са изпълнени или проверени на облачна база.
         </p>
       </Panel>
-      {user && (
+      )}
+      </div>
+      <div data-settings-tab="line" hidden={tab !== "line"}>
+      <FactoryLayoutEditor
+        workspace={business?.storage === "cloud" ? business.id : undefined}
+        cloud={business?.storage === "cloud"}
+        profile={factory}
+        role={role}
+        onSave={onSaveLayout}
+        onReset={onResetLayout}
+      />
+      {companyBaseline && (
+        <>
+          <BaselineProposals company={companyBaseline} />
+          <CompanyBaselineForm
+            company={companyBaseline}
+            baseline={factory.baseline}
+          />
+          <BaselineHistory company={companyBaseline} />
+        </>
+      )}
+      </div>
+      {user && tab !== "line" && (
         <DangerZone
           business={business}
           email={user.email ?? ""}

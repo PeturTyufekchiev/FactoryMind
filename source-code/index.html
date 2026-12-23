@@ -10,39 +10,44 @@
     />
     <title>FactoryMind — Simulate. Analyze. Optimize.</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/app-icon.png" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="FactoryMind" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <script>
       (function () {
         try {
-          // Signed out, the next screen is the sign-in page, which is always Onyx.
+          // Onyx: the sign-in page, and anyone signed in without a remembered look.
           var signedIn = Object.keys(localStorage).some(function (k) {
               return /^sb-.+-auth-token$/.test(k);
             }),
-            p = signedIn
-              ? JSON.parse(
-                  localStorage.getItem("factorymind.boot-palette.v1") || "null",
-                )
-              : {
-                  version: 1,
-                  theme: "dark",
-                  design: "onyx",
-                  scheme: "dark",
-                  colors: {
-                    "--bg": "#1f1f21",
-                    "--surface": "#28282a",
-                    "--surface2": "#28282a",
-                    "--surface3": "#232325",
-                    "--sidebar": "#232325",
-                    "--border": "#f5e8d355",
-                    "--text": "#efe9df",
-                    "--muted": "#efe9df",
-                    "--faint": "#efe9df",
-                    "--cyan": "#f5e8d3",
-                    "--theme-wash": "#f5e8d318",
-                    "--theme-button": "#101010",
-                    "--green": "#f5e8d3",
-                    "--amber": "#efe9df",
-                  },
-                },
+            p = (signedIn &&
+              JSON.parse(
+                localStorage.getItem("factorymind.boot-palette.v1") || "null",
+              )) || {
+              version: 1,
+              theme: "dark",
+              design: "onyx",
+              scheme: "dark",
+              colors: {
+                "--bg": "#1f1f21",
+                "--surface": "#28282a",
+                "--surface2": "#28282a",
+                "--surface3": "#232325",
+                "--sidebar": "#232325",
+                "--border": "#f5e8d355",
+                "--text": "#efe9df",
+                "--muted": "#efe9df",
+                "--faint": "#efe9df",
+                "--cyan": "#f5e8d3",
+                "--theme-wash": "#f5e8d318",
+                "--theme-button": "#101010",
+                "--green": "#f5e8d3",
+                "--amber": "#efe9df",
+              },
+            },
             r = document.documentElement;
           if (
             !p ||

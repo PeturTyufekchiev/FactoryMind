@@ -15,11 +15,11 @@ test("verified data, dataset switching and empty date filters", async ({
 }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Поглед върху производството." }),
+    page.getByRole("heading", { name: "Обзор." }),
   ).toBeVisible();
   await expect(
     page
-      .getByRole("region", { name: "Пулс на фабриката" })
+      .getByRole("region", { name: "Къде губите" })
       .getByText("64,3%", { exact: true }),
   ).toBeVisible();
   await expect
@@ -29,6 +29,9 @@ test("verified data, dataset switching and empty date filters", async ({
       ),
     )
     .toBeLessThanOrEqual(1);
+  // The chart and the filters wait behind one button.
+  await expect(page.locator(".recharts-area-curve")).toHaveCount(0);
+  await page.getByRole("button", { name: "Виж подробно", exact: true }).click();
   await expect(page.locator(".recharts-area-curve")).toBeVisible();
   await page.screenshot({
     path: test.info().outputPath("overview.png"),
@@ -37,7 +40,7 @@ test("verified data, dataset switching and empty date filters", async ({
   await page.getByRole("button", { name: "Преди LSS", exact: true }).click();
   await expect(
     page
-      .getByRole("region", { name: "Пулс на фабриката" })
+      .getByRole("region", { name: "Къде губите" })
       .getByText("59,1%", { exact: true }),
   ).toBeVisible();
   // On phones the dates are folded behind this button.
@@ -45,7 +48,9 @@ test("verified data, dataset switching and empty date filters", async ({
   if (await filters.isVisible()) await filters.click();
   await page.getByLabel("Начална дата").fill("2027-01-01");
   await expect(
-    page.getByText("Няма смени в избрания период", { exact: false }),
+    page
+      .getByRole("region", { name: "Къде губите" })
+      .getByText("Няма смени в избрания период"),
   ).toBeVisible();
 });
 test("factory flow, manual breakdown, reset and product balance", async ({
@@ -127,7 +132,7 @@ test("local CSV preview validates the real schema and prevents unauthorized impo
   page,
 }) => {
   await page.goto("/");
-  await navigate(page, "Център за данни");
+  await navigate(page, "Смени");
   await page
     .locator("input[type=file]")
     .setInputFiles(

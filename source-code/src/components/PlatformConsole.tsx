@@ -141,6 +141,7 @@ function CompanyCard({
             </span>
             <textarea
               rows={2}
+              required
               maxLength={500}
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -149,7 +150,7 @@ function CompanyCard({
           <div className="company-actions">
             <button
               className="button danger"
-              disabled={busy}
+              disabled={busy || !note.trim()}
               onClick={() =>
                 void run(() =>
                   action === "reject"

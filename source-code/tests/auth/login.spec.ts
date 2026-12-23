@@ -9,7 +9,7 @@ test("configured app requires real login and rejects invalid credentials", async
     page.getByRole("heading", { name: "Добре дошли отново." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Поглед върху производството." }),
+    page.getByRole("heading", { name: "Обзор." }),
   ).toHaveCount(0);
   await page
     .getByLabel("Имейл", { exact: true })
@@ -70,8 +70,14 @@ test("a line that cannot play leaves the still picture", async ({ page }) => {
 test("sign-in is always Onyx and gives the person's own look back (mocked Auth)", async ({
   page,
 }) => {
+  // A look saved earlier wins over the default, which is Onyx as well.
+  await page.addInitScript(
+    (id) => localStorage.setItem(`factorymind.design.${id}`, "command"),
+    "00000000-0000-4000-a000-000000000099",
+  );
   await mockOperator(page);
   const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-design", "command");
   const key = "sb-idlrxntzoposgxkbuknl-auth-token";
   const remembered = () =>
     page.evaluate(() => localStorage.getItem("factorymind.boot-palette.v1"));

@@ -121,6 +121,9 @@ export function normalizeNumber(value: string): number {
   if (!Number.isFinite(result)) throw Error("Числото трябва да е крайно.");
   return result;
 }
+/** Written by public.add_shift: the minutes of a whole shift, without the hour. */
+export const wholeShift = (r: { start: string; end: string; note: string }) =>
+  r.start === r.end && r.note.startsWith("Смяна");
 function timestamp(value: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(value);
   if (!m || Number(m[4]) > 23 || Number(m[5]) > 59)
@@ -250,7 +253,7 @@ function parse<T>(text: string, kind: DataKind): Parsed<T> {
           problem(
             sourceRow,
             "oee",
-            "Записаният OEE се разминава с A × P × Q над толеранса 0.0002.",
+            "Записаната ефективност (OEE) се разминава с A × P × Q над толеранса 0.0002.",
           );
         data.push({ ...n, date, sourceRow, ...provenance } as T);
       } else {
@@ -268,13 +271,14 @@ function parse<T>(text: string, kind: DataKind): Parsed<T> {
           end = timestamp(fields.end);
         if (end < start) throw Error("Краят на престоя е преди началото.");
         const delta = (Date.parse(end + "Z") - Date.parse(start + "Z")) / 60000;
-        if (Math.abs(delta - minutes) > 1.01)
+        const byShift = wholeShift({ start, end, note: fields.note });
+        if (Math.abs(delta - minutes) > 1.01 && !byShift)
           problem(
             sourceRow,
             "minutes",
             "Продължителността се разминава с времевите отметки.",
           );
-        if (!fields.location || fields.location === "-")
+        if ((!fields.location || fields.location === "-") && !byShift)
           problem(sourceRow, "location", "Неизвестна машина.");
         if (!fields.note)
           problem(

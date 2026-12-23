@@ -308,7 +308,7 @@ export function FactoryLine({
                   textAnchor="middle"
                   fontFamily="Inter, sans-serif"
                 >
-                  {String(i + 1).padStart(2, "0")} / {m.id.toUpperCase()}
+                  {String(i + 1).padStart(2, "0")}
                 </text>
               ) : (
                 <g
@@ -354,7 +354,7 @@ export function FactoryLine({
               <text
                 x="-21"
                 y="101"
-                fill={status.color}
+                className="line-name"
                 fontSize="10"
                 fontFamily="Inter, sans-serif"
               >

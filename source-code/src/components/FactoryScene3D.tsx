@@ -50,6 +50,14 @@ export function FactoryScene3D({
     setZoom(0.8);
     setPan({ x: 0, y: 0 });
   }
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const node = viewport.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => setWidth(node.clientWidth));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     const node = viewport.current;
     if (!node) return;
@@ -77,7 +85,10 @@ export function FactoryScene3D({
   const [rotation, setRotation] = useState(0),
     [tilt, setTilt] = useState(52),
     [zoom, setZoom] = useState(0.8);
-  const fit = Math.min(1, 740 / geometry.width, 550 / geometry.height) * zoom;
+  // On a phone the line stays readable and is panned instead of shrunk.
+  const fit =
+    Math.min(1, Math.max(740, width) / geometry.width, 550 / geometry.height) *
+    zoom;
   const [modelsReady, setModelsReady] = useState(false);
   const moving = animate && !prefersReducedMotion();
   // The floor and the machine labels are two layers with the models between them.
@@ -94,12 +105,14 @@ export function FactoryScene3D({
         <div className="segmented" aria-label="Режим на 3D камерата">
           <button
             aria-pressed={cameraMode === "pan"}
+            className={cameraMode === "pan" ? "active" : ""}
             onClick={() => setCameraMode("pan")}
           >
             Преместване
           </button>
           <button
             aria-pressed={cameraMode === "rotate"}
+            className={cameraMode === "rotate" ? "active" : ""}
             onClick={() => setCameraMode("rotate")}
           >
             Завъртане

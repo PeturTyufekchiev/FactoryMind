@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, Download, FileSpreadsheet, Wrench } from "lucide-react";
 import { Panel, download } from "./ui";
+import { Disclosure } from "./Disclosure";
 import { csvTemplate, guideColumns } from "../domain/data-guide";
 
 /** One "period" box of the before/after diagram. */
@@ -25,12 +26,14 @@ function PeriodBox({ title, hint }: { title: string; hint: string }) {
  * How to prepare the two CSV files for each period, with the exact columns the
  * importer expects and templates that pass its checks.
  */
-export function DataGuide() {
+export function DataGuide({ folded = false }: { folded?: boolean }) {
+  const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<"oee" | "downtime">("oee");
-  return (
-    <Panel title="Как да подготвите CSV файловете">
+  const title = "Как да подготвите CSV файловете";
+  const guide = (
+    <>
       <p className="muted">
-        За всеки период качвате два файла: смените с OEE и престоите. Периодът
+        За всеки период качвате два файла: смените с ефективността (OEE) и престоите. Периодът
         „Преди“ е основата; „След“ е по желание и служи за сравнение след
         подобрение.
       </p>
@@ -118,6 +121,15 @@ export function DataGuide() {
         Шаблоните съдържат точното заглавие и един примерен ред от данните на
         Heavy Clay. Заменете примера със своите записи.
       </p>
+    </>
+  );
+  return folded ? (
+    <Panel>
+      <Disclosure title={title} open={open} onToggle={() => setOpen(!open)}>
+        {guide}
+      </Disclosure>
     </Panel>
+  ) : (
+    <Panel title={title}>{guide}</Panel>
   );
 }

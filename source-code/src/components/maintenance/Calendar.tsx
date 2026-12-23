@@ -9,7 +9,7 @@ import {
 } from "../../domain/maintenance";
 import type { MaintenanceData } from "../../lib/maintenance";
 import type { Mutate } from "./AssetPassport";
-import { Select, localDate } from "./shared";
+import { Select, localDate, localDay } from "./shared";
 interface CalendarEvent {
   id: string;
   date: string;
@@ -37,7 +37,7 @@ export function MaintenanceCalendar({
   onAsset: (id: string) => void;
 }) {
   const [view, setView] = useState("month"),
-    [anchor, setAnchor] = useState(new Date().toISOString().slice(0, 10)),
+    [anchor, setAnchor] = useState(() => localDay()),
     [machine, setMachine] = useState(""),
     [assignee, setAssignee] = useState(""),
     [kind, setKind] = useState(""),
@@ -52,7 +52,7 @@ export function MaintenanceCalendar({
       )
       .map((j) => ({
         id: j.id,
-        date: j.due_at!.slice(0, 10),
+        date: localDay(j.due_at!),
         title: `#${j.number} ${j.title}`,
         kind: j.type,
         asset: j.asset_id,
@@ -72,8 +72,7 @@ export function MaintenanceCalendar({
             title: `${label} · ${a.name}`,
             kind: type,
             asset: a.id,
-            priority:
-              value < new Date().toISOString().slice(0, 10) ? "high" : "medium",
+            priority: value < localDay() ? "high" : "medium",
           });
       }
     }
@@ -90,9 +89,7 @@ export function MaintenanceCalendar({
       (e) => (!machine || e.asset === machine) && (!kind || e.kind === kind),
     );
   }, [data, machine, assignee, kind]);
-  const start = new Date(
-    (anchor || new Date().toISOString().slice(0, 10)) + "T00:00:00Z",
-  );
+  const start = new Date((anchor || localDay()) + "T00:00:00Z");
   if (view === "month") start.setUTCDate(1);
   else if (view === "week")
     start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
@@ -102,9 +99,7 @@ export function MaintenanceCalendar({
       : view === "week"
         ? 7
         : new Date(
-            start.getUTCFullYear(),
-            start.getUTCMonth() + 1,
-            0,
+            Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0),
           ).getUTCDate();
   const days = Array.from({ length: count }, (_, i) => {
     const day = new Date(start);
@@ -113,20 +108,19 @@ export function MaintenanceCalendar({
   });
   async function drop(id: string, date: string) {
     const job = data.jobs.find((j) => j.id === id);
-    if (!job || !editable) return;
-    const nextDue = new Date(
-      date + "T" + (job.due_at?.slice(11, 19) ?? "09:00:00") + "Z",
-    );
-    const difference = job.due_at
-      ? nextDue.getTime() - Date.parse(job.due_at)
-      : 0;
-    const nextStart = job.start_at
-      ? new Date(Date.parse(job.start_at) + difference).toISOString()
-      : null;
+    if (!job?.due_at || !editable) return;
+    // Whole days on the local clock, so the hour stays when the clocks change.
+    const days =
+      (Date.parse(date) - Date.parse(localDay(job.due_at))) / 86400000;
+    const move = (time: string) => {
+      const moved = new Date(time);
+      moved.setDate(moved.getDate() + days);
+      return moved.toISOString();
+    };
     const candidate = {
       ...job,
-      due_at: nextDue.toISOString(),
-      start_at: nextStart,
+      due_at: move(job.due_at),
+      start_at: job.start_at && move(job.start_at),
     };
     const conflicts = jobConflict(candidate, data.jobs);
     if (

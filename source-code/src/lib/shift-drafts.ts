@@ -1,4 +1,9 @@
-import { isUntouched, nameOf, type ManualPeriods } from "../domain/manual-entry";
+import {
+  isBlankPeriod,
+  isUntouched,
+  nameOf,
+  type ManualPeriods,
+} from "../domain/manual-entry";
 
 /**
  * Shifts that are still running or not fully filled in. They stay in this
@@ -65,6 +70,33 @@ export function removeDraft(owner: string, workspace: string, id: string) {
     workspace,
     readDrafts(owner, workspace).filter((d) => d.id !== id),
   );
+}
+
+/** The one draft that follows the form by itself, apart from the named ones. */
+export const AUTO_DRAFT = "auto";
+
+/**
+ * Keeps what is being typed, so leaving the page loses nothing. Returns
+ * whether it is kept: a browser without free storage may refuse.
+ * shortcut: rewrites all drafts on every key, debounce if they reach megabytes.
+ */
+export function keepTyped(
+  owner: string,
+  workspace: string,
+  periods: ManualPeriods,
+  id = AUTO_DRAFT,
+) {
+  try {
+    if (!isBlankPeriod(periods.before) || !isBlankPeriod(periods.after)) {
+      saveDraft(owner, workspace, periods, id);
+      return true;
+    }
+    if (readDrafts(owner, workspace).some((d) => d.id === AUTO_DRAFT))
+      removeDraft(owner, workspace, AUTO_DRAFT);
+  } catch {
+    /* The form itself still works; only the copy is missing. */
+  }
+  return false;
 }
 
 /** A short label: the shifts in the draft, by date and name. */

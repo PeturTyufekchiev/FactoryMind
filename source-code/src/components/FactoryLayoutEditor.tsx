@@ -27,8 +27,6 @@ import {
   syncGridTransport,
   applyLayout,
   layoutOptions,
-  machineVisualGroups,
-  machineVisualOptions,
   moveMachine,
   moveMachines,
   normalizeBuffers,
@@ -84,17 +82,6 @@ export function FactoryLayoutEditor({
     setSelected(i);
     setOpened((previous) => ({ ...previous, [draft.machines[i].id]: true }));
   }
-  const [visualSearch, setVisualSearch] = useState(""),
-    [visualCategory, setVisualCategory] = useState("all");
-  const visualGroup: Record<string, string> = machineVisualGroups;
-  const visualChoices = machineVisualOptions.filter(
-    ([id, label]) =>
-      (visualCategory === "all" ||
-        (visualGroup[id] ?? "processing") === visualCategory) &&
-      uiText(label)
-        .toLocaleLowerCase()
-        .includes(visualSearch.toLocaleLowerCase()),
-  );
   const editable = can(role, "layout");
   const [genericNotice, setGenericNotice] = useState(false);
   function update(next: LayoutSettings) {
@@ -373,38 +360,6 @@ export function FactoryLayoutEditor({
           </div>
         </div>
 
-        <div className="form-grid two">
-          <Field label="Търсене на изображение">
-            <input
-              aria-label="Търсене на изображение"
-              value={visualSearch}
-              onChange={(e) => setVisualSearch(e.target.value)}
-            />
-          </Field>
-          <Field label="Категория на изображението">
-            <select
-              aria-label="Категория на изображението"
-              value={visualCategory}
-              onChange={(e) => setVisualCategory(e.target.value)}
-            >
-              {alphabetical(
-                [
-                  ["all", "Всички категории"],
-                  ["processing", "Обработка"],
-                  ["transport", "Транспорт и опаковане"],
-                  ["storage", "Съхранение"],
-                  ["control", "Контрол"],
-                  ["utilities", "Спомагателно оборудване"],
-                ],
-                (o) => o[1],
-              ).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
         {pickedCount > 1 && (
           <div ref={stackRef} className="drag-stack" aria-hidden="true">
             <b>{pickedCount}</b> {uiText("машини")}
@@ -506,30 +461,9 @@ export function FactoryLayoutEditor({
                         onChange={(e) => patch(i, { name: e.target.value })}
                       />
                     </Field>
-                    <Field label="Изображение">
-                      <select
-                        aria-label={`Изображение на машина ${i + 1}`}
-                        disabled={!editable}
-                        value={m.visual ?? "generic"}
-                        onChange={(e) =>
-                          patch(i, {
-                            visual: e.target.value as MachineConfig["visual"],
-                          })
-                        }
-                      >
-                        {alphabetical(
-                          machineVisualOptions.filter(
-                            (item) =>
-                              item[0] === (m.visual ?? "generic") ||
-                              visualChoices.some((v) => v[0] === item[0]),
-                          ),
-                          (item) => item[1],
-                        ).map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
+                    {/* Not a <Field>: its label would click the button again when the catalog closes. */}
+                    <div className="field">
+                      <span>Изображение</span>
                       <MachinePicker
                         label={`Каталог за машина ${i + 1}`}
                         machineName={m.name}
@@ -537,7 +471,7 @@ export function FactoryLayoutEditor({
                         value={m.visual ?? "generic"}
                         onChange={(visual) => patch(i, { visual })}
                       />
-                    </Field>
+                    </div>
                     <Field label="Буфер след машината · бр.">
                       {i === draft.machines.length - 1 ? (
                         <span className="output-buffer">Изход</span>

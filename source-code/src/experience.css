@@ -1221,60 +1221,6 @@
 }
 /* Overview card: the line as a chain of named stations, with a unit of product
    passing through them one after another. */
-.hero-process-track {
-  position: relative;
-  gap: 0;
-  margin-top: 22px;
-}
-.hero-process-track::before {
-  content: "";
-  position: absolute;
-  top: 5px;
-  left: 6px;
-  right: 6px;
-  height: 2px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--cyan) 25%, var(--border));
-}
-.hero-process-track > span {
-  display: grid;
-  justify-items: start;
-  min-width: 0;
-}
-.hero-process-track > span:last-child {
-  justify-items: end;
-  text-align: right;
-}
-.hero-process-track > span:not(:first-child):not(:last-child) {
-  justify-items: center;
-  text-align: center;
-}
-.hero-process-track i,
-:root[data-design]:not([data-design="command"]) .hero-process-track i,
-.hero-process-track > span:first-child i {
-  position: relative;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid var(--cyan);
-  background: var(--surface);
-  box-shadow: none;
-}
-.hero-process-track b {
-  max-width: 100%;
-  margin-top: 7px;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-process-track i {
-    animation: station-pass 4.8s ease-in-out infinite;
-    animation-delay: calc(var(--i, 0) * 0.45s);
-  }
-}
 @keyframes station-pass {
   0%,
   14%,
@@ -2243,21 +2189,44 @@ html.lite-motion .scene3d-sparks {
 /* Factory pulse on the overview. */
 .factory-pulse {
   display: grid;
-  grid-template-columns: auto 1fr minmax(180px, 260px);
+  grid-template-columns: auto minmax(0, 1fr) minmax(220px, 300px);
   align-items: center;
-  gap: 26px;
-  padding: 22px 26px;
-  margin: 18px 0 22px;
+  gap: 32px;
+  padding: 28px 30px;
+  margin: 18px 0 16px;
   border: 1px solid var(--border);
   border-radius: 22px;
-  background:
-    radial-gradient(circle at 0% 50%, color-mix(in srgb, var(--cyan) 12%, transparent), transparent 45%),
-    var(--surface);
+  background: var(--surface);
+}
+.pulse-body h2 {
+  margin: 2px 0 8px;
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.1;
+}
+.pulse-lead {
+  display: block;
+  margin-top: 6px;
+}
+.pulse-body p {
+  max-width: 34rem;
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+.pulse-body small,
+.pulse-parts > small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.overview-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.overview-more {
+  margin-bottom: 20px;
 }
 .pulse-ring {
   position: relative;
-  width: 128px;
-  height: 128px;
+  width: 148px;
+  height: 148px;
 }
 .pulse-ring svg {
   width: 100%;
@@ -2271,13 +2240,12 @@ html.lite-motion .scene3d-sparks {
   text-align: center;
 }
 .pulse-ring strong {
-  font-size: 24px;
+  font-size: 28px;
   font-variant-numeric: tabular-nums;
 }
 .pulse-ring small {
   color: var(--muted);
-  font-size: 13px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
 }
 .pulse-ring-track,
 .pulse-ring-value {
@@ -2291,34 +2259,11 @@ html.lite-motion .scene3d-sparks {
   stroke: var(--cyan);
   stroke-linecap: round;
   stroke-dashoffset: var(--pulse-offset);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cyan) 45%, transparent));
   animation: pulse-fill 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes pulse-fill {
   from {
     stroke-dashoffset: var(--pulse-full);
-  }
-}
-.pulse-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-  font-weight: 600;
-}
-.pulse-beat {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green, #34d399);
-  animation: pulse-beat 1.6s ease-out infinite;
-}
-@keyframes pulse-beat {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--green, #34d399) 60%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 10px transparent;
   }
 }
 .pulse-parts {
@@ -2327,7 +2272,7 @@ html.lite-motion .scene3d-sparks {
 }
 .pulse-parts > div {
   display: grid;
-  grid-template-columns: 130px 1fr 56px;
+  grid-template-columns: 100px 1fr 56px;
   align-items: center;
   gap: 10px;
   font-size: 13px;
@@ -2345,12 +2290,19 @@ html.lite-motion .scene3d-sparks {
   border-radius: 99px;
   background: color-mix(in srgb, var(--muted) 16%, transparent);
 }
+.pulse-parts .worst :is(span, strong) {
+  color: var(--text);
+  font-weight: 700;
+}
+.pulse-parts > div:not(.worst) b {
+  opacity: 0.45;
+}
 .pulse-parts b {
   display: block;
   width: var(--part);
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--cyan) 60%, transparent), var(--cyan));
+  background: var(--cyan);
   transform-origin: left;
   animation: pulse-bar 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -2359,66 +2311,44 @@ html.lite-motion .scene3d-sparks {
     transform: scaleX(0);
   }
 }
-.pulse-spark {
-  display: grid;
-  gap: 6px;
-}
-.pulse-spark small {
-  color: var(--muted);
-  font-size: 13px;
-}
-.pulse-spark svg {
-  width: 100%;
-  height: 56px;
-  overflow: visible;
-}
-.pulse-spark polyline {
-  fill: none;
-  stroke: var(--amber);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  stroke-dasharray: 1;
-  animation: pulse-line 1.6s ease-out 0.2s both;
-}
-@keyframes pulse-line {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
 @media (max-width: 900px) {
   .factory-pulse {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
   }
-  .pulse-spark {
+  .factory-pulse > .pulse-parts {
     grid-column: 1 / -1;
   }
 }
 @media (max-width: 560px) {
   .factory-pulse {
-    grid-template-columns: 1fr;
-    justify-items: center;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+    padding: 18px;
   }
-  .pulse-body {
+  .pulse-ring {
+    width: 96px;
+    height: 96px;
+  }
+  .pulse-ring strong {
+    font-size: 20px;
+  }
+  .pulse-ring small {
+    font-size: 10px;
+  }
+  .pulse-body .button {
     width: 100%;
-  }
-  .pulse-parts > div {
-    grid-template-columns: 122px 1fr 50px;
+    justify-content: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .pulse-ring-value,
-  .pulse-beat,
-  .pulse-parts b,
-  .pulse-spark polyline {
+  .pulse-parts b {
     animation: none;
   }
 }
 html.lite-motion .pulse-ring-value,
-html.lite-motion .pulse-beat,
-html.lite-motion .pulse-parts b,
-html.lite-motion .pulse-spark polyline {
+html.lite-motion .pulse-parts b {
   animation: none;
 }
 /* Empty states: a tiny factory waiting for its first product. */

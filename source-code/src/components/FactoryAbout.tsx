@@ -1,3 +1,4 @@
+import { Collapsible } from "./ManualEntry";
 import { useEffect, useState, type FormEvent } from "react";
 import type { FactoryProfile } from "../domain/factories";
 import { supabase } from "../lib/auth";
@@ -53,6 +54,8 @@ const examples = {
 } as const;
 type Key = keyof typeof examples;
 const primary = ["name", "sector", "product", "lineName"] as const;
+/** The two a new company must type; the others have a usable default. */
+const first = new Set<Key>(["name", "product"]);
 /** The database requires these; everything else is optional context for the team. */
 const required = new Set<Key>(primary);
 const optional = ["unit", "description", "goal", "quality", "notes"] as const;
@@ -73,17 +76,24 @@ export function FactoryAboutFields({
   draft,
   onChange,
   lockName = false,
+  foldOptional = false,
 }: {
   draft: Details;
   onChange: (d: Details) => void;
   lockName?: boolean;
+  /** A new company sees only what it must fill in; the rest opens on demand; the sector and the line get a value by themselves. */
+  foldOptional?: boolean;
 }) {
+  const asked = primary.filter((key) => !foldOptional || first.has(key)),
+    later: Key[] = foldOptional
+      ? ["sector", "lineName", ...optional]
+      : [...optional];
   function field(key: Key) {
     const [label, placeholder, maxLength, hint] = examples[key];
     const props = {
       placeholder,
       maxLength,
-      required: required.has(key),
+      required: required.has(key) && !later.includes(key),
       value: value(draft, key),
       onChange: (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -112,17 +122,27 @@ export function FactoryAboutFields({
     <div className="factory-about-fields">
       <fieldset className="about-group">
         <legend>Основни данни</legend>
-        <div className="about-grid">{primary.map(field)}</div>
+        <div className="about-grid">{asked.map(field)}</div>
       </fieldset>
-      <fieldset className="about-group">
-        <legend>
-          Допълнително <span className="badge">по желание</span>
-        </legend>
-        <p className="micro muted">
-          Може да ги попълните и по-късно от „Настройки → За фабриката“.
-        </p>
-        <div className="about-grid">{optional.map(field)}</div>
-      </fieldset>
+      {foldOptional ? (
+        <Collapsible
+          title="Допълнително · по желание"
+          count={later.length}
+          hint="Може да ги попълните и по-късно от „Настройки → За фабриката“."
+        >
+          <div className="about-grid">{later.map(field)}</div>
+        </Collapsible>
+      ) : (
+        <fieldset className="about-group">
+          <legend>
+            Допълнително <span className="badge">по желание</span>
+          </legend>
+          <p className="micro muted">
+            Може да ги попълните и по-късно от „Настройки → За фабриката“.
+          </p>
+          <div className="about-grid">{later.map(field)}</div>
+        </fieldset>
+      )}
     </div>
   );
 }
@@ -235,7 +255,7 @@ export function FactoryAbout({
     }
   }
   return (
-    <Panel title="За фабриката">
+    <Panel id="factory-about" title="За фабриката">
       {business.storage === "cloud" && (admin || editor) ? (
         <>
           <form onSubmit={save}>

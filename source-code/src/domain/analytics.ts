@@ -1,4 +1,6 @@
-import type { Shift, Downtime } from "./data";
+import { wholeShift, type Shift, type Downtime } from "./data";
+/** The name pareto() gives to stops without a recorded machine. */
+export const unknownLocation = "Неизвестно местоположение";
 export const safeRatio = (a: number, b: number): number | null =>
   b > 0 ? a / b : null;
 export const sum = <T>(rows: T[], get: (row: T) => number) =>
@@ -38,13 +40,32 @@ export function metrics(rows: Shift[]) {
     ),
   };
 }
+export type LossKind = "stops" | "speed" | "scrap";
+/**
+ * Where the planned time went, as shares of it, the biggest first: the line
+ * stood still, ran below its speed, or made pieces that were thrown away.
+ */
+export function losses(rows: Shift[]): { kind: LossKind; share: number }[] {
+  const m = metrics(rows);
+  // Uploaded files may hold values over 100%; those are no loss.
+  const part = (v: number | null) => Math.min(1, Math.max(0, v ?? 1));
+  if (m.availability === null) return [];
+  const a = part(m.availability),
+    p = part(m.performance),
+    q = part(m.quality);
+  return [
+    { kind: "stops" as const, share: 1 - a },
+    { kind: "speed" as const, share: a * (1 - p) },
+    { kind: "scrap" as const, share: a * p * (1 - q) },
+  ].sort((x, y) => y.share - x.share);
+}
 export function pareto(rows: Downtime[], by: "cause" | "location" | "group") {
   const grouped = new Map<
     string,
     { name: string; minutes: number; count: number }
   >();
   for (const row of rows) {
-    const name = row[by] === "-" ? "Неизвестно местоположение" : row[by];
+    const name = row[by] === "-" ? unknownLocation : row[by];
     const entry = grouped.get(name) ?? { name, minutes: 0, count: 0 };
     entry.minutes += row.minutes;
     entry.count++;
@@ -63,14 +84,16 @@ export function pareto(rows: Downtime[], by: "cause" | "location" | "group") {
   });
 }
 export function diagnostics(rows: Downtime[]) {
-  const failures = rows.filter((r) => r.group === "FAILURE");
+  // A shift's total may hold several stops: it counts in minutes, not as one event.
+  const events = rows.filter((r) => !wholeShift(r));
+  const failures = events.filter((r) => r.group === "FAILURE");
   const unplanned = rows.filter((r) => r.type === "Unplanned");
   return {
-    events: rows.length,
+    events: events.length,
     minutes: sum(rows, (r) => r.minutes),
     meanMinutes: safeRatio(
-      sum(rows, (r) => r.minutes),
-      rows.length,
+      sum(events, (r) => r.minutes),
+      events.length,
     ),
     failures: failures.length,
     unplanned: sum(unplanned, (r) => r.minutes),

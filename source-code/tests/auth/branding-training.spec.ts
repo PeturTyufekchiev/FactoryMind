@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { mockOperator } from "./fixtures";
+import { companies, mockOperator, openSettings } from "./fixtures";
 import type { Role } from "../../src/lib/auth";
 const workspace = "00000000-0000-4000-a000-000000000088";
 async function company(page: Page, role: Role) {
@@ -15,10 +15,7 @@ async function company(page: Page, role: Role) {
     ),
   );
   await page.route("**/rest/v1/business_workspaces*", (r) =>
-    r.fulfill({
-      status: 200,
-      json: [{ id: workspace, profile, csv_files: {}, revision: 1 }],
-    }),
+    companies(r, [{ id: workspace, profile, csv_files: {}, revision: 1 }]),
   );
   await page.route("**/rest/v1/rpc/my_business_access", (r) =>
     r.fulfill({ status: 200, json: [{ workspace_id: workspace, role }] }),
@@ -43,6 +40,7 @@ test("editor chooses a shared preset and uploads a real PNG; avatars restore aft
     await r.fulfill({ status: 200, json: null });
   });
   await page.reload();
+  await openSettings(page, "factory");
   const panel = page.locator("#business-branding");
   await expect(panel).toBeVisible();
   await panel.getByRole("button", { name: "Роботчо", exact: true }).click();
@@ -52,6 +50,7 @@ test("editor chooses a shared preset and uploads a real PNG; avatars restore aft
   await expect.poll(() => writes).toBe(1);
   expect(logo).toEqual({ kind: "preset", value: "robot" });
   await page.reload();
+  await openSettings(page, "factory");
   await expect(
     page
       .locator("#business-branding")
@@ -99,13 +98,20 @@ test("operator sees shared updates on focus but cannot change logos or access ad
     r.fulfill({ status: 200, json: { logo } }),
   );
   await page.reload();
+  await openSettings(page, "factory");
   const panel = page.locator("#business-branding");
   await expect(panel).toContainText("За промяна");
   await expect(panel.getByLabel("Качи фирмено лого")).toHaveCount(0);
   await expect(
     panel.getByRole("button", { name: "Запази логото" }),
   ).toHaveCount(0);
-  for (const name of ["Финансов анализ", "Център за данни"])
+  await page.getByRole("button", { name: "Още", exact: true }).click();
+  await expect(
+    page.getByRole("navigation").getByRole("button", { name: "Сценарии", exact: true }).or(
+      page.getByRole("navigation").getByRole("button", { name: /Scenario Lab/ }),
+    ),
+  ).toBeVisible();
+  for (const name of ["Финансов анализ", "Екип"])
     await expect(
       page.getByRole("navigation").getByRole("button", { name, exact: true }),
     ).toHaveCount(0);
@@ -116,7 +122,7 @@ test("operator sees shared updates on focus but cannot change logos or access ad
   };
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.locator(".user-card img")).toBeVisible();
-  await page.goto("/#data");
+  await page.goto("/#finance");
   await expect(
     page.getByRole("heading", {
       name: "Страницата не е достъпна за тази роля",
@@ -197,13 +203,15 @@ test("admin navigation is visible and long sidebar names and team help wrap (moc
     }),
   );
   await page.reload();
-  for (const name of ["Финансов анализ", "Център за данни"])
+  await page.getByRole("button", { name: "Още", exact: true }).click();
+  for (const name of ["Финансов анализ", "Смени"])
     await expect(
       page.getByRole("navigation").getByRole("button", { name, exact: true }),
     ).toBeVisible();
   const name = page.locator(".user-card strong");
   await expect(name).toHaveCSS("white-space", "normal");
   await expect(name).toHaveCSS("overflow", "visible");
+  await openSettings(page, "factory");
   await expect(page.locator("#business-branding")).toBeVisible();
   await page.screenshot({
     path: test.info().outputPath("branding-settings.png"),
@@ -211,7 +219,9 @@ test("admin navigation is visible and long sidebar names and team help wrap (moc
     animations: "disabled",
   });
   await page.goto("/#team");
-  await expect(page.locator(".team-help p")).toHaveCount(3);
+  await expect(
+    page.getByRole("button", { name: "Добави член", exact: true }),
+  ).toBeVisible();
 });
 
 test("training remains available when historical files fail to load", async ({

@@ -44,11 +44,13 @@ import {
 } from "../domain/factories";
 import { createSimulation } from "../domain/simulation";
 import {
+  isBlankPeriod,
   newPeriods,
   periodFiles,
   type ManualPeriods,
 } from "../domain/manual-entry";
 import { PeriodEntry } from "./ManualEntry";
+import { confirmTranslated } from "../i18n/translate";
 import { FactoryContext } from "../lib/factory-context";
 import { FactoryLine } from "./FactoryLine";
 import { MachinePicker } from "./MachineCatalog";
@@ -71,10 +73,10 @@ export function BusinessWizard({
 }) {
   const [step, setStep] = useState(0),
     [dir, setDir] = useState<"forward" | "back">("forward"),
-    [templateId, setTemplate] = useState("lumos-led"),
-    [name, setName] = useState("Lumos Auto"),
-    [product, setProduct] = useState("LED крушки"),
-    [mode, setMode] = useState<"demo" | "upload">("demo"),
+    [templateId, setTemplate] = useState("custom"),
+    [name, setName] = useState(""),
+    [product, setProduct] = useState(""),
+    [mode, setMode] = useState<"demo" | "upload">("upload"),
     [files, setFiles] = useState<BusinessFiles>({}),
     [entry, setEntry] = useState<"file" | "manual">("manual"),
     [manualPeriods, setManualPeriods] = useState<ManualPeriods>(newPeriods),
@@ -116,7 +118,24 @@ export function BusinessWizard({
       return null;
     }
   }, [files]);
+  const typed =
+    name !== (template.profile?.name ?? "") ||
+    product !== (template.profile?.product ?? "") ||
+    !isBlankPeriod(manualPeriods.before) ||
+    !isBlankPeriod(manualPeriods.after) ||
+    (mode === "upload" && Object.keys(files).length > 0);
+  function leave() {
+    if (
+      !busy &&
+      (!typed ||
+        confirmTranslated(
+          "Да затворя ли? Въведеното за новата фабрика ще се изгуби.",
+        ))
+    )
+      onClose();
+  }
   function choose(id: string) {
+    if (id === templateId) return;
     const t = businessTemplates.find((t) => t.id === id)!;
     setTemplate(id);
     setName(t.profile?.name ?? "");
@@ -232,10 +251,10 @@ export function BusinessWizard({
       aria-labelledby="wizard-title"
       onCancel={(e) => {
         e.preventDefault();
-        if (!busy) onClose();
+        leave();
       }}
       onClick={(e) => {
-        if (e.target === root.current && !busy) onClose();
+        if (e.target === root.current) leave();
       }}
     >
       <div className="wizard-shell">
@@ -288,12 +307,19 @@ export function BusinessWizard({
               className="icon-button"
               aria-label="Затвори добавянето на фабрика"
               disabled={busy}
-              onClick={onClose}
+              onClick={leave}
             >
               <X size={20} />
             </button>
           </header>
-          <div className="wizard-body" key={step} data-dir={dir}>
+          <div
+            className="wizard-body"
+            key={step}
+            data-dir={dir}
+            onKeyDown={(e) => {
+              if (step === 1 && e.key === "Enter" && !busy) void next();
+            }}
+          >
             {step === 0 && (
               <>
                 <span className="badge">
@@ -373,7 +399,7 @@ export function BusinessWizard({
                 </h3>
                 <p className="muted">
                   {mode === "upload" && entry === "manual"
-                    ? "Нужни са само смените: дата, време, скорост и бройки. Престоите са по желание. OEE се изчислява автоматично."
+                    ? "Нужни са само смените: дата, време, скорост и бройки. Престоите са по желание. Ефективността се изчислява автоматично."
                     : "Нужен е само CSV с производствените смени. Файлът с престои е по желание: без него машините се въвеждат ръчно. Втори период е нужен само за сравнение."}
                 </p>
                 {template.profile && (

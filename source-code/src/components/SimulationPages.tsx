@@ -328,7 +328,7 @@ export function Simulator({
         />
       )}
       <PageHeading
-        eyebrow="SIMULATE · АНАЛИЗИРАЙТЕ ПОСЛЕДСТВИЯТА"
+        eyebrow="АНАЛИЗИРАЙТЕ ПОСЛЕДСТВИЯТА"
         title="Фабрика в движение"
         description="Променете условие. Наблюдавайте потока. Проследете всяка бройка."
         action={
@@ -1132,7 +1132,7 @@ export function ScenarioLab({
   return (
     <>
       <PageHeading
-        eyebrow="WHAT IF · ВЪЗПРОИЗВОДИМИ ЕКСПЕРИМЕНТИ"
+        eyebrow="КАКВО БИ СТАНАЛО, АКО"
         title="Scenario Lab"
         description="Изследвайте решенията преди инвестицията. Еднакъв seed и еднакъв период за сравнение."
         action={

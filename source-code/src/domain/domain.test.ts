@@ -7,7 +7,7 @@ import {
   normalizeNumber,
   filterDates,
 } from "./data";
-import { metrics, diagnostics, pareto, safeRatio } from "./analytics";
+import { losses, metrics, diagnostics, pareto, safeRatio } from "./analytics";
 import {
   defaultConfig,
   createSimulation,
@@ -336,4 +336,20 @@ describe("Financial assumptions and access", () => {
       expect(can("operator", action)).toBe(false);
     expect(can("administrator", "users")).toBe(true);
   });
+});
+it("names the biggest loss of the planned time, and never a negative one", () => {
+  const shift = {
+    plannedSeconds: 1000, goodSeconds: 900, slowSeconds: 0, idealQuantity: 100,
+    totalQuantity: 50, goodQuantity: 45, oee: 0.405,
+    plannedStopSeconds: 0, unplannedStopSeconds: 100,
+  } as Parameters<typeof losses>[0][number];
+  expect(losses([shift]).map((l) => [l.kind, +l.share.toFixed(3)])).toEqual([
+    ["speed", 0.45],
+    ["stops", 0.1],
+    ["scrap", 0.045],
+  ]);
+  // Nothing ran: all of it is a stop. Above 100% is no loss. No shifts, no answer.
+  expect(losses([{ ...shift, goodSeconds: 0, idealQuantity: 0, totalQuantity: 0, goodQuantity: 0 }])[0]).toEqual({ kind: "stops", share: 1 });
+  expect(losses([{ ...shift, goodSeconds: 1100, totalQuantity: 130, goodQuantity: 130 }]).every((l) => l.share === 0)).toBe(true);
+  expect(losses([])).toEqual([]);
 });

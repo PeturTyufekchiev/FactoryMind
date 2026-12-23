@@ -21,6 +21,8 @@ export function readAppearance(
   if (legacy !== null) deviceStore.setItem(key, legacy);
   return legacy;
 }
+/** The look of anyone who has not picked one; the sign-in page wears it too. */
+export const defaultDesign = "onyx";
 export interface Palette {
   background: string;
   surface: string;

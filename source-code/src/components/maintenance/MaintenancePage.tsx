@@ -1,5 +1,5 @@
 import { unlock } from "../../lib/achievements";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { PageHeading } from "../HistoricalPages";
 import { Panel, Note } from "../ui";
@@ -25,8 +25,13 @@ const tabs = [
   ["alerts", "Известия"],
   ["costs", "Разходи и подмяна"],
 ];
-function params() {
-  return new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+/** What the address asks for: the section and, if it names one, the machine. */
+function address() {
+  const p = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+  return {
+    tab: p.get("tab") ?? "assets",
+    machine: p.get("asset") ?? p.get("machine") ?? "",
+  };
 }
 export function MaintenancePage({
   business,
@@ -40,8 +45,9 @@ export function MaintenancePage({
     editable = admin || business?.role === "editor";
   const store = useMaintenance(cloud ? business.id : undefined, admin);
   const { data } = store;
-  const [tab, setTab] = useState(() => params().get("tab") ?? "assets"),
-    [selected, setSelected] = useState(() => params().get("asset") ?? ""),
+  // Selected is a passport id, or the machine id a simulator link carries.
+  const [tab, setTab] = useState(() => address().tab),
+    [selected, setSelected] = useState(() => address().machine),
     [search, setSearch] = useState(""),
     [showArchived, setShowArchived] = useState(false),
     [incidentSeed, setIncidentSeed] = useState<Incident>(),
@@ -52,26 +58,24 @@ export function MaintenancePage({
   }, [selected]);
   useEffect(() => {
     const listener = () => {
-      const p = params();
-      if (p.get("tab")) setTab(p.get("tab")!);
-      if (p.get("asset")) setSelected(p.get("asset")!);
-      if (p.get("machine")) {
-        const a = data.assets.find((a) => a.machine_id === p.get("machine"));
-        if (a) setSelected(a.id);
-      }
+      const next = address();
+      setTab(next.tab);
+      if (next.machine) setSelected(next.machine);
     };
-    listener();
     window.addEventListener("hashchange", listener);
     return () => window.removeEventListener("hashchange", listener);
-  }, [data.assets]);
-  const requestedMachine = params().get("machine");
-  const asset =
-    data.assets.find((a) => a.id === selected) ??
-    (!selected
-      ? data.assets.find((a) =>
-          requestedMachine ? a.machine_id === requestedMachine : a.active,
-        )
-      : undefined);
+  }, []);
+  // What a new task starts from ends with its section, so coming back does not offer it again.
+  const seedUsed = useRef(false);
+  useEffect(() => {
+    if (tab === "jobs") return;
+    setPreventive("");
+    if (seedUsed.current) setIncidentSeed(undefined);
+    seedUsed.current = false;
+  }, [tab]);
+  const asset = data.assets.find((a) =>
+    selected ? a.id === selected || a.machine_id === selected : a.active,
+  );
   const assets = data.assets.filter(
     (a) =>
       (showArchived || a.active) &&
@@ -79,15 +83,17 @@ export function MaintenancePage({
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
-  function select(id: string) {
+  /** Every change of section or machine goes through the address, so Back works. */
+  function go(next: string, id = selected) {
+    setTab(next);
     setSelected(id);
-    setTab("assets");
+    window.location.hash = `maintenance?${new URLSearchParams({ tab: next, ...(id && { asset: id }) })}`;
   }
   return (
     <>
       <PageHeading
-        eyebrow="ASSET & MAINTENANCE MANAGEMENT"
-        title="Оборудване и сервиз"
+        eyebrow="МАШИНИ И ПОДДРЪЖКА"
+        title="Сервиз"
         description="Реални технически записи, сервизна история и склад. Отделени от учебната симулация."
       />
       <Note>
@@ -176,7 +182,7 @@ export function MaintenancePage({
                   className={tab === id ? "active" : ""}
                   key={id}
                   onClick={() => {
-                    setTab(id);
+                    go(id);
                     setPreventive("");
                   }}
                 >
@@ -185,6 +191,11 @@ export function MaintenancePage({
               ))}
           </div>
           {store.error && <Note tone="error">{store.error}</Note>}
+          {store.stale && (
+            <Note tone="warning">
+              Записът е приет, но списъците не се обновиха. Натиснете „Обнови“.
+            </Note>
+          )}
           {store.loading && (
             <p role="status" className="muted">
               Зареждане на сервизните записи…
@@ -198,7 +209,7 @@ export function MaintenancePage({
                   <select
                     aria-label="Избрана сервизна машина"
                     value={asset?.id ?? ""}
-                    onChange={(e) => setSelected(e.target.value)}
+                    onChange={(e) => go(tab, e.target.value)}
                   >
                     {data.assets.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -235,7 +246,7 @@ export function MaintenancePage({
                           <button
                             className={`asset-card ${asset?.id === a.id ? "selected" : ""}`}
                             key={a.id}
-                            onClick={() => setSelected(a.id)}
+                            onClick={() => go(tab, a.id)}
                           >
                             <span
                               className={`asset-condition risk-${state.risk}`}
@@ -271,7 +282,8 @@ export function MaintenancePage({
                       mutate={store.mutate}
                     />
                   ) : (
-                    selected && (
+                    selected &&
+                    !store.loading && (
                       <Note tone="warning">
                         Паспортът от адреса не е достъпен в избраната фирма.
                         Проверете профила и фирмата; QR не заобикаля правата.
@@ -289,7 +301,7 @@ export function MaintenancePage({
                   onCreateJob={(incident) => {
                     setIncidentSeed(incident);
                     setJobId("");
-                    setTab("jobs");
+                    go("jobs");
                   }}
                 />
               )}
@@ -321,6 +333,7 @@ export function MaintenancePage({
                       mutate={store.mutate}
                       seed={incidentSeed}
                       initialJob={jobId}
+                      onCreated={() => (seedUsed.current = true)}
                       onNew={() => {
                         setIncidentSeed(undefined);
                         setJobId("");
@@ -344,11 +357,11 @@ export function MaintenancePage({
                   workspace={business.id}
                   editable={editable}
                   mutate={store.mutate}
-                  onAsset={select}
-                  onDelivery={() => setTab("parts")}
+                  onAsset={(id) => go("assets", id)}
+                  onDelivery={() => go("parts")}
                   onJob={(job) => {
                     setJobId(job.id);
-                    setTab("jobs");
+                    go("jobs");
                   }}
                 />
               )}
@@ -372,15 +385,15 @@ export function MaintenancePage({
                   workspace={business.id}
                   editable={editable}
                   mutate={store.mutate}
-                  onAsset={select}
+                  onAsset={(id) => go("assets", id)}
                   onJob={(id) => {
                     setJobId(id);
-                    setTab("jobs");
+                    go("jobs");
                   }}
-                  onParts={() => setTab("parts")}
+                  onParts={() => go("parts")}
                   onPreventive={(id) => {
                     setPreventive(id);
-                    setTab("jobs");
+                    go("jobs");
                   }}
                 />
               )}

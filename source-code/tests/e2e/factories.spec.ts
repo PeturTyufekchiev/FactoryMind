@@ -22,11 +22,12 @@ test("LED profile changes data, product, machines and comparison baseline", asyn
   await page.goto("/");
   await selectFactory(page, "lumos-led");
   await expect(page.getByTestId("synthetic-notice")).toBeVisible();
+  await page.getByRole("button", { name: "Виж подробно", exact: true }).click();
   await expect(page.locator(".dataset-context")).toContainText(
     "LumosAuto_OEE_SYNTHETIC_after.csv",
   );
   await expect(
-    page.getByText("20 смени · аритметичен среден OEE", { exact: false }),
+    page.getByText("20 смени", { exact: false }).first(),
   ).toBeVisible();
   await page.screenshot({
     path: test.info().outputPath("lumos-overview.png"),
@@ -72,7 +73,7 @@ test("data manager lists and validates labelled LED files", async ({
 }) => {
   await page.goto("/");
   await selectFactory(page, "lumos-led");
-  await navigate(page, "Център за данни");
+  await navigate(page, "Смени");
   await expect(
     page.getByText("LumosAuto_OEE_SYNTHETIC_before.csv", { exact: true }),
   ).toBeVisible();
@@ -83,12 +84,13 @@ test("data manager lists and validates labelled LED files", async ({
   await selectFactory(page, "heavy-clay");
   await navigate(page, "Обзор");
   await expect(page.getByTestId("synthetic-notice")).toHaveCount(0);
+  await page.getByRole("button", { name: "Виж подробно", exact: true }).click();
   await expect(page.locator(".dataset-context")).toContainText(
     "OEEdataset_afterLSS.csv",
   );
   await expect(
     page
-      .getByRole("region", { name: "Пулс на фабриката" })
+      .getByRole("region", { name: "Къде губите" })
       .getByText("64,3%", { exact: true }),
   ).toBeVisible();
 });

@@ -81,11 +81,14 @@ export function TrainingPage({
   role,
   firstVisit = false,
   onSkip,
+  onEnterShifts,
 }: {
   training: TrainingState;
   role: Role | null;
   firstVisit?: boolean;
   onSkip?: () => void;
+  /** Given while the factory has no shifts and this person may add them. */
+  onEnterShifts?: () => void;
 }) {
   return (
     <>
@@ -93,15 +96,22 @@ export function TrainingPage({
         <Panel title="Добре дошли във FactoryMind">
           <p>
             Нека ви преведем през първите стъпки според вашата роля. Можете да
-            пропуснете сега и да се върнете от менюто Първи стъпки.
+            пропуснете сега и да се върнете от „Още“ → „Първи стъпки“.
           </p>
-          <button className="button subtle" onClick={onSkip}>
-            Пропусни засега
-          </button>
+          <div className="button-group">
+            {onEnterShifts && (
+              <button className="button primary" onClick={onEnterShifts}>
+                Въведи първата смяна <ArrowRight size={14} />
+              </button>
+            )}
+            <button className="button subtle" onClick={onSkip}>
+              Пропусни засега
+            </button>
+          </div>
         </Panel>
       )}
       <PageHeading
-        eyebrow="FACTORYMIND АКАДЕМИЯ"
+        eyebrow="ОБУЧЕНИЕ"
         title="От първи вход до първи извод"
         description="Кратко обучение с конкретни задачи. Водачът отваря нужната страница; вие пробвате действията със собствено темпо."
       />
@@ -180,7 +190,7 @@ export function TrainingPage({
             </dd>
           </div>
           <div>
-            <dt>OEE</dt>
+            <dt>Ефективност (OEE)</dt>
             <dd>
               Показател, който съчетава наличност, производителност и качество.
             </dd>

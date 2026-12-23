@@ -39,7 +39,5 @@ export function canViewPage(role: Role | null, page: string) {
     ? role === "administrator"
     : page === "finance"
       ? can(role, "finance")
-      : page === "data"
-        ? role === null || can(role, "import")
-        : true;
+      : true;
 }

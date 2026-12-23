@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CalendarDays,
@@ -9,6 +9,7 @@ import {
   Timer,
   Trash2,
 } from "lucide-react";
+import { percent } from "./ui";
 import {
   emptyShift,
   emptyStop,
@@ -20,7 +21,8 @@ import {
   type ShiftName,
   nameOf,
   withoutRepeats,
-  isUntouched,
+  isBlankPeriod,
+  isBlankShift,
   periodLabels,
   type ManualPeriods,
   type Period,
@@ -29,7 +31,7 @@ import {
   type ManualStop,
 } from "../domain/manual-entry";
 
-/** Reads "182 088", "182088" or "0,5" as a number; empty stays empty. */
+/** Reads "172 800", "172800" or "0,5" as a number; empty stays empty. */
 function readNumber(text: string): number | null {
   const clean = text.replace(/[\s ]/g, "").replace(",", ".");
   if (!clean) return null;
@@ -38,9 +40,8 @@ function readNumber(text: string): number | null {
 }
 const show = (v: number | null) =>
   v === null || Number.isNaN(v) ? "" : String(v);
-const pct = (v: number) => `${(v * 100).toFixed(1)} %`;
 
-function Field({
+export function Field({
   label,
   hint,
   error,
@@ -74,7 +75,7 @@ function Field({
   );
 }
 
-function NumberInput({
+export function NumberInput({
   value,
   onChange,
   suffix,
@@ -110,6 +111,7 @@ function ShiftCard({
   onToggle,
   onChange,
   onRemove,
+  onDone,
 }: {
   shift: ManualShift;
   index: number;
@@ -118,10 +120,25 @@ function ShiftCard({
   onToggle: () => void;
   onChange: (s: ManualShift) => void;
   onRemove: () => void;
+  /** Enter was pressed in the last field. */
+  onDone: () => void;
 }) {
   const [more, setMore] = useState(
-    shift.plannedStopMinutes !== null || shift.slowMinutes !== null,
+    shift.plannedStopMinutes !== null ||
+      shift.slowMinutes !== null ||
+      !!shift.name,
   );
+  /** Enter goes to the next field, so a shift is typed without the mouse. */
+  const onEnter = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+    e.preventDefault();
+    const fields = [
+      ...e.currentTarget.querySelectorAll<HTMLElement>("input, select"),
+    ];
+    const next = fields[fields.indexOf(e.target) + 1];
+    if (next) next.focus();
+    else onDone();
+  };
   const r = evaluateShift(shift);
   const set = (patch: Partial<ManualShift>) => onChange({ ...shift, ...patch });
   const num = (
@@ -147,7 +164,10 @@ function ShiftCard({
   const title = nameOf(shift) || `Смяна ${index + 1}`;
   const complete = !!r.values;
   return (
-    <article className={`entry-card ${open ? "open" : "collapsed"}`}>
+    <article
+      className={`entry-card ${open ? "open" : "collapsed"}`}
+      onKeyDown={onEnter}
+    >
       <header>
         <button
           type="button"
@@ -171,20 +191,20 @@ function ShiftCard({
           {r.values ? (
             open ? (
               <span className="entry-kpis">
-                <span>Наличност {pct(r.values.availability)}</span>
-                <span>Производителност {pct(r.values.performance)}</span>
-                <span>Качество {pct(r.values.quality)}</span>
-                <b>OEE {pct(r.values.oee)}</b>
+                <span>Наличност {percent(r.values.availability)}</span>
+                <span>Производителност {percent(r.values.performance)}</span>
+                <span>Качество {percent(r.values.quality)}</span>
+                <b>Ефективност {percent(r.values.oee)}</b>
               </span>
             ) : (
               <span className="entry-kpis">
-                <b>OEE {pct(r.values.oee)}</b>
+                <b>Ефективност {percent(r.values.oee)}</b>
               </span>
             )
           ) : (
             <span className="entry-kpis pending">
               {open
-                ? "Попълнете полетата, за да видите OEE"
+                ? "Попълнете полетата, за да видите ефективността"
                 : "Непопълнена"}
             </span>
           )}
@@ -204,18 +224,6 @@ function ShiftCard({
       {open && (
         <>
       <div className="entry-grid">
-        <Field
-          label="Име на смяната"
-          hint="По желание. Пример: Нощна, екип Иванов"
-          wide
-        >
-          <input
-            aria-label={`Име · смяна ${index + 1}`}
-            value={shift.name}
-            maxLength={60}
-            onChange={(e) => set({ name: e.target.value })}
-          />
-        </Field>
         <Field label="Дата" hint="Денят, в който е започнала смяната" error={r.errors.date}>
           <span className="entry-input">
             <input
@@ -245,8 +253,8 @@ function ShiftCard({
         </Field>
         {num("plannedMinutes", "Планирано време", "Пример: 480 – смяна от 8 часа", "мин")}
         {num("speed", "Номинална скорост", "Пример: 420 – ряза 140 × 3 капки", "бр./мин")}
-        {num("total", "Произведени общо", "Пример: 182 088 – всичко излязло от линията", "бр.")}
-        {num("good", "Годни", "Празно = всички са годни. Пример: 181 500", "бр.")}
+        {num("total", "Произведени общо", "Пример: 172 800 – всичко излязло от линията", "бр.")}
+        {num("good", "Годни", "Празно = всички са годни. Пример: 171 500", "бр.")}
         {num(
           "unplannedStopMinutes",
           "Непланиран престой",
@@ -264,6 +272,18 @@ function ShiftCard({
       </button>
       {more && (
         <div className="entry-grid">
+          <Field
+            label="Име на смяната"
+            hint="По желание. Пример: Нощна, екип Иванов"
+            wide
+          >
+            <input
+              aria-label={`Име · смяна ${index + 1}`}
+              value={shift.name}
+              maxLength={60}
+              onChange={(e) => set({ name: e.target.value })}
+            />
+          </Field>
           {num(
             "plannedStopMinutes",
             "Планиран престой",
@@ -296,6 +316,9 @@ function StopCard({
   onRemove: () => void;
 }) {
   const r = evaluateStop(stop);
+  // An empty field is not a mistake yet; saving names what is missing.
+  const error = (key: keyof ManualStop) =>
+    stop[key] ? r.errors[key] : undefined;
   const set = (patch: Partial<ManualStop>) => onChange({ ...stop, ...patch });
   const n = index + 1;
   return (
@@ -318,7 +341,7 @@ function StopCard({
         </button>
       </header>
       <div className="entry-grid">
-        <Field label="Машина" hint="Пример: IS автомат 301" error={r.errors.machine}>
+        <Field label="Машина" hint="Пример: IS автомат 301" error={error("machine")}>
           <input
             aria-label={`Машина · престой ${n}`}
             value={stop.machine}
@@ -326,7 +349,7 @@ function StopCard({
             onChange={(e) => set({ machine: e.target.value })}
           />
         </Field>
-        <Field label="Дата" hint="Денят на началото" error={r.errors.date}>
+        <Field label="Дата" hint="Денят на началото" error={error("date")}>
           <input
             aria-label={`Дата · престой ${n}`}
             type="date"
@@ -334,7 +357,7 @@ function StopCard({
             onChange={(e) => set({ date: e.target.value })}
           />
         </Field>
-        <Field label="Начало" hint="Пример: 10:30" error={r.errors.startTime}>
+        <Field label="Начало" hint="Пример: 10:30" error={error("startTime")}>
           <input
             aria-label={`Начало · престой ${n}`}
             type="time"
@@ -345,7 +368,7 @@ function StopCard({
         <Field
           label="Край"
           hint="Пример: 10:42. По-ранен час = следващия ден"
-          error={r.errors.endTime}
+          error={error("endTime")}
         >
           <input
             aria-label={`Край · престой ${n}`}
@@ -354,7 +377,7 @@ function StopCard({
             onChange={(e) => set({ endTime: e.target.value })}
           />
         </Field>
-        <Field label="Тип" hint="Дали влиза в загубите" error={r.errors.type}>
+        <Field label="Тип" hint="Дали влиза в загубите" error={error("type")}>
           <select
             aria-label={`Тип · престой ${n}`}
             value={stop.type}
@@ -367,7 +390,7 @@ function StopCard({
             ))}
           </select>
         </Field>
-        <Field label="Група" hint="Вид на причината" error={r.errors.group}>
+        <Field label="Група" hint="Вид на причината" error={error("group")}>
           <select
             aria-label={`Група · престой ${n}`}
             value={stop.group}
@@ -383,7 +406,7 @@ function StopCard({
         <Field
           label="Причина"
           hint="Пример: Смяна на калъп"
-          error={r.errors.cause}
+          error={error("cause")}
           wide
         >
           <input
@@ -392,7 +415,7 @@ function StopCard({
             onChange={(e) => set({ cause: e.target.value })}
           />
         </Field>
-        <Field label="Продукт" hint="Пример: Буркан 212 ml" error={r.errors.product}>
+        <Field label="Продукт" hint="Пример: Буркан 212 ml" error={error("product")}>
           <input
             aria-label={`Продукт · престой ${n}`}
             value={stop.product}
@@ -424,6 +447,18 @@ function PasteBox({
       skipped: number;
       errors: string[];
     } | null>(null);
+  function read(rows: string) {
+    const r = parsePastedShifts(rows);
+    const count = r.shifts.length ? onRead(r.shifts) : 0;
+    setResult({
+      count,
+      skipped: r.shifts.length - count,
+      errors: r.errors.length || r.shifts.length
+        ? r.errors
+        : ["Няма редове със смени. Копирайте и редовете под заглавието."],
+    });
+    setText(r.shifts.length && !r.errors.length ? "" : rows);
+  }
   return (
     <div className={`entry-paste ${open ? "open" : ""}`}>
       <button
@@ -442,32 +477,30 @@ function PasteBox({
       {open && (
         <div className="entry-paste-body">
           <p>
-            Колони в този ред: <b>Дата</b> · <b>Смяна</b> (A/B/C или празно) ·{" "}
+            Ако копирате и заглавния ред, колоните може да са в произволен ред.
+            Без заглавие: <b>Дата</b> · <b>Смяна</b> (A/B/C или празно) ·{" "}
             <b>Планирано, мин</b> · <b>Скорост, бр./мин</b> ·{" "}
             <b>Произведени</b> · <b>Годни</b> · <b>Непланиран престой, мин</b>
           </p>
           <textarea
             aria-label="Редове от Excel"
+            autoFocus
             rows={5}
             value={text}
-            placeholder={"10.12.2026\tB\t480\t420\t182088\t\t45"}
+            placeholder={"10.12.2026\tB\t480\t400\t172800\t\t45"}
             onChange={(e) => setText(e.target.value)}
+            onPaste={(e) => {
+              if (text.trim()) return;
+              e.preventDefault();
+              read(e.clipboardData.getData("text"));
+            }}
           />
           <div className="entry-actions">
             <button
               type="button"
               className="button primary"
               disabled={!text.trim()}
-              onClick={() => {
-                const r = parsePastedShifts(text);
-                const count = r.shifts.length ? onRead(r.shifts) : 0;
-                setResult({
-                  count,
-                  skipped: r.shifts.length - count,
-                  errors: r.errors,
-                });
-                if (r.shifts.length && !r.errors.length) setText("");
-              }}
+              onClick={() => read(text)}
             >
               Прочети редовете
             </button>
@@ -510,6 +543,25 @@ export function ManualEntry({
   const machines = [...new Set([...knownMachines, ...stops.map((s) => s.machine.trim())].filter(Boolean))];
   const last = shifts.at(-1);
   const [openId, setOpenId] = useState<string | null>(last?.id ?? null);
+  // The open card is gone after a save or a removal: open the last one.
+  const shownId =
+    openId && !shifts.some((s) => s.id === openId) ? last?.id : openId;
+  const cards = useRef<HTMLElement>(null);
+  const [focusId, setFocusId] = useState("");
+  useEffect(() => {
+    if (!focusId) return;
+    const numbers = [
+      ...(cards.current?.querySelectorAll<HTMLInputElement>(
+        ".entry-card.open input[inputmode=decimal]",
+      ) ?? []),
+    ];
+    numbers.find((input) => !input.value)?.focus();
+  }, [focusId]);
+  const addNext = () => {
+    const next = emptyShift(last);
+    add([...shifts, next]);
+    setFocusId(next.id);
+  };
   const add = (next: ManualShift[]) => {
     const unique = withoutRepeats(next);
     setOpenId(unique.at(-1)?.id ?? null);
@@ -518,19 +570,17 @@ export function ManualEntry({
   };
   return (
     <div className="manual-entry">
-      <section>
+      <section ref={cards} id="shift-entry" tabIndex={-1}>
         <div className="entry-section-head">
           <h4>Смени</h4>
-          <small>Всяка карта е една смяна. OEE се изчислява сам.</small>
+          <small>
+            Enter минава на следващото поле, а накрая отваря следващата смяна.
+          </small>
         </div>
         <PasteBox
           onRead={(read) => {
-            const blank =
-              shifts.length === 1 &&
-              shifts[0].total === null &&
-              shifts[0].speed === null;
-            const before = blank ? 0 : shifts.length;
-            return add(blank ? read : [...shifts, ...read]) - before;
+            const typed = shifts.filter((s) => !isBlankShift(s));
+            return add([...typed, ...read]) - typed.length;
           }}
         />
         {shifts.map((s, i) => (
@@ -539,19 +589,25 @@ export function ManualEntry({
             shift={s}
             index={i}
             canRemove={shifts.length > 1}
-            open={openId === s.id}
-            onToggle={() => setOpenId(openId === s.id ? null : s.id)}
+            open={shownId === s.id}
+            onToggle={() => setOpenId(shownId === s.id ? null : s.id)}
             onChange={(next) =>
               onChange(shifts.map((x) => (x.id === s.id ? next : x)), stops)
             }
             onRemove={() => onChange(shifts.filter((x) => x.id !== s.id), stops)}
+            onDone={() => {
+              const next = shifts[i + 1];
+              if (!next) return addNext();
+              setOpenId(next.id);
+              setFocusId(next.id);
+            }}
           />
         ))}
         <div className="entry-actions">
           <button
             type="button"
             className="button subtle"
-            onClick={() => add([...shifts, emptyShift(last)])}
+            onClick={addNext}
           >
             <Plus size={14} /> Добави следваща смяна
           </button>
@@ -585,7 +641,12 @@ export function ManualEntry({
           <button
             type="button"
             className="button subtle"
-            onClick={() => onChange(shifts, [...stops, emptyStop(product, stops.at(-1))])}
+            onClick={() =>
+              onChange(shifts, [
+                ...stops,
+                emptyStop(product, stops.at(-1), last?.date),
+              ])
+            }
           >
             <Plus size={14} /> Добави престой
           </button>
@@ -623,8 +684,11 @@ export function PeriodEntry({
           >
             {periodLabels[p]}
             {p === "after" && <em>по желание</em>}
-            {!isUntouched(periods[p]) && (
-              <b>{periods[p].shifts.length}</b>
+            {!isBlankPeriod(periods[p]) && (
+              <b>
+                {periods[p].shifts.filter((s) => !isBlankShift(s)).length +
+                  periods[p].stops.length}
+              </b>
             )}
           </button>
         ))}
@@ -657,7 +721,7 @@ export function Collapsible({
   children,
 }: {
   title: string;
-  count: number;
+  count?: number;
   hint?: string;
   children: React.ReactNode;
 }) {
@@ -674,7 +738,7 @@ export function Collapsible({
           <strong>{title}</strong>
           {hint && <small>{hint}</small>}
         </span>
-        <span className="fold-count">{count}</span>
+        {count !== undefined && <span className="fold-count">{count}</span>}
         <ChevronDown className="fold-chevron" size={16} />
       </button>
       <div className="fold-body">

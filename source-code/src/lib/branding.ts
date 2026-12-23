@@ -42,14 +42,16 @@ export function useBusinessBranding(
     setState({ scope, logo: defaultLogo(factoryId) });
     if (cloud) {
       void refresh();
-      const interval = window.setInterval(() => {
+      // A logo changes rarely: ask when someone comes back to the page. Phones
+      // send only the first of the two events, a second window only the other.
+      const back = () => {
         if (!document.hidden) void refresh();
-      }, 15000);
-      const focus = () => void refresh();
-      window.addEventListener("focus", focus);
+      };
+      document.addEventListener("visibilitychange", back);
+      window.addEventListener("focus", back);
       return () => {
-        clearInterval(interval);
-        window.removeEventListener("focus", focus);
+        document.removeEventListener("visibilitychange", back);
+        window.removeEventListener("focus", back);
       };
     }
     try {

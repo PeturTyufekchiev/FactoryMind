@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { mockMaintenance } from "./maintenance-fixture";
 import { test, expect } from "@playwright/test";
-import { mockOperator, workspaceIds } from "./fixtures";
+import { mockOperator, workspaceIds, openSettings } from "./fixtures";
 test("3D shares simulator state and camera controls work without resetting the run", async ({
   page,
 }) => {
@@ -40,6 +40,7 @@ test("English switches navigation and simulator controls, persists and can retur
     .getByLabel("Език на интерфейса", { exact: true })
     .selectOption("en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Factory simulator", exact: true }),
   ).toBeVisible();
@@ -61,7 +62,7 @@ test("English switches navigation and simulator controls, persists and can retur
     .getByLabel("Interface language", { exact: true })
     .selectOption("bg");
   await expect(
-    page.getByRole("button", { name: "Фабричен симулатор", exact: true }),
+    page.getByRole("button", { name: "Сервиз", exact: true }),
   ).toBeVisible();
 });
 test("historical replay uses recorded events and advanced search runs in a worker", async ({
@@ -244,6 +245,7 @@ test("factory summary downloads a standalone printable report with provenance", 
   await mockMaintenance(page, "operator");
   await page.goto("/#overview");
   await expect(page.locator(".business-context")).toContainText("Lumos Auto");
+  await page.getByRole("button", { name: "Виж подробно", exact: true }).click();
   const pending = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Обобщен отчет", exact: true })
@@ -345,6 +347,7 @@ test("appearance is personal to the account and survives reload", async ({
 }) => {
   await mockOperator(page);
   await page.goto("/#settings");
+  await openSettings(page, "themes");
   await page.getByRole("button", { name: /Студио Виолетов/ }).click();
   await page.getByRole("button", { name: "Светла", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-design", "studio");
@@ -367,6 +370,7 @@ test("custom palette applies, persists and rejects unreadable text", async ({
 }) => {
   await mockOperator(page);
   await page.goto("/#settings");
+  await openSettings(page, "themes");
   await page.getByRole("button", { name: /Собствена тема Ваш/ }).click();
   const colors = {
     "Фон на страницата": "#101c22",
@@ -392,6 +396,7 @@ test("custom palette applies, persists and rejects unreadable text", async ({
       ),
     )
     .toBe("#101c22");
+  await openSettings(page, "themes");
   await page.getByLabel("Цвят на текста", { exact: true }).fill("#101c22");
   await expect(
     page.getByRole("button", { name: "Приложи моята тема", exact: true }),
@@ -453,6 +458,7 @@ test("reduced motion disables click bursts; normal motion keeps the burst for ma
   await mockOperator(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#settings");
+  await openSettings(page, "themes");
   await page.getByRole("button", { name: /Гора Изумруден/ }).click();
   expect(await page.locator(".interaction-ring").count()).toBe(0);
   await expect(page.locator("html")).toHaveAttribute("data-design", "forest");
@@ -462,6 +468,7 @@ test("reduced motion disables click bursts; normal motion keeps the burst for ma
     localStorage.setItem("factorymind.lite-motion.v1", "off"),
   );
   await page.reload();
+  await openSettings(page, "themes");
   await page.getByRole("button", { name: /Рубин Дълбоко/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-design", "ruby");
   expect(await page.locator(".interaction-ring").count()).toBe(0);

@@ -1,14 +1,14 @@
-import type { CSSProperties } from "react";
 import { pulseConfirm } from "../lib/motion";
 import { archiveCsv } from "../domain/dataset-archive";
 import { DataGuide } from "./DataGuide";
 import { DatasetActivation } from "./DatasetActivation";
-import type { Business } from "../lib/businesses";
+import type { OpenBusiness } from "../lib/businesses";
 import { builtinFactories, type FactoryProfile } from "../domain/factories";
 import { HistoricalReplay } from "./HistoricalReplay";
 import { FactoryPulse } from "./FactoryPulse";
 import { WeeklySummary } from "./WeeklySummary";
 import { equipmentMode } from "../domain/equipment";
+import type { WantedShift } from "../domain/manual-entry";
 import type { BusinessFiles, FileSlot } from "../domain/onboarding";
 import { useMemo, useState, type ChangeEvent } from "react";
 import {
@@ -27,16 +27,15 @@ import {
   Line,
 } from "recharts";
 import {
-  Factory,
   ArrowRight,
   ArrowUpRight,
   ShieldCheck,
   UploadCloud,
   FileSpreadsheet,
   Check,
+  ChevronDown,
   AlertTriangle,
   ExternalLink,
-  Search,
   FileDown,
   Database,
   Layers3,
@@ -132,7 +131,7 @@ export function TrendChart({
             labelFormatter={(v) => monthDate(String(v))}
             formatter={(value) => [
               `${number(Number(value), 2)}%`,
-              "Записан OEE",
+              "Записана ефективност",
             ]}
           />
           <Area
@@ -204,89 +203,75 @@ export function Overview({
   all,
   period,
   onNavigate,
-}: HistoricalProps) {
+  canAddStops,
+  filters,
+  filtered,
+}: HistoricalProps & {
+  canAddStops: boolean;
+  filters: React.ReactNode;
+  /** Dates chosen on another page narrow this one too, so they must be in sight. */
+  filtered: boolean;
+}) {
   const factory = useFactory();
   const m = metrics(shifts),
     before = metrics(all.before.shifts.data),
     after = metrics(all.after.shifts.data);
-  const d = diagnostics(stops);
   const delta =
     before.meanOee !== null && after.meanOee !== null
       ? (after.meanOee - before.meanOee) * 100
       : null;
-  const top = d.locations[0];
   const [selected, setSelected] = useState(2);
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const open = choice ?? filtered;
   const preview = useMemo(() => createSimulation(factory.baseline), [factory]);
   return (
     <>
-      <div className="intro overview-hero">
-        <div>
-          <div className="eyebrow">
-            <span className="live-dot" /> ИНДУСТРИАЛНА АНАЛИТИКА
+      <PageHeading
+        eyebrow={factory.product}
+        title="Обзор"
+        description="Къде губите най-много и какво да направите."
+        action={
+          <div className="source-tag">
+            <ShieldCheck size={17} />
+            <div>
+              {factory.source.kind === "measured"
+                ? "Реални данни"
+                : factory.source.kind === "synthetic"
+                  ? "Демо данни"
+                  : "Потребителски данни"}
+            </div>
           </div>
-          <h1>
-            Поглед върху производството<span>.</span>
-          </h1>
-          <p>
-            Разберете загубите. Проверете възможностите. Вземете информирано
-            решение.
-          </p>
-        </div>
-        <div className="source-tag">
-          <ShieldCheck size={17} />
-          <div>
-            {factory.source.kind === "measured"
-              ? "Реални данни"
-              : factory.source.kind === "synthetic"
-                ? "Демо данни"
-                : "Потребителски данни"}
-            <small>
-              {factory.name} · {factory.product}
-            </small>
-          </div>
-        </div>
-        <div
-          className="hero-process"
-          aria-label="Конфигурация на избраната фабрика"
-        >
-          <div className="hero-process-core">
-            <Factory size={40} />
-            <span>FACTORY OS</span>
-          </div>
-          <div className="hero-process-caption">
-            <span>АКТИВНА КОНФИГУРАЦИЯ</span>
-            <strong>{factory.name}</strong>
-            <small>
-              {factory.baseline.machines.length} станции · {factory.product}
-            </small>
-          </div>
-          <div className="hero-process-track" aria-hidden="true">
-            {factory.baseline.machines.slice(0, 8).map((machine, i) => (
-              <span
-                key={machine.id}
-                title={machine.name}
-                style={{ "--i": i } as CSSProperties}
-              >
-                <i />
-                <b>{String(i + 1).padStart(2, "0")}</b>
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="overview-section-label">
-        <span>01 / ПРОИЗВОДСТВО В ЧИСЛА</span>
-        <span>ИЗБРАНИЯТ ПЕРИОД · ИЗЧИСЛЕНИ ДАННИ</span>
-      </div>
-      <div className="kpi-grid">
-        <Kpi
-          accent
-          label="Обща ефективност · OEE"
-          value={percent(m.meanOee)}
-          delta={delta === null ? undefined : `${number(delta, 2)} пр.п.`}
-        >
-          <span>сравнение на пълните периоди</span>
-        </Kpi>
+        }
+      />
+      <FactoryPulse
+        shifts={shifts}
+        stops={stops}
+        canAddStops={canAddStops}
+        onNavigate={onNavigate}
+      />
+      <button
+        type="button"
+        className="button subtle overview-more"
+        aria-expanded={open}
+        onClick={() => setChoice(!open)}
+      >
+        {open ? "Скрий подробностите" : "Виж подробно"} <ChevronDown size={15} />
+      </button>
+      {open && (
+      <>
+      {filters}
+      <WeeklySummary shifts={shifts} stops={stops} />
+      <div className="kpi-grid overview-kpis">
+        {delta !== null && (
+          <Kpi
+            accent
+            label="Промяна в ефективността"
+            value={`${delta > 0 ? "+" : ""}${number(delta, 2)}`}
+            unit="п.п."
+          >
+            <span>сравнение на пълните периоди</span>
+          </Kpi>
+        )}
         <Kpi label="Добра продукция" value={number(m.good)} unit="бр.">
           <span>{number(m.goodPerHour, 1)} бр. / планиран час</span>
         </Kpi>
@@ -297,16 +282,14 @@ export function Overview({
         >
           <span>{number(m.unplannedPerHour, 2)} мин. / планиран час</span>
         </Kpi>
-        <Kpi label="Качество на продукцията" value={percent(m.quality)}>
-          <span>{number(m.scrap)} бракувани бройки</span>
+        <Kpi label="Бракувани бройки" value={number(m.scrap)} unit="бр.">
+          <span>от {number(m.total)} произведени</span>
         </Kpi>
       </div>
-      <FactoryPulse shifts={shifts} />
-      <WeeklySummary shifts={shifts} stops={stops} />
       <div className="overview-main">
         <Panel
           title="Ритъмът на производството"
-          eyebrow="OEE ПО СМЕНИ"
+          eyebrow="ЕФЕКТИВНОСТ ПО СМЕНИ"
           action={
             <span className="chart-legend">
               <i /> {factory.datasets[period].label}
@@ -315,7 +298,10 @@ export function Overview({
         >
           <TrendChart shifts={shifts} />
           <div className="chart-footer">
-            <span>{shifts.length} смени · аритметичен среден OEE</span>
+            <span>
+              {shifts.length} {shifts.length === 1 ? "смяна" : "смени"} · средна
+              ефективност {percent(m.meanOee)}
+            </span>
             <button
               className="text-button"
               onClick={() => onNavigate("analytics")}
@@ -346,7 +332,9 @@ export function Overview({
           <p className="micro muted factor-note">
             {factory.id === "heavy-clay"
               ? "* Единицата на идеалното количество е неясна в README."
-              : "* Идеалното количество е допускане на демонстрационния генератор."}{" "}
+              : factory.source.kind === "synthetic"
+                ? "* Идеалното количество е допускане на демонстрационния генератор."
+                : "* Идеално количество: работното време по номиналната скорост."}{" "}
             <button
               className="inline-link"
               onClick={() => onNavigate("methodology")}
@@ -356,7 +344,7 @@ export function Overview({
           </p>
         </Panel>
       </div>
-      <div className="overview-bottom">
+      <div className="overview-main">
         <Panel
           title="Производствената линия"
           eyebrow="ОПРОСТЕН СИМУЛАЦИОНЕН МОДЕЛ"
@@ -385,37 +373,6 @@ export function Overview({
             <span>Изберете машина за преглед</span>
           </div>
         </Panel>
-        <Panel title="Фокус за подобрение" eyebrow="ОБЯСНИМА ДИАГНОСТИКА">
-          <div className="insight-icon">
-            <Search size={21} />
-          </div>
-          <h3>{top ? locationLabel(top.name) : "Няма данни за престой"}</h3>
-          <p className="muted">
-            {top ? (
-              <>
-                Води по сбор на непланиран престой:{" "}
-                <strong>{number(top.minutes, 1)} мин.</strong> в {top.count}{" "}
-                събития.
-              </>
-            ) : (
-              "Изберете период с налични събития."
-            )}
-          </p>
-          <div className="insight-bar">
-            <span style={{ width: `${(top?.share ?? 0) * 100}%` }} />
-          </div>
-          <p className="micro muted">
-            Приоритет за преглед на причините. Капацитетно тясно място не е
-            установено.
-          </p>
-          <button
-            className="button subtle full"
-            onClick={() => onNavigate("diagnostics")}
-          >
-            Разгледай причините <ArrowRight size={15} />
-          </button>
-        </Panel>
-      </div>
       <section className="production-summary">
         <strong>Какво произвежда {factory.name}?</strong>
         <p>
@@ -466,10 +423,13 @@ export function Overview({
           ))}
         </details>
       </section>
+      </div>
       <div className="provenance">
         <Database size={13} /> {factory.source.attribution}{" "}
         <span>Измервания ≠ симулационни допускания</span>
       </div>
+      </>
+      )}
     </>
   );
 }
@@ -500,8 +460,8 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
         description="Сравнение с ясни знаменатели и проследими източници."
       />
       <div className="kpi-grid">
-        <Kpi label="Среден записан OEE" value={percent(m.meanOee)} />
-        <Kpi label="Претеглен записан OEE" value={percent(m.weightedOee)}>
+        <Kpi label="Средна ефективност" value={percent(m.meanOee)} />
+        <Kpi label="Претеглена ефективност" value={percent(m.weightedOee)}>
           <span>Тегло: планирано време</span>
         </Kpi>
         <Kpi
@@ -538,7 +498,7 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
                 />
                 <Bar
                   isAnimationActive={false}
-                  name="Среден записан OEE"
+                  name="Средна ефективност"
                   dataKey="oee"
                   fill={c.cyan}
                   radius={[4, 4, 0, 0]}
@@ -596,12 +556,12 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
                     percent(after.quality),
                   ],
                   [
-                    "Среден OEE",
+                    "Средна ефективност",
                     percent(before.meanOee),
                     percent(after.meanOee),
                   ],
                   [
-                    "Претеглен записан OEE",
+                    "Претеглена ефективност",
                     percent(before.weightedOee),
                     percent(after.weightedOee),
                   ],
@@ -684,7 +644,7 @@ function ShiftTable({ shifts }: { shifts: Shift[] }) {
           <thead>
             <tr>
               <th>Дата</th>
-              <th>OEE</th>
+              <th>Ефективност</th>
               <th>Наличност</th>
               <th>Производителност</th>
               <th>Добри бройки</th>
@@ -710,7 +670,9 @@ function ShiftTable({ shifts }: { shifts: Shift[] }) {
       </div>
       {!shifts.length && <Empty>Няма данни за този период.</Empty>}
       <div className="chart-footer">
-        <span>{shifts.length} записа</span>
+        <span>
+          {shifts.length} {shifts.length === 1 ? "запис" : "записа"}
+        </span>
         <div className="button-group">
           <button
             disabled={safePage === 0}
@@ -834,7 +796,7 @@ export function Diagnostics({ stops, shifts }: HistoricalProps) {
         <Empty>
           Няма качени данни за престои за този период. Ефективността, смените и
           симулацията работят и без тях. За причините за спиранията добавете
-          файл с престои от Център за данни.
+          файл с престои от страница „Смени“.
         </Empty>
       </>
     );
@@ -848,7 +810,7 @@ export function Diagnostics({ stops, shifts }: HistoricalProps) {
           value={number(d.meanMinutes, 2)}
           unit="мин."
         />
-        <Kpi label="Събития FAILURE" value={number(d.failures)} />
+        <Kpi label="Повреди" value={number(d.failures)} />
         <Kpi
           label="Непланиран престой"
           value={number(d.unplanned / 60, 1)}
@@ -883,10 +845,10 @@ export function Diagnostics({ stops, shifts }: HistoricalProps) {
         >
           <option value="Unplanned">Непланиран престой</option>
           <option value="Planned - Included in OEE">
-            Планиран · включен в OEE
+            Планиран · включен в ефективността
           </option>
           <option value="Planned - Not included in OEE">
-            Планиран · извън OEE
+            Планиран · извън ефективността
           </option>
           <option value="all">Всички категории</option>
         </select>
@@ -993,11 +955,11 @@ export function Diagnostics({ stops, shifts }: HistoricalProps) {
             <strong>{number(d.unplanned, 1)} мин.</strong>
           </div>
           <div className="stat-row">
-            <span>Планирано · включено в OEE</span>
+            <span>Планирано · включено в ефективността</span>
             <strong>{number(d.included, 1)} мин.</strong>
           </div>
           <div className="stat-row">
-            <span>Планирано · извън OEE</span>
+            <span>Планирано · извън ефективността</span>
             <strong>{number(d.excluded, 1)} мин.</strong>
           </div>
           <p className="muted micro">
@@ -1079,11 +1041,13 @@ export function DataManager({
   business,
   owner,
   onActivate,
+  wanted,
 }: {
   all: Historical;
   role: Role | null;
+  wanted?: WantedShift | null;
   files?: BusinessFiles;
-  business?: Business;
+  business?: OpenBusiness;
   owner?: string;
   onActivate?: (
     files: BusinessFiles,
@@ -1193,11 +1157,19 @@ export function DataManager({
   return (
     <>
       <PageHeading
-        eyebrow="ПРОСЛЕДИМОСТ И КАЧЕСТВО"
-        title="Център за данни"
-        description="Всеки показател започва с проверен източник. Оригиналите остават непроменени."
+        eyebrow="ВАШИТЕ ДАННИ"
+        title="Смени"
+        description="Въведете смените на място или качете файл. Оригиналите остават непроменени."
       />
-      <DataGuide />
+      <DatasetActivation
+        key={`${owner}:${business?.id}`}
+        business={business}
+        owner={owner}
+        preview={preview}
+        onActivate={onActivate}
+        wanted={wanted}
+      >
+      <DataGuide folded />
       <div className="two-columns">
         <Panel title="Проверка на CSV файл">
           <select
@@ -1208,7 +1180,7 @@ export function DataManager({
               setPreview(null);
             }}
           >
-            <option value="oee">Производствени смени · OEE</option>
+            <option value="oee">Производствени смени · ефективност</option>
             <option value="downtime">Събития за престой</option>
           </select>
           <label className="upload-zone">
@@ -1335,6 +1307,7 @@ export function DataManager({
           </button>
         </Panel>
       )}
+      </DatasetActivation>
       <Panel
         title="Набори на избраната фабрика"
         action={
@@ -1362,7 +1335,7 @@ export function DataManager({
             </thead>
             <tbody>
               {sources.map((s) => (
-                <tr key={s.name}>
+                <tr key={s.slot}>
                   <td>
                     <FileSpreadsheet size={15} className="table-icon" />
                     {s.name}
@@ -1407,12 +1380,6 @@ export function DataManager({
           </table>
         </div>
       </Panel>
-      <DatasetActivation
-        business={business}
-        owner={owner}
-        preview={preview}
-        onActivate={onActivate}
-      />
       <ImportHistory
         role={role}
         onSelect={(file) => {
@@ -1611,12 +1578,12 @@ export function Methodology({ all }: { all: Historical }) {
       <div className="methodology-grid">
         <Panel title="01 · Исторически показатели">
           <p>
-            OEE = наличност × производителност × качество. Източникът съдържа
-            записан OEE за всяка смяна. Таблото показва аритметичната му средна;
+            Ефективност (OEE) = наличност × производителност × качество. Източникът
+            съдържа ефективността на всяка смяна. Таблото показва средната ѝ стойност;
             анализът отделно показва средна, претеглена по планирано време.
           </p>
           <div className="formula">
-            Σ(OEEᵢ × планирано времеᵢ) / Σпланирано времеᵢ
+            Σ(ефективностᵢ × планирано времеᵢ) / Σпланирано времеᵢ
           </div>
           <p>
             Наличност = Σ(добро + бавно производствено време) / Σпланирано
@@ -1628,7 +1595,7 @@ export function Methodology({ all }: { all: Historical }) {
           </p>
           <Note tone="warning">
             Произведението на трите отношения на суми не се представя като
-            доказан общ физически OEE. Стойностите над 100% не се коригират.
+            доказана обща физическа ефективност. Стойностите над 100% не се коригират.
           </Note>
         </Panel>
         <Panel title="02 · Състояние на данните">

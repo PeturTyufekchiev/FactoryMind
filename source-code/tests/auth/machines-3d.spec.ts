@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockOperator } from "./fixtures";
+import { mockOperator, openSettings } from "./fixtures";
 
 /** The test browser has no graphics card, so "auto" would mean light motion. */
 async function open(page: Page, hash: string, lite: "on" | "off") {
@@ -13,6 +13,7 @@ async function open(page: Page, hash: string, lite: "on" | "off") {
 
 test("a new machine can be found, seen working and chosen", async ({ page }) => {
   await open(page, "/#settings", "off");
+  await openSettings(page, "line");
   const picker = page.locator(".machine-picker").first();
   await picker.click();
   await page.getByRole("button", { name: "Хлебни изделия", exact: true }).click();
@@ -21,6 +22,32 @@ test("a new machine can be found, seen working and chosen", async ({ page }) => 
   await expect(card.locator(".live-model[data-ready] canvas")).toBeVisible();
   await card.click();
   await expect(picker).toContainText("Тестомесачка");
+});
+
+test("the catalog is the only picture choice, sorted by name, and closes without reopening", async ({
+  page,
+}) => {
+  await open(page, "/#settings", "on");
+  await openSettings(page, "line");
+  await expect(page.locator(".machine-field-row select")).toHaveCount(0);
+  const catalog = page.locator("dialog.machine-catalog"),
+    picker = page.getByRole("button", { name: "Каталог за машина 1", exact: true });
+  await picker.click();
+  const labels = await catalog.locator(".catalog-card strong").allTextContents();
+  expect(labels.length).toBeGreaterThan(40);
+  expect(labels).toEqual(
+    [...labels].sort((a, b) =>
+      a.localeCompare(b, "bg-BG", { numeric: true, sensitivity: "base" }),
+    ),
+  );
+  // The dark area around the window, then Esc: both must leave it closed.
+  await page.mouse.click(3, 3);
+  await expect(catalog).toHaveCount(0);
+  await page.waitForTimeout(300);
+  await expect(catalog).toHaveCount(0);
+  await picker.click();
+  await page.keyboard.press("Escape");
+  await expect(catalog).toHaveCount(0);
 });
 
 test("the 3D view shows the models and still selects machines", async ({ page }) => {

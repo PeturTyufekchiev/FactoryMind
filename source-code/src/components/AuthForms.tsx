@@ -13,6 +13,7 @@ import { rateLimitSnapshot } from "../lib/auth-rate-limit";
 import { SignupRateLimit, useSignupRateLimit } from "./SignupRateLimit";
 import { Field, Note, Panel } from "./ui";
 import { supabase } from "../lib/auth";
+import { LegalLink } from "./Legal";
 import { PasswordResetRequest } from "./SecurityForms";
 import { LEAKED_PASSWORD_MESSAGE, isPasswordLeaked } from "../lib/pwned-password";
 import {
@@ -20,6 +21,7 @@ import {
   WEAK_PASSWORD_MESSAGE,
   validateNewPassword,
 } from "../domain/password";
+import { LEGAL_PAGES, TERMS_VERSION } from "../domain/terms";
 import { PasswordChecklist, PasswordInput } from "./PasswordFields";
 
 export function Brand() {
@@ -88,14 +90,13 @@ export function Login({
   const film = `/machines/login-line-run${wide ? "" : "-small"}.mp4`;
   const [email, setEmail] = useState(""),
     [name, setName] = useState(""),
-    [password, setPassword] = useState(""),
-    [confirmation, setConfirmation] = useState("");
+    [password, setPassword] = useState("");
   const [localError, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   // Address still waiting for its confirmation email, so it can be sent again.
   const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
-  const [intent, setIntent] = useState("wait"),
+  const [intent, setIntent] = useState("owner"),
     [workspaceName, setWorkspaceName] = useState(""),
     [workspaceCode, setWorkspaceCode] = useState("");
   const signup = mode === "signup";
@@ -121,7 +122,6 @@ export function Login({
     setMode(next);
     setUnconfirmed(null);
     setPassword("");
-    setConfirmation("");
     setError("");
     setMessage("");
   }
@@ -132,7 +132,8 @@ export function Login({
     setMessage("");
     setUnconfirmed(null);
     if (signup) {
-      const issue = validateNewPassword(password, confirmation);
+      // Typed once: the eye in the field shows it, and a forgotten one can be reset.
+      const issue = validateNewPassword(password);
       if (issue) {
         setError(issue);
         return;
@@ -152,6 +153,7 @@ export function Login({
           options: {
             data: {
               display_name: name.trim(),
+              ...(LEGAL_PAGES && { terms_version: TERMS_VERSION }),
               workspace_intent: intent,
               workspace_name:
                 intent === "owner" ? workspaceName.trim() : undefined,
@@ -177,9 +179,9 @@ export function Login({
           return;
         }
         setPassword("");
-        setConfirmation("");
-        if (data.session) window.location.hash = "settings";
-        else if (data.user && !data.user.email_confirmed_at) {
+        // With a session the app opens by itself, on the page for the role.
+        if (data.session) return;
+        if (data.user && !data.user.email_confirmed_at) {
           setUnconfirmed(email.trim());
           setMessage(
             "Изпратихме писмо за потвърждение. Отворете линка в него, после влезте с имейла и паролата си.",
@@ -323,11 +325,9 @@ export function Login({
                         value={intent}
                         onChange={(e) => setIntent(e.target.value)}
                       >
-                        <option value="wait">Чакам покана</option>
+                        <option value="owner">Създавам нова фирма</option>
                         <option value="join">Кандидатствам към фирма</option>
-                        <option value="owner">
-                          Администратор / собственик на нова фирма
-                        </option>
+                        <option value="wait">Чакам покана</option>
                       </select>
                     </Field>
                     {intent === "owner" && (
@@ -411,17 +411,14 @@ export function Login({
                     </button>
                   )}
                 </div>
-                {signup && (
-                  <Field label="Потвърдете паролата">
-                    <input
-                      aria-label="Потвърдете паролата"
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      value={confirmation}
-                      onChange={(e) => setConfirmation(e.target.value)}
-                    />
-                  </Field>
+                {signup && LEGAL_PAGES && (
+                  <label className="terms-check">
+                    <input type="checkbox" required />
+                    <span>
+                      Приемам{" "}
+                      <LegalLink page="terms">Общите условия</LegalLink>
+                    </span>
+                  </label>
                 )}
                 <button
                   type="submit"
@@ -439,6 +436,12 @@ export function Login({
                 </button>
               </form>
             </>
+          )}
+          {LEGAL_PAGES && (
+            <p className="login-legal">
+              <LegalLink page="terms">Общи условия</LegalLink>
+              <LegalLink page="privacy">Политика за поверителност</LegalLink>
+            </p>
           )}
         </div>
       </div>

@@ -10,39 +10,44 @@
     />
     <title>FactoryMind — Simulate. Analyze. Optimize.</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/app-icon.png" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="FactoryMind" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <script>
       (function () {
         try {
-          // Signed out, the next screen is the sign-in page, which is always Onyx.
+          // Onyx: the sign-in page, and anyone signed in without a remembered look.
           var signedIn = Object.keys(localStorage).some(function (k) {
               return /^sb-.+-auth-token$/.test(k);
             }),
-            p = signedIn
-              ? JSON.parse(
-                  localStorage.getItem("factorymind.boot-palette.v1") || "null",
-                )
-              : {
-                  version: 1,
-                  theme: "dark",
-                  design: "onyx",
-                  scheme: "dark",
-                  colors: {
-                    "--bg": "#1f1f21",
-                    "--surface": "#28282a",
-                    "--surface2": "#28282a",
-                    "--surface3": "#232325",
-                    "--sidebar": "#232325",
-                    "--border": "#f5e8d355",
-                    "--text": "#efe9df",
-                    "--muted": "#efe9df",
-                    "--faint": "#efe9df",
-                    "--cyan": "#f5e8d3",
-                    "--theme-wash": "#f5e8d318",
-                    "--theme-button": "#101010",
-                    "--green": "#f5e8d3",
-                    "--amber": "#efe9df",
-                  },
-                },
+            p = (signedIn &&
+              JSON.parse(
+                localStorage.getItem("factorymind.boot-palette.v1") || "null",
+              )) || {
+              version: 1,
+              theme: "dark",
+              design: "onyx",
+              scheme: "dark",
+              colors: {
+                "--bg": "#1f1f21",
+                "--surface": "#28282a",
+                "--surface2": "#28282a",
+                "--surface3": "#232325",
+                "--sidebar": "#232325",
+                "--border": "#f5e8d355",
+                "--text": "#efe9df",
+                "--muted": "#efe9df",
+                "--faint": "#efe9df",
+                "--cyan": "#f5e8d3",
+                "--theme-wash": "#f5e8d318",
+                "--theme-button": "#101010",
+                "--green": "#f5e8d3",
+                "--amber": "#efe9df",
+              },
+            },
             r = document.documentElement;
           if (
             !p ||
@@ -114,10 +119,10 @@
     </script>
     <style>html,body{background:var(--bg,#0b1120);color:var(--text,#e4edf7);margin:0}.boot-loader{background:var(--bg,#0b1120);min-height:100vh;color:var(--text,#e4edf7);flex-direction:column;justify-content:center;align-items:center;gap:24px;font:28px system-ui,sans-serif;display:flex}.boot-loader strong{letter-spacing:-1px;font-weight:400}.boot-loader strong span{color:var(--cyan,#45d8e9)}.boot-loader strong{animation:.6s cubic-bezier(.16,1,.3,1) both boot-rise}.boot-loader>div{border-bottom:2px solid var(--cyan,#45d8e9);width:76px;height:12px;position:relative;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#0000,#000 20% 80%,#0000);mask-image:linear-gradient(90deg,#0000,#000 20% 80%,#0000)}.boot-loader i{background:var(--cyan,#45d8e9);border-radius:2px;width:9px;height:7px;animation:1.8s linear infinite boot-belt;position:absolute;bottom:2px;left:0}.boot-loader i:nth-child(2){animation-delay:-.6s}.boot-loader i:nth-child(3){animation-delay:-1.2s}@keyframes boot-belt{0%{transform:translate(-12px)}to{transform:translate(80px)}}@keyframes boot-rise{0%{opacity:0;transform:translateY(8px)}}@media (prefers-reduced-motion:reduce){.boot-loader strong,.boot-loader i{animation:none}.boot-loader i:nth-child(2){left:32px}.boot-loader i:nth-child(3){left:64px}}</style>
     <script defer src="/nav-overflow.js"></script>
-    <script type="module" crossorigin src="/assets/index-csbAv43h.js"></script>
+    <script type="module" crossorigin src="/assets/index-BhKlc8fM.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-BLXQ4ufn.js">
     <link rel="modulepreload" crossorigin href="/assets/charts-D8yFCdms.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-DSwf9E5f.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-5ZJonUiR.css">
   </head>
   <body>
     <div id="root">

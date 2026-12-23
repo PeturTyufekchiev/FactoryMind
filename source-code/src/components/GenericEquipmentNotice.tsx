@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { afterWorkspaceTransition } from "../lib/motion";
+import { afterWorkspaceTransition, leaveDialog } from "../lib/motion";
 import { equipmentMode } from "../domain/equipment";
 import type { SimConfig } from "../domain/simulation";
 
@@ -22,29 +22,15 @@ export function GenericEquipmentNotice({
   }, []);
 
   function accept() {
-    const node = dialog.current;
     if (closing) return;
     setClosing(true);
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!node || still || !node.animate) {
-      onAccept(forever);
-      return;
-    }
-    // Leave the way it came in, then hand over; no abrupt cut.
-    const out = node.animate(
-      [
-        { opacity: 1, transform: "none" },
-        { opacity: 0, transform: "translateY(12px) scale(0.98)" },
-      ],
-      { duration: 220, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
-    );
-    out.onfinish = () => onAccept(forever);
+    leaveDialog(dialog.current, () => onAccept(forever));
   }
 
   return (
     <dialog
       ref={dialog}
-      className={`generic-equipment-dialog notice-motion ${closing ? "closing" : ""}`}
+      className="generic-equipment-dialog notice-motion"
       aria-labelledby="generic-title"
       onCancel={(e) => {
         e.preventDefault();

@@ -20,6 +20,7 @@ import {
   type AchievementId,
 } from "../lib/achievements";
 import { uiLocale } from "../i18n/translate";
+import { Collapsible } from "./ManualEntry";
 import { Panel } from "./ui";
 
 const icons: Record<AchievementId, ComponentType<{ size?: number }>> = {
@@ -53,6 +54,7 @@ export function AchievementsPanel() {
       <div className="achievement-progress" aria-hidden="true">
         <i style={{ width: `${share * 100}%` }} />
       </div>
+      <Collapsible title="Всички значки" count={ACHIEVEMENTS.length}>
       <div className="achievement-grid">
         {ACHIEVEMENTS.map((achievement) => {
           const Icon = icons[achievement.id];
@@ -78,6 +80,7 @@ export function AchievementsPanel() {
           );
         })}
       </div>
+      </Collapsible>
     </Panel>
   );
 }

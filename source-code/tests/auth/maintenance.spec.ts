@@ -1,5 +1,16 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { mockMaintenance } from "./maintenance-fixture";
+const field = (page: Page, name: string) =>
+  page.getByLabel(name, { exact: true });
+/** The bell shows the notices in place; the section is one more press away. */
+const openNotices = async (page: Page) => {
+  await page.getByRole("button", { name: /^Сервизни известия/ }).click();
+  await page.getByRole("button", { name: "Всички известия" }).click();
+};
+const saveTask = (page: Page) =>
+  page
+    .getByRole("button", { name: "Запази сервизната задача", exact: true })
+    .click();
 test("passport is persistent, QR is private and operator cannot edit technical or financial data", async ({
   page,
 }) => {
@@ -173,3 +184,417 @@ for (const mobile of [false, true])
       animations: "disabled",
     });
   });
+test.describe("calendar in Bulgarian time", () => {
+  test.use({ timezoneId: "Europe/Sofia" });
+  const job = (workspace: string, assetId: string, due_at: string) => ({
+    id: crypto.randomUUID(),
+    number: 7,
+    workspace_id: workspace,
+    asset_id: assetId,
+    incident_id: null,
+    type: "repair",
+    title: "Смяна на лагер",
+    description: "",
+    assignee_id: null,
+    due_at,
+    start_at: null as string | null,
+    priority: "medium",
+    status: "planned",
+    notes: "",
+    recurrence_days: null,
+    created_at: "2026-11-25T08:00:00Z",
+    completed_at: null,
+  });
+  test("a month shows every one of its days", async ({ page }) => {
+    const { tables, workspace, assetId } = await mockMaintenance(page);
+    tables.work_orders.push(job(workspace, assetId, "2026-12-31T10:00:00Z"));
+    await page.getByRole("button", { name: "Обнови", exact: true }).click();
+    await page.getByRole("tab", { name: "Календар", exact: true }).click();
+    const date = page.getByLabel("Дата на календара", { exact: true }),
+      days = page.locator(".am-calendar>section");
+    const shown: number[] = [];
+    for (const year of [2027, 2028])
+      for (let month = 1; month <= 12; month++) {
+        await date.fill(`${year}-${String(month).padStart(2, "0")}-15`);
+        shown.push(await days.count());
+      }
+    const common = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    expect(shown).toEqual([...common, ...common.with(1, 29)]);
+    await date.fill("2026-12-10");
+    await expect(days).toHaveCount(31);
+    await expect(days.last()).toContainText("Смяна на лагер");
+  });
+  for (const [season, due, start, from, to, movedDue, movedStart] of [
+    ["winter", "2026-12-22T22:30:00Z", "2026-12-21T06:00:00Z", "2026-12-23", "2026-12-25", "2026-12-24T22:30:00.000Z", "2026-12-23T06:00:00.000Z"],
+    ["summer", "2027-07-14T21:30:00Z", null, "2027-07-15", "2027-07-20", "2027-07-19T21:30:00.000Z", null],
+    // Clocks go forward on 28 March 2027: 00:30 stays 00:30, and 08:00 stays 08:00.
+    ["into summer time", "2027-03-26T22:30:00Z", "2027-03-26T06:00:00Z", "2027-03-27", "2027-03-30", "2027-03-29T21:30:00.000Z", "2027-03-29T05:00:00.000Z"],
+  ] as const)
+    test(`a task after midnight stands and moves by its local day (${season})`, async ({
+      page,
+    }) => {
+      // The whole month fits, so nothing scrolls while the mouse is held.
+      await page.setViewportSize({ width: 1280, height: 2400 });
+      const { tables, workspace, assetId } = await mockMaintenance(page);
+      Object.assign(tables.asset_passports[0], {
+        data: { nextService: from, warrantyEnd: from },
+      });
+      tables.work_orders.push({
+        ...job(workspace, assetId, due),
+        start_at: start,
+      });
+      await page.getByRole("button", { name: "Обнови", exact: true }).click();
+      await page.getByRole("tab", { name: "Календар", exact: true }).click();
+      await page.getByLabel("Дата на календара", { exact: true }).fill(from);
+      const day = (date: string) =>
+        page.locator(".am-calendar>section").nth(Number(date.slice(8)) - 1);
+      const task = day(from).getByRole("button", { name: /Смяна на лагер/ });
+      await expect(task).toContainText("00:30");
+      // Dates without an hour stay where they were typed.
+      await expect(day(from)).toContainText("Профилактика · Тестова машина");
+      await expect(day(from)).toContainText("Гаранция · Тестова машина");
+      await task.hover();
+      await page.mouse.down();
+      // The browser starts a drag only after a second move.
+      await day(to).hover();
+      await day(to).hover();
+      await page.mouse.up();
+      await expect(
+        day(to).getByRole("button", { name: /Смяна на лагер/ }),
+      ).toContainText("00:30");
+      expect(tables.work_orders[0]).toMatchObject({
+        due_at: movedDue,
+        start_at: movedStart,
+      });
+    });
+  test("just after midnight the calendar opens on the new local day", async ({
+    page,
+  }) => {
+    await mockMaintenance(page);
+    // 22:30 UTC last night: already today in Bulgaria, and the session is valid.
+    const today = new Date().toISOString().slice(0, 10);
+    await page.clock.setFixedTime(Date.parse(today) - 90 * 60_000);
+    await page.getByRole("tab", { name: "Календар", exact: true }).click();
+    await expect(
+      page.getByLabel("Дата на календара", { exact: true }),
+    ).toHaveValue(today);
+  });
+});
+test.describe("the section and the address agree", () => {
+  const second = "00000000-0000-4000-c000-000000000003";
+  const tab = (page: Page, name: string) =>
+    page.getByRole("tab", { name, exact: true });
+  const machine = (page: Page) =>
+    page.getByLabel("Избрана сервизна машина", { exact: true });
+  async function open(page: Page) {
+    const store = await mockMaintenance(page);
+    store.tables.asset_passports.push({
+      ...store.tables.asset_passports[0],
+      id: second,
+      machine_id: "second-machine",
+      name: "Втора машина",
+    });
+    await page.getByRole("button", { name: "Обнови", exact: true }).click();
+    await expect(machine(page).locator("option")).toHaveCount(2);
+    return store;
+  }
+  const bell = (page: Page) => openNotices(page);
+  async function measure(page: Page, tables: Record<string, unknown[]>) {
+    const before = tables.asset_observations.length;
+    await page
+      .getByLabel("Измерена стойност °C", { exact: true })
+      .fill("61");
+    await page
+      .getByLabel("Източник на измерването", { exact: true })
+      .fill("Термометър");
+    await page.getByRole("button", { name: "Запиши измерването" }).click();
+    await expect(page.getByText("Записът е запазен.")).toBeVisible();
+    expect(tables.asset_observations).toHaveLength(before + 1);
+  }
+  test("a save keeps the section and the machine, and the bell opens the notices every time", async ({
+    page,
+  }) => {
+    const { tables } = await open(page);
+    await bell(page);
+    await expect(tab(page, "Известия")).toHaveAttribute("aria-selected", "true");
+    await tab(page, "Състояние").click();
+    await machine(page).selectOption(second);
+    await measure(page, tables);
+    await expect(tab(page, "Състояние")).toHaveAttribute("aria-selected", "true");
+    await expect(machine(page)).toHaveValue(second);
+    expect(tables.asset_observations[0]).toMatchObject({ asset_id: second });
+    await bell(page);
+    await expect(tab(page, "Известия")).toHaveAttribute("aria-selected", "true");
+    await expect(machine(page)).toHaveValue(second);
+  });
+  test("Back returns to the section before, then to the page before", async ({
+    page,
+  }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Обзор", exact: true }).click();
+    await page.getByRole("button", { name: "Сервиз", exact: true }).click();
+    await tab(page, "Склад").click();
+    await bell(page);
+    await expect(tab(page, "Известия")).toHaveAttribute("aria-selected", "true");
+    await page.goBack();
+    await expect(tab(page, "Склад")).toHaveAttribute("aria-selected", "true");
+    await page.reload();
+    await expect(tab(page, "Склад")).toHaveAttribute("aria-selected", "true");
+    await page.goBack();
+    await expect(tab(page, "Паспорти")).toHaveAttribute("aria-selected", "true");
+    await page.goBack();
+    await expect(page.getByRole("tab")).toHaveCount(0);
+    await expect(page).toHaveURL(/#overview$/);
+  });
+  for (const link of ["asset", "machine"])
+    test(`a link with ?${link}= opens its machine even when the passports load late`, async ({
+      page,
+    }) => {
+      const { tables, workspace } = await open(page);
+      await page.route("**/rest/v1/asset_passports**", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        await route.fallback();
+      });
+      await page.goto(
+        link === "asset"
+          ? `/#maintenance?workspace=${workspace}&asset=${second}`
+          : "/#maintenance?machine=second-machine",
+      );
+      await page.reload();
+      await expect(
+        page.getByRole("heading", { name: "Паспорт · Втора машина" }),
+      ).toBeVisible();
+      await tab(page, "Състояние").click();
+      await measure(page, tables);
+      await expect(machine(page)).toHaveValue(second);
+      await bell(page);
+      await expect(machine(page)).toHaveValue(second);
+    });
+});
+test.describe("a task is created once", () => {
+  /** Saves, presses save again and checks that only one task exists. */
+  async function saveTwice(page: Page, tasks: unknown[]) {
+    await saveTask(page);
+    await expect(page.getByText("Записът е запазен.")).toBeVisible();
+    await expect(field(page, "Заглавие на задачата")).toHaveValue("");
+    await saveTask(page);
+    await expect(page.getByText("Записът е запазен.")).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(tasks).toHaveLength(1);
+  }
+  test("typed by hand; an error keeps what was typed, and an edit stays filled in", async ({
+    page,
+  }) => {
+    const { tables, assetId } = await mockMaintenance(page);
+    await page.getByRole("tab", { name: "Сервизни задачи" }).click();
+    await page.reload(); // The address opens the form before the machines load.
+    await field(page, "Заглавие на задачата").fill("Смяна на ремък");
+    await field(page, "Бележки от техника").fill("Вземи размера");
+    await page.route(
+      "**/rpc/save_work_order",
+      (route) => route.fulfill({ status: 400, json: { message: "Няма връзка" } }),
+      { times: 1 },
+    );
+    await saveTask(page);
+    await expect(page.getByText("Няма връзка")).toBeVisible();
+    await expect(field(page, "Заглавие на задачата")).toHaveValue("Смяна на ремък");
+    await expect(field(page, "Бележки от техника")).toHaveValue("Вземи размера");
+    await saveTwice(page, tables.work_orders);
+    expect(tables.work_orders[0]).toMatchObject({
+      asset_id: assetId,
+      title: "Смяна на ремък",
+    });
+    await expect(field(page, "Бележки от техника")).toHaveValue("");
+    await page.getByRole("button", { name: /#1 · Смяна на ремък/ }).click();
+    await field(page, "Бележки от техника").fill("Готов размер");
+    await saveTask(page);
+    await expect(page.getByText("Записът е запазен.")).toBeVisible();
+    await expect(field(page, "Заглавие на задачата")).toHaveValue("Смяна на ремък");
+    await expect(field(page, "Бележки от техника")).toHaveValue("Готов размер");
+    expect(tables.work_orders).toHaveLength(1);
+  });
+  test("from an incident, and the next task is not tied to it", async ({ page }) => {
+    const { tables, assetId } = await mockMaintenance(page);
+    const incident = crypto.randomUUID();
+    tables.asset_incidents.push({
+      id: incident,
+      asset_id: assetId,
+      code: "E1",
+      description: "Шум",
+      symptoms: "",
+      severity: "high",
+      occurred_at: "2026-12-20T08:00:00Z",
+    });
+    await page.getByRole("button", { name: "Обнови", exact: true }).click();
+    await page.getByRole("tab", { name: "Аварии и диагностика" }).click();
+    await page
+      .getByRole("button", { name: "Създай сервизна задача от аварията" })
+      .click();
+    await expect(field(page, "Заглавие на задачата")).toHaveValue("Проверка E1");
+    await saveTwice(page, tables.work_orders);
+    expect(tables.work_orders[0]).toMatchObject({ incident_id: incident });
+    await field(page, "Заглавие на задачата").fill("Друга задача");
+    await saveTask(page);
+    await expect.poll(() => tables.work_orders.length).toBe(2);
+    expect(tables.work_orders[1]).toMatchObject({ incident_id: null });
+    await page.getByRole("tab", { name: "Склад", exact: true }).click();
+    await page.getByRole("tab", { name: "Сервизни задачи" }).click();
+    await expect(field(page, "Заглавие на задачата")).toHaveValue("");
+  });
+  test("from a notice", async ({ page }) => {
+    const { tables, workspace, assetId } = await mockMaintenance(page);
+    tables.maintenance_notifications.push({
+      id: crypto.randomUUID(),
+      workspace_id: workspace,
+      asset_id: assetId,
+      title: "Предстояща профилактика",
+      category: "service",
+      priority: "medium",
+      created_at: "2026-12-20T08:00:00Z",
+    });
+    await page.getByRole("button", { name: "Обнови", exact: true }).click();
+    await openNotices(page);
+    await page.getByRole("button", { name: "Създай профилактика" }).click();
+    await expect(field(page, "Заглавие на задачата")).toHaveValue(
+      "Планирана профилактика",
+    );
+    await saveTwice(page, tables.work_orders);
+    await page.goBack();
+    await page.goForward();
+    await expect(page.getByRole("button", { name: /#1 · Планирана/ })).toBeVisible();
+    await expect(field(page, "Заглавие на задачата")).toHaveValue("");
+  });
+});
+test.describe("the bell", () => {
+  async function ring(page: Page, titles: string[]) {
+    const store = await mockMaintenance(page);
+    titles.forEach((title, i) =>
+      store.tables.maintenance_notifications.push({
+        id: crypto.randomUUID(),
+        workspace_id: store.workspace,
+        asset_id: store.assetId,
+        title,
+        category: "service",
+        priority: "high",
+        created_at: `2026-12-${20 - i}T08:00:00Z`,
+      }),
+    );
+    await page.goto("/#overview");
+    await page.reload();
+    return {
+      ...store,
+      button: page.getByRole("button", { name: /^Сервизни известия/ }),
+      popup: page.getByRole("dialog", { name: "Сервизни известия" }),
+    };
+  }
+  test("shows the notices in place and marks one as read", async ({ page }) => {
+    const { button, popup, tables } = await ring(page, ["Смяна на филтър", "Нисък запас"]);
+    await expect(button).toHaveAccessibleName("Сервизни известия, 2 непрочетени");
+    await button.click();
+    await expect(popup.getByRole("listitem")).toHaveCount(2);
+    await expect(page).toHaveURL(/#overview$/);
+    await popup.getByRole("button", { name: "Маркирай като прочетено: Смяна на филтър" }).click();
+    await expect(button).toHaveAccessibleName("Сервизни известия, 1 непрочетени");
+    await expect(popup.getByRole("button", { name: /^Маркирай като прочетено/ })).toHaveCount(1);
+    expect(tables.notification_reads).toHaveLength(1);
+    await expect(popup).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(popup).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await button.click();
+    await expect(popup.getByRole("listitem")).toHaveCount(2);
+    await page.getByRole("heading", { level: 1 }).first().click();
+    await expect(popup).toHaveCount(0);
+  });
+  test("the open section learns what was read from the bell", async ({ page }) => {
+    const { button, popup } = await ring(page, ["Смяна на филтър"]);
+    await openNotices(page);
+    const section = page.locator(".am-notice");
+    await expect(section).toHaveCount(1);
+    await expect(section).not.toHaveClass(/read/);
+    await button.click();
+    await popup.getByRole("button", { name: /^Маркирай като прочетено/ }).click();
+    await expect(section).toHaveClass(/read/);
+  });
+  test("says when nothing came, and when it could not ask", async ({ page }) => {
+    const { button, popup } = await ring(page, []);
+    await button.click();
+    await expect(popup.getByText("Няма известия.")).toBeVisible();
+    await button.click();
+    await expect(popup).toHaveCount(0);
+    await page.route("**/rest/v1/maintenance_notifications*", (r) =>
+      r.fulfill({ status: 500, json: { message: "no" } }),
+    );
+    await page.reload();
+    await button.click();
+    await expect(popup.getByText("Известията не се заредиха. Опитайте отново.")).toBeVisible();
+    await expect(popup.getByText("Няма известия.")).toHaveCount(0);
+  });
+  test("the window fits a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const { button, popup } = await ring(page, Array.from({ length: 12 }, (_, i) => `Дълго заглавие на известие номер ${i} за машина`));
+    await button.click();
+    await expect(popup.getByRole("listitem")).toHaveCount(12);
+    await expect
+      .poll(async () => {
+        const box = (await popup.boundingBox())!;
+        return box.x >= 0 && box.x + box.width <= 360 && box.y + box.height <= 740;
+      })
+      .toBe(true);
+  });
+});
+test.describe("an action reads again only what it changed", () => {
+  test("a new task asks for two lists, not for all of them", async ({ page }) => {
+    const { tables } = await mockMaintenance(page);
+    await page.getByRole("tab", { name: "Сервизни задачи" }).click();
+    await field(page, "Заглавие на задачата").fill("Проверка");
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/rest/v1/")) asked.push(new URL(r.url()).pathname.split("/").pop()!);
+    });
+    await saveTask(page);
+    await expect(page.getByRole("button", { name: /#1 · Проверка/ })).toBeVisible();
+    expect(tables.work_orders).toHaveLength(1);
+    expect(asked.sort()).toEqual(["part_reservations", "save_work_order", "work_orders"]);
+  });
+  test("a saved task stays saved when the lists do not answer", async ({ page }) => {
+    const { tables, calls } = await mockMaintenance(page);
+    await page.getByRole("tab", { name: "Сервизни задачи" }).click();
+    await page.route("**/rest/v1/work_orders*", (r) => r.fulfill({ status: 500, json: { message: "no" } }));
+    await field(page, "Заглавие на задачата").fill("Проверка");
+    await saveTask(page);
+    await expect(page.getByText("Записът е приет, но списъците не се обновиха.")).toBeVisible();
+    // An empty form: pressing again cannot send the same task a second time.
+    await expect(field(page, "Заглавие на задачата")).toHaveValue("");
+    await saveTask(page);
+    expect(calls).toEqual(["save_work_order"]);
+    await page.unroute("**/rest/v1/work_orders*");
+    await page.getByRole("button", { name: "Обнови", exact: true }).click();
+    await expect(page.getByRole("button", { name: /#1 · Проверка/ })).toBeVisible();
+    await expect(page.getByText("Записът е приет, но списъците не се обновиха.")).toHaveCount(0);
+    expect(tables.work_orders).toHaveLength(1);
+  });
+  test("two actions at once both reach the page", async ({ page }) => {
+    await mockMaintenance(page);
+    await page.getByRole("tab", { name: "Сервизни задачи" }).click();
+    let arrive = () => {};
+    const held = new Promise<void>((resolve) => (arrive = resolve));
+    await page.route("**/rest/v1/work_orders*", async (r) => {
+      await held;
+      await r.fallback();
+    });
+    await field(page, "Заглавие на задачата").fill("Проверка");
+    const asked = page.waitForRequest("**/rest/v1/work_orders*");
+    await saveTask(page);
+    await asked;
+    await page.getByRole("tab", { name: "Склад", exact: true }).click();
+    await field(page, "Наименование на частта").fill("Лагер");
+    await field(page, "Каталожен номер").fill("P-1");
+    await field(page, "Минимална наличност").fill("2");
+    await page.getByRole("button", { name: "Запази резервната част", exact: true }).click();
+    await expect(field(page, "Част за движение").getByRole("option", { name: /Лагер/ })).toHaveCount(1);
+    arrive();
+    await page.getByRole("tab", { name: "Сервизни задачи" }).click();
+    await expect(page.getByRole("button", { name: /#1 · Проверка/ })).toBeVisible();
+  });
+});

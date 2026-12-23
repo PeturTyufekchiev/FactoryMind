@@ -197,6 +197,23 @@ export function expandInto(
   });
 }
 
+/** A dialog leaves the way it came in, then hands over; no abrupt cut. */
+export function leaveDialog(
+  node: HTMLElement | null,
+  then: () => void,
+  to = "translateY(12px) scale(0.98)",
+) {
+  if (!node?.animate || prefersReducedMotion()) return then();
+  node.classList.add("closing");
+  node.animate(
+    [
+      { opacity: 1, transform: "none" },
+      { opacity: 0, transform: to },
+    ],
+    { duration: 220, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+  ).onfinish = then;
+}
+
 /** Delete collapse: the row folds away and the list closes the gap; resolves when the row can leave the state. */
 export function collapse(row: Element | null | undefined): Promise<void> {
   if (!(row instanceof HTMLElement) || prefersReducedMotion())

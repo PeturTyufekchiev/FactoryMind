@@ -1,5 +1,6 @@
 import { mockOperator } from "./fixtures";
 import { test, expect, type Page } from "@playwright/test";
+import { LEGAL_PAGES, TERMS_VERSION } from "../../src/domain/terms";
 const message = "Паролата трябва да съдържа: минимум 8 символа.";
 test("signup rejects a seven-character password visibly without contacting Auth", async ({
   page,
@@ -17,11 +18,14 @@ test("signup rejects a seven-character password visibly without contacting Auth"
     .getByRole("button", { name: "Създай акаунт", exact: true })
     .click();
   await page.getByLabel("Име", { exact: true }).fill("Test operator");
+  await page.getByLabel("Име на фирмата", { exact: true }).fill("Тест ООД");
   await page.getByLabel("Имейл", { exact: true }).fill("test@example.invalid");
   await page.getByLabel("Парола", { exact: true }).fill("Abc1!xy");
-  await page.getByLabel("Потвърдете паролата", { exact: true }).fill("Abc1!xy");
   await expect(page.locator("#signup-password-hint li.met")).toHaveCount(4);
   await expect(page.locator("#signup-password-hint .password-strength")).toHaveAttribute("data-level", "4");
+  // Green and red of their own: the palette of the sign-in page turns --green into its cream accent.
+  await expect(page.locator("#signup-password-hint li.met").first()).toHaveCSS("color", "rgb(79, 208, 139)");
+  await expect(page.locator("#signup-password-hint li:not(.met)")).toHaveCSS("color", "rgb(255, 143, 134)");
   await page
     .getByRole("button", { name: "Създай профил", exact: true })
     .click();
@@ -61,14 +65,20 @@ test("signup accepts a password that meets every rule and shows confirmation ins
     .getByRole("button", { name: "Създай акаунт", exact: true })
     .click();
   await page.getByLabel("Име", { exact: true }).fill("Test operator");
+  await page.getByLabel("Име на фирмата", { exact: true }).fill("Тест ООД");
   await page.getByLabel("Имейл", { exact: true }).fill("test@example.invalid");
   await page.getByLabel("Парола", { exact: true }).fill("Abcdef1!");
-  await page
-    .getByLabel("Потвърдете паролата", { exact: true })
-    .fill("Abcdef1!");
-  await page
-    .getByRole("button", { name: "Създай профил", exact: true })
-    .click();
+  const create = page.getByRole("button", { name: "Създай профил", exact: true });
+  const terms = page.getByRole("checkbox", { name: /^Приемам/ });
+  await expect(terms).toHaveCount(LEGAL_PAGES ? 1 : 0);
+  if (LEGAL_PAGES) {
+    // Without accepting the terms nothing is sent.
+    await create.click();
+    await expect(terms).toBeFocused();
+    expect(received).toBeFalsy();
+    await terms.check();
+  }
+  await create.click();
   await expect(page.getByRole("status")).toContainText(
     "Изпратихме писмо за потвърждение",
   );
@@ -76,6 +86,10 @@ test("signup accepts a password that meets every rule and shows confirmation ins
     password: "Abcdef1!",
     data: { display_name: "Test operator" },
   });
+  // Nobody is recorded as having accepted terms that were not shown.
+  expect((received as { data: Record<string, unknown> }).data.terms_version).toBe(
+    LEGAL_PAGES ? TERMS_VERSION : undefined,
+  );
   expect(received).not.toHaveProperty("role");
 });
 test("login allows an existing seven-character password to reach Auth (mocked Auth)", async ({

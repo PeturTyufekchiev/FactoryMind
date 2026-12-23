@@ -1,38 +1,45 @@
-import { useEffect, useState } from "react";
-import { Bell } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bell, Check } from "lucide-react";
 import { supabase } from "../../lib/auth";
 import { Panel, Note } from "../ui";
-import { priorities, stockState } from "../../domain/maintenance";
+import {
+  priorities,
+  stockState,
+  type MaintenanceNotice,
+} from "../../domain/maintenance";
 import type { MaintenanceData } from "../../lib/maintenance";
 import type { Mutate } from "./AssetPassport";
 import { Select, localDate } from "./shared";
-import { swipeHandlers } from "../../lib/motion";
+import { expandInto, leaveDialog, swipeHandlers } from "../../lib/motion";
+type BellNotice = MaintenanceNotice & {
+  notification_reads: { notification_id: string }[];
+};
+/** The bell grows into a small window with the newest notices; nobody has to leave the page. */
 export function MaintenanceBell({
   workspace,
-  onOpen,
+  onAll,
 }: {
   workspace?: string;
-  onOpen: () => void;
+  onAll: () => void;
 }) {
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(0),
+    [open, setOpen] = useState(false),
+    [notices, setNotices] = useState<BellNotice[]>(),
+    [error, setError] = useState("");
+  const root = useRef<HTMLDivElement>(null),
+    trigger = useRef<HTMLButtonElement>(null),
+    panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let active = true;
     setCount(0);
+    setNotices(undefined);
+    setOpen(false);
     async function load() {
       if (!workspace || !supabase) return;
-      const [n, r] = await Promise.all([
-        supabase
-          .from("maintenance_notifications")
-          .select("id")
-          .eq("workspace_id", workspace),
-        supabase.from("notification_reads").select("notification_id"),
-      ]);
-      if (active && !n.error && !r.error)
-        setCount(
-          (n.data ?? []).filter(
-            (n) => !r.data?.some((r) => r.notification_id === n.id),
-          ).length,
-        );
+      const { data, error } = await supabase.rpc("unread_maintenance_notices", {
+        p_workspace: workspace,
+      });
+      if (active && !error) setCount(data);
     }
     void load();
     const interval = setInterval(() => {
@@ -45,15 +52,145 @@ export function MaintenanceBell({
       window.removeEventListener("factorymind-notifications", load);
     };
   }, [workspace]);
+  // Read on opening, and again when the number changes while the window is open.
+  useEffect(() => {
+    if (!open || !workspace || !supabase) return;
+    let active = true;
+    // shortcut: the 20 newest, page the list here if people need older ones without the section
+    void supabase
+      .from("maintenance_notifications")
+      .select("*,notification_reads(notification_id)")
+      .eq("workspace_id", workspace)
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(({ data, error }) => {
+        if (!active) return;
+        setError(error ? "Известията не се заредиха. Опитайте отново." : "");
+        if (!error) setNotices(data);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, workspace, count]);
+  useEffect(() => {
+    if (!open) return;
+    panel.current?.focus();
+    const outside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) close();
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+  function close() {
+    leaveDialog(panel.current, () => setOpen(false), "scale(0.2)");
+  }
+  async function markRead(id: string) {
+    const { error } = await supabase!.rpc("mark_maintenance_notification", {
+      p_id: id,
+    });
+    if (error) return setError("Не се запази. Опитайте отново.");
+    setError("");
+    setNotices((list) =>
+      list?.map((n) =>
+        n.id === id ? { ...n, notification_reads: [{ notification_id: id }] } : n,
+      ),
+    );
+    // Its button is gone; the keyboard stays in the window.
+    panel.current?.focus();
+    window.dispatchEvent(new Event("factorymind-notifications"));
+    window.dispatchEvent(new Event("factorymind-notice-read"));
+  }
   return (
-    <button
-      className="icon-button maintenance-bell"
-      aria-label={`Сервизни известия${count ? `, ${count} непрочетени` : ""}`}
-      onClick={onOpen}
+    <div
+      className="bell-menu"
+      ref={root}
+      onBlur={(e) => {
+        if (
+          e.relatedTarget &&
+          !e.currentTarget.contains(e.relatedTarget as Node)
+        )
+          close();
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        e.preventDefault();
+        close();
+        trigger.current?.focus();
+      }}
     >
-      <Bell size={18} />
-      {count > 0 && <b>{count > 99 ? "99+" : count}</b>}
-    </button>
+      <button
+        ref={trigger}
+        className="icon-button maintenance-bell"
+        aria-label={`Сервизни известия${count ? `, ${count} непрочетени` : ""}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() =>
+          open ? close() : expandInto("bell-notices", () => setOpen(true))
+        }
+      >
+        <Bell size={18} />
+        {count > 0 && <b>{count > 99 ? "99+" : count}</b>}
+      </button>
+      {open && (
+        <div
+          className="profile-dropdown bell-notices"
+          role="dialog"
+          aria-label="Сервизни известия"
+          tabIndex={-1}
+          ref={panel}
+        >
+          <h2>Известия</h2>
+          {error && <Note tone="error">{error}</Note>}
+          {workspace && !notices && !error && (
+            <p className="muted" role="status">
+              Зареждане…
+            </p>
+          )}
+          {(!workspace || notices?.length === 0) && (
+            <p className="muted">Няма известия.</p>
+          )}
+          {!!notices?.length && (
+            <ul>
+              {notices.map((n) => {
+                const read = n.notification_reads.length > 0;
+                return (
+                  <li key={n.id} className={read ? "read" : undefined}>
+                    <div>
+                      <strong>{n.title}</strong>
+                      <small>
+                        <span className={`badge priority-${n.priority}`}>
+                          {priorities[n.priority] ?? n.priority}
+                        </span>{" "}
+                        {localDate(n.created_at)}
+                      </small>
+                    </div>
+                    {!read && (
+                      <button
+                        className="icon-button"
+                        aria-label={`Маркирай като прочетено: ${n.title}`}
+                        title="Маркирай като прочетено"
+                        onClick={() => void markRead(n.id)}
+                      >
+                        <Check size={16} />
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <button
+            className="bell-all"
+            onClick={() => {
+              setOpen(false);
+              onAll();
+            }}
+          >
+            Всички известия
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 export function Notifications({

@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { mockOperator } from "./fixtures";
+import { mockOperator, openSettings } from "./fixtures";
 test("appearance persists and machine models survive a saved layout", async ({
   page,
 }) => {
   await mockOperator(page, "administrator");
+  await openSettings(page, "themes");
   await page.getByRole("button", { name: /Студио Виолетов/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-design", "studio");
   await expect(page.locator("html")).toHaveCSS("--bg", "#120f1d");
@@ -11,6 +12,7 @@ test("appearance persists and machine models survive a saved layout", async ({
   await expect(page.locator("html")).toHaveCSS("--bg", "#f3eef9");
   await page.getByRole("button", { name: "Тъмна тема", exact: true }).click();
   await page.reload();
+  await openSettings(page, "line");
   await expect(page.locator("html")).toHaveAttribute("data-design", "studio");
   await page
     .getByLabel("Производител на машина 1", { exact: true })
@@ -26,10 +28,12 @@ test("appearance persists and machine models survive a saved layout", async ({
     .getByRole("button", { name: "Запази подредбата", exact: true })
     .click();
   await page.reload();
+  await openSettings(page, "line");
   await expect(
     page.getByLabel("Модел на машина 1", { exact: true }),
   ).toHaveValue("TEST-100");
   await page.goto("/#overview");
+  await page.getByRole("button", { name: "Виж подробно", exact: true }).click();
   await page.getByText("Оборудване и модели", { exact: true }).click();
   await expect(page.locator(".production-summary")).toContainText("TEST-100");
 });
@@ -79,4 +83,54 @@ test("account deletion requires exact confirmation and a full hold, and reports 
   await expect(
     page.getByRole("button", { name: "Изтрий фабриката / фирмата" }),
   ).toHaveCount(0);
+});
+test("deleting the account also clears its data sets kept in this browser", async ({
+  page,
+}) => {
+  await mockOperator(page);
+  await page.route("**/rest/v1/rpc/delete_my_account", (route) =>
+    route.fulfill({ status: 200, json: null }),
+  );
+  const mine = "00000000-0000-4000-a000-000000000099";
+  // Names of the archived sets after optionally adding some.
+  const archive = (add: { id: string; owner: string }[] = []) =>
+    page.evaluate(
+      (items) =>
+        new Promise<string[]>((resolve, reject) => {
+          const request = indexedDB.open("factorymind-data-versions", 1);
+          request.onupgradeneeded = () =>
+            request.result.createObjectStore("versions", { keyPath: "id" });
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            const tx = request.result.transaction("versions", "readwrite");
+            const store = tx.objectStore("versions");
+            for (const item of items) store.add({ ...item, workspace: "w" });
+            const keys = store.getAllKeys();
+            tx.oncomplete = () => {
+              request.result.close();
+              resolve(keys.result as string[]);
+            };
+          };
+        }),
+      add,
+    );
+  expect(
+    await archive([
+      { id: "mine", owner: mine },
+      { id: "other", owner: "someone-else" },
+    ]),
+  ).toEqual(["mine", "other"]);
+  await page
+    .getByRole("button", { name: "Изтрий моя акаунт", exact: true })
+    .click();
+  await page
+    .getByLabel("Текст за потвърждение на изтриването")
+    .fill("test@example.invalid");
+  await page
+    .getByRole("button", { name: /Задръжте, за да изтриете окончателно/ })
+    .hover();
+  await page.mouse.down();
+  await page.waitForTimeout(1400);
+  await page.mouse.up();
+  await expect.poll(() => archive().catch(() => null)).toEqual(["other"]);
 });

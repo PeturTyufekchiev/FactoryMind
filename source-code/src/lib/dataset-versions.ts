@@ -66,3 +66,28 @@ export async function datasetVersions(
     db.close();
   }
 }
+/** Removes a person's archived data sets from this browser: one company's, or all of them. */
+export async function forgetDatasets(owner: string, workspace?: string) {
+  const db = await open();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("versions", "readwrite");
+      const cursor = tx.objectStore("versions").openCursor();
+      cursor.onsuccess = () => {
+        const item = cursor.result;
+        if (!item) return;
+        const version: DatasetVersion = item.value;
+        if (
+          version.owner === owner &&
+          (!workspace || version.workspace === workspace)
+        )
+          item.delete();
+        item.continue();
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(Error("Локалното изчистване не успя."));
+    });
+  } finally {
+    db.close();
+  }
+}

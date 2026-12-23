@@ -12,7 +12,9 @@ export function SceneModels({ view, onReady }: { view: SceneView; onReady: () =>
     latest = useRef(view),
     frame = useRef(0),
     // When the last moving frame was drawn; null while nothing moves.
-    lastDraw = useRef<number | null>(null);
+    lastDraw = useRef<number | null>(null),
+    onScreen = useRef(true),
+    resume = useRef(() => {});
   const [stage, setStage] = useState<FactoryStage | null>(null);
   latest.current = view;
 
@@ -49,6 +51,17 @@ export function SceneModels({ view, onReady }: { view: SceneView; onReady: () =>
     return () => observer.disconnect();
   }, [stage]);
 
+  // Scrolled out of sight the scene stops drawing, and goes on when it returns.
+  useEffect(() => {
+    if (!stage || !host.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen.current = entry.isIntersecting;
+      if (entry.isIntersecting) resume.current();
+    });
+    observer.observe(host.current);
+    return () => observer.disconnect();
+  }, [stage]);
+
   // Every change of the camera or the simulation renders; motion adds its own frames.
   useEffect(() => {
     if (!stage) return;
@@ -57,10 +70,15 @@ export function SceneModels({ view, onReady }: { view: SceneView; onReady: () =>
     const draw = (now: number) => {
       // A hidden tab pauses the frames; do not leap ahead when it returns.
       stage.draw(Math.min(0.1, Math.max(0, now - (lastDraw.current ?? now)) / 1000));
-      lastDraw.current = stage.moving ? now : null;
-      if (stage.moving) frame.current = requestAnimationFrame(draw);
+      lastDraw.current = stage.moving && onScreen.current ? now : null;
+      if (stage.moving && onScreen.current)
+        frame.current = requestAnimationFrame(draw);
     };
-    frame.current = requestAnimationFrame(draw);
+    resume.current = () => {
+      cancelAnimationFrame(frame.current);
+      frame.current = requestAnimationFrame(draw);
+    };
+    if (onScreen.current) resume.current();
   });
 
   return <div ref={host} className="scene3d-models" aria-hidden="true" />;

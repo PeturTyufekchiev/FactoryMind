@@ -13,6 +13,11 @@ import type {
   Purchase,
   AssetData,
 } from "../domain/maintenance";
+import {
+  changedBy,
+  maintenanceLists,
+  type MaintenanceList,
+} from "../domain/maintenance";
 export interface MaintenanceData {
   assets: Asset[];
   incidents: Incident[];
@@ -64,158 +69,136 @@ const empty: MaintenanceData = {
   members: [],
   scheduler: false,
 };
+const everyList = Object.keys(maintenanceLists) as MaintenanceList[];
+/** One list of the open company, in parts of 500 rows. */
+async function read(
+  list: MaintenanceList,
+  workspace: string,
+  wanted: () => boolean,
+) {
+  const source: { table: string; key?: string[]; parent?: string } =
+    maintenanceLists[list];
+  const rows: unknown[] = [];
+  for (let offset = 0; ; offset += 500) {
+    let query = supabase!
+      .from(source.table)
+      .select(source.parent ? `*,${source.parent}!inner(workspace_id)` : "*")
+      .eq(
+        source.parent ? `${source.parent}.workspace_id` : "workspace_id",
+        workspace,
+      );
+    for (const column of source.key ?? ["id"]) query = query.order(column);
+    const { data, error } = await query.range(offset, offset + 499);
+    if (error) throw Error(error.message);
+    rows.push(...data);
+    if (data.length < 500 || !wanted()) return rows;
+  }
+}
 export function useMaintenance(workspace?: string, admin = false) {
   const [state, setState] = useState<{
     workspace?: string;
     data: MaintenanceData;
   }>({ data: empty });
   const [error, setError] = useState(""),
+    [stale, setStale] = useState(false),
     [loading, setLoading] = useState(false);
   const generation = useRef(0);
+  const sequence = useRef(0);
+  /** The newest request for each list: an older answer must not replace it. */
+  const latest = useRef<Partial<Record<MaintenanceList, number>>>({});
+  const load = useCallback(
+    async (
+      wanted: MaintenanceList[],
+      also: Promise<Partial<MaintenanceData>> = Promise.resolve({}),
+    ) => {
+      const request = ++sequence.current;
+      const lists = wanted.filter(
+        (l) => admin || !("money" in maintenanceLists[l]),
+      );
+      for (const l of lists) latest.current[l] = request;
+      const current = (l: MaintenanceList) => latest.current[l] === request;
+      try {
+        const [rest, ...rows] = await Promise.all([
+          also,
+          ...lists.map((l) => read(l, workspace!, () => current(l))),
+        ]);
+        const fresh = lists.flatMap((l, i) =>
+          current(l) ? [[l, rows[i]] as const] : [],
+        );
+        if (!fresh.length) return;
+        setState((previous) => ({
+          workspace,
+          data: {
+            ...(previous.workspace === workspace ? previous.data : empty),
+            ...rest,
+            ...Object.fromEntries(fresh),
+          },
+        }));
+      } catch (e) {
+        if (lists.some(current)) throw e;
+      }
+    },
+    [workspace, admin],
+  );
   const reload = useCallback(async () => {
     const request = ++generation.current;
     setError("");
+    setStale(false);
     if (!workspace || !supabase) {
-      setState({ workspace, data: empty });
-      return;
-    }
-    setLoading(true);
-    const tables = [
-      "asset_passports",
-      "asset_incidents",
-      "work_orders",
-      "spare_parts",
-      "part_reservations",
-      "asset_observations",
-      "maintenance_knowledge",
-      "maintenance_notifications",
-      "notification_reads",
-      "maintenance_costs",
-      "part_prices",
-      "asset_finance",
-      "stock_movements",
-      "purchase_requests",
-      "knowledge_votes",
-    ] as const;
-    const results = await Promise.all(
-      tables.map(async (table) => {
-        if (
-          !admin &&
-          ["maintenance_costs", "part_prices", "asset_finance"].includes(table)
-        )
-          return { data: [], error: null };
-        const records: Record<string, any>[] = []; // Database rows are narrowed to domain types below.
-        const keys: Record<string, string[]> = {
-          knowledge_votes: ["knowledge_id", "user_id"],
-          part_reservations: ["job_id", "part_id"],
-          notification_reads: ["notification_id", "user_id"],
-          maintenance_costs: ["job_id"],
-          part_prices: ["part_id"],
-          asset_finance: ["asset_id"],
-        };
-        for (let offset = 0; ; offset += 500) {
-          let query = supabase!.from(table).select("*");
-          if (
-            [
-              "asset_passports",
-              "asset_incidents",
-              "work_orders",
-              "spare_parts",
-              "maintenance_knowledge",
-              "maintenance_notifications",
-              "purchase_requests",
-            ].includes(table)
-          )
-            query = query.eq("workspace_id", workspace);
-          for (const key of keys[table] ?? ["id"]) query = query.order(key);
-          const result = await query.range(offset, offset + 499);
-          if (result.error) return result;
-          records.push(...(result.data ?? []));
-          if ((result.data?.length ?? 0) < 500)
-            return { data: records, error: null };
-          if (request !== generation.current) return { data: [], error: null };
-        }
-      }),
-    );
-    if (request !== generation.current) return;
-    const failed = results.find((r) => r.error);
-    if (failed) {
-      setError(failed.error?.message ?? "Сервизните данни не се заредиха.");
       setState({ workspace, data: empty });
       setLoading(false);
       return;
     }
-    const [
-      assets,
-      incidents,
-      jobs,
-      parts,
-      reservations,
-      observations,
-      knowledge,
-      notices,
-      reads,
-      costs,
-      prices,
-      finance,
-      movements,
-      purchases,
-      votes,
-    ] = results.map((r) => r.data ?? []);
-    // Related tables are additionally filtered to the selected workspace after server RLS.
-    const assetIds = new Set(assets.map((a) => a.id)),
-      jobIds = new Set(jobs.map((j) => j.id)),
-      partIds = new Set(parts.map((p) => p.id)),
-      noticeIds = new Set(notices.map((n) => n.id));
-    const [members, scheduler] = await Promise.all([
-      supabase.rpc("maintenance_team", { p_workspace: workspace }),
-      supabase.rpc("maintenance_scheduler_status"),
-    ]);
-    if (request !== generation.current) return;
-    setState({
-      workspace,
-      data: {
-        assets,
-        incidents,
-        jobs,
-        parts,
-        reservations: reservations.filter((r) => jobIds.has(r.job_id)),
-        observations: observations.filter((o) => assetIds.has(o.asset_id)),
-        knowledge,
-        notices,
-        reads: reads.filter((r) => noticeIds.has(r.notification_id)),
-        costs: costs.filter((c) => jobIds.has(c.job_id)),
-        prices: prices.filter((p) => partIds.has(p.part_id)),
-        finance: finance.filter((f) => assetIds.has(f.asset_id)),
-        movements: movements.filter((m) => partIds.has(m.part_id)),
-        purchases,
-        votes: votes.filter((v) =>
-          knowledge.some((k) => k.id === v.knowledge_id),
-        ),
-        members: members.data ?? [],
-        scheduler: scheduler.data === true,
-      } as MaintenanceData,
-    });
-    setLoading(false);
-  }, [workspace, admin]);
+    setLoading(true);
+    try {
+      await load(
+        everyList,
+        Promise.all([
+          supabase.rpc("maintenance_team", { p_workspace: workspace }),
+          supabase.rpc("maintenance_scheduler_status"),
+        ]).then(([members, scheduler]) => ({
+          members: members.data ?? [],
+          scheduler: scheduler.data === true,
+        })),
+      );
+    } catch (e) {
+      if (request !== generation.current) return;
+      setError((e as Error).message || "Сервизните данни не се заредиха.");
+      setState({ workspace, data: empty });
+    }
+    if (request === generation.current) setLoading(false);
+  }, [workspace, load]);
   useEffect(() => {
     setState({ workspace, data: empty });
     void reload();
     return () => {
       generation.current++;
+      latest.current = {};
     };
   }, [reload]);
+  // Read from the bell while this page is open.
+  useEffect(() => {
+    if (!workspace || !supabase) return;
+    const listener = () => void load(["reads"]).catch(() => setStale(true));
+    window.addEventListener("factorymind-notice-read", listener);
+    return () =>
+      window.removeEventListener("factorymind-notice-read", listener);
+  }, [workspace, load]);
   async function mutate(name: string, payload: Record<string, unknown>) {
     if (!supabase || !workspace) throw Error("Изберете облачна фабрика.");
     const { data, error } = await supabase.rpc(name, payload);
     if (error) throw Error(error.message);
-    await reload();
-    window.dispatchEvent(new Event("factorymind-notifications"));
+    const lists = changedBy[name] ?? everyList;
+    // It is saved. A form that got an error now would send the same thing again.
+    await load(lists).catch(() => setStale(true));
+    if (lists.includes("notices") || lists.includes("reads"))
+      window.dispatchEvent(new Event("factorymind-notifications"));
     return data;
   }
   return {
     data: state.workspace === workspace ? state.data : empty,
     error,
+    stale,
     loading,
     reload,
     mutate,

@@ -14,7 +14,7 @@ test("premium navigation, dialog, focus return and login motion (mocked Auth)", 
     .click();
   await expect(
     page.getByRole("heading", {
-      name: "Поглед върху производството.",
+      name: "Обзор.",
       exact: true,
     }),
   ).toBeVisible();

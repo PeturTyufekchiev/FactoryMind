@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockOperator } from "./fixtures";
+import { choosePicture, mockOperator, openSettings } from "./fixtures";
 for (const mobile of [false, true])
   test.describe(mobile ? "mobile line editor" : "desktop line editor", () => {
     test.use({
@@ -11,6 +11,7 @@ for (const mobile of [false, true])
       page,
     }) => {
       await mockOperator(page, "administrator");
+      await openSettings(page, "line");
       const editor = page.locator("#factory-layout");
       await editor.scrollIntoViewIfNeeded();
       await editor
@@ -28,9 +29,7 @@ for (const mobile of [false, true])
       await editor
         .getByLabel("Изображение на продукта", { exact: true })
         .selectOption("led-bulb");
-      await editor
-        .getByLabel("Изображение на машина 1", { exact: true })
-        .selectOption("pcb");
+      await choosePicture(page, 1, "Подготовка на платки");
       await expect(editor.locator('svg[data-layout="u-shaped"]')).toBeVisible();
       await expect(
         editor
@@ -45,6 +44,7 @@ for (const mobile of [false, true])
         "Подредбата е запазена",
       );
       await page.reload();
+      await openSettings(page, "line");
       await expect(
         page
           .locator("#factory-layout")
@@ -52,6 +52,7 @@ for (const mobile of [false, true])
       ).toHaveAttribute("aria-pressed", "true");
       const toggle = page.getByRole("button", { name: "Отвори менюто" });
       if (await toggle.isVisible()) await toggle.click();
+      await page.getByRole("button", { name: "Още", exact: true }).click();
       await page
         .getByRole("navigation")
         .getByRole("button", { name: "Фабричен симулатор", exact: true })
@@ -102,6 +103,7 @@ test("admin adds and removes stations and invalid edits cannot be saved (mocked 
   page,
 }) => {
   await mockOperator(page, "administrator");
+  await openSettings(page, "line");
   const editor = page.locator("#factory-layout");
   await editor
     .getByRole("button", { name: "Добави машина", exact: true })
@@ -130,6 +132,7 @@ test("admin adds and removes stations and invalid edits cannot be saved (mocked 
     "Подредбата е запазена",
   );
   await page.reload();
+  await openSettings(page, "line");
   await expect(page.getByLabel("Име на машина 6", { exact: true })).toHaveValue(
     "Контрол",
   );
@@ -138,6 +141,7 @@ test("operator can inspect but cannot edit factory configuration (mocked Auth)",
   page,
 }) => {
   await mockOperator(page);
+  await openSettings(page, "line");
   const editor = page.locator("#factory-layout");
   await expect(
     editor.getByRole("button", { name: "Запази подредбата", exact: true }),
@@ -157,6 +161,7 @@ test("LED factory supports drag ordering and an independent saved layout (mocked
 }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await mockOperator(page, "administrator");
+  await openSettings(page, "line");
   await page
     .getByLabel("Избор на фабрика", { exact: true })
     .selectOption("lumos-led");

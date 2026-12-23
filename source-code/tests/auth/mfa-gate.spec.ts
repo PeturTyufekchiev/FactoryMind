@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
+import { companies } from "./fixtures";
 
 const userId = "00000000-0000-4000-a000-000000000099";
 const companyId = "00000000-0000-4000-a000-000000000030";
@@ -61,7 +62,7 @@ async function open(page: Page, twoFactor: boolean) {
     if (url.includes("/rest/v1/profiles"))
       return reply({ id: userId, role: "operator", display_name: "Test" });
     if (url.includes("/rest/v1/business_workspaces"))
-      return reply(confirmed ? [{ id: companyId, profile, csv_files: {}, revision: 1 }] : []);
+      return companies(route, confirmed ? [{ id: companyId, profile, csv_files: {}, revision: 1 }] : []);
     if (url.includes("/rpc/my_business_access"))
       return reply(confirmed ? [{ workspace_id: companyId, role: "operator" }] : []);
     if (/\/rpc\/(am_platform_owner|can_create_business)/.test(url)) return reply(false);

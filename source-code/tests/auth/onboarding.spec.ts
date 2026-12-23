@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { mockOperator } from "./fixtures";
+import { companies, mockOperator, openSettings } from "./fixtures";
 for (const mobile of [false, true])
   test.describe(mobile ? "mobile onboarding" : "desktop onboarding", () => {
     test.use({
@@ -21,9 +21,7 @@ for (const mobile of [false, true])
         });
       });
       await page.route("**/rest/v1/business_workspaces*", (route) =>
-        route.fulfill({
-          status: 200,
-          json: created
+        companies(route, created
             ? [
                 {
                   id: "00000000-0000-4000-a000-000000000020",
@@ -32,8 +30,7 @@ for (const mobile of [false, true])
                   revision: 1,
                 },
               ]
-            : [],
-        }),
+            : []),
       );
       await page.route("**/rest/v1/rpc/my_business_access", (route) =>
         route.fulfill({
@@ -92,7 +89,7 @@ for (const mobile of [false, true])
         "Зелена опаковка",
       );
       await expect(
-        page.getByText("20 смени · аритметичен среден OEE", { exact: false }),
+        page.getByText("20 смени", { exact: false }).first(),
       ).toBeVisible();
       await page.reload();
       await expect(page.locator(".business-context")).toContainText(
@@ -171,15 +168,12 @@ test("own CSVs are activated with a genuinely empty optional comparison period (
   await expect(page.locator(".business-context")).toContainText(
     "Нова независима фабрика",
   );
+  // One period only: there is nothing to choose between.
+  await page.getByRole("button", { name: "Виж подробно", exact: true }).click();
+  await expect(page.getByLabel("Начална дата")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Основен период", exact: true }),
-  ).toHaveClass(/active/);
-  await page
-    .getByRole("button", { name: "Няма втори период", exact: true })
-    .click();
-  await expect(
-    page.getByText("Няма смени за избрания период.", { exact: true }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Няма втори период", exact: true }),
+  ).toHaveCount(0);
 });
 test("operator has no new-business action and reduced motion is respected", async ({
   page,
@@ -215,10 +209,7 @@ test("cloud layout revisions, restore and team invitations stay in the active bu
   const id = "00000000-0000-4000-a000-000000000030";
   let pending: { email: string; role: string }[] = [];
   await page.route("**/rest/v1/business_workspaces*", (r) =>
-    r.fulfill({
-      status: 200,
-      json: [{ id, profile, csv_files: {}, revision }],
-    }),
+    companies(r, [{ id, profile, csv_files: {}, revision }]),
   );
   await page.route("**/rest/v1/rpc/my_business_access", (r) =>
     r.fulfill({
@@ -247,6 +238,7 @@ test("cloud layout revisions, restore and team invitations stay in the active bu
   await expect(
     page.getByLabel("Избор на фабрика", { exact: true }),
   ).toHaveValue("lumos-led");
+  await openSettings(page, "line");
   await page
     .locator("#factory-layout")
     .getByRole("button", { name: /Вертикална линия/ })
@@ -256,6 +248,7 @@ test("cloud layout revisions, restore and team invitations stay in the active bu
     .click();
   await expect.poll(() => revision).toBe(2);
   await page.reload();
+  await openSettings(page, "line");
   await expect(
     page.getByRole("button", { name: /Вертикална линия/ }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -267,12 +260,14 @@ test("cloud layout revisions, restore and team invitations stay in the active bu
     page.getByRole("button", { name: /U-образна линия/ }),
   ).toHaveAttribute("aria-pressed", "true");
   await page.goto("/#team");
+  await page.getByRole("button", { name: "Добави член", exact: true }).click();
   await page
     .getByLabel("Имейл на член", { exact: true })
     .fill("operator@example.invalid");
-  await page.getByRole("button", { name: "Добави член", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Поканата е записана");
-  await expect(page.locator(".team-list")).toContainText(
+  await page.getByRole("button", { name: "Добави", exact: true }).click();
+  await expect(page.locator(".invite-text")).toContainText(id);
+  await page.getByRole("button", { name: "Затвори", exact: true }).click();
+  await expect(page.locator(".team-circles")).toContainText(
     "operator@example.invalid",
   );
 });
@@ -291,17 +286,14 @@ test("switching accounts clears the previous private factory from the UI (mocked
   let current = "A";
   await mockOperator(page, "administrator");
   await page.route("**/rest/v1/business_workspaces*", (r) =>
-    r.fulfill({
-      status: 200,
-      json: [
+    companies(r, [
         {
           id: `workspace-${current}`,
           profile: { ...original, name: `Фабрика само за ${current}` },
           csv_files: {},
           revision: 1,
         },
-      ],
-    }),
+      ]),
   );
   await page.route("**/rest/v1/rpc/my_business_access", (r) =>
     r.fulfill({
@@ -330,17 +322,14 @@ test("switching accounts clears the previous private factory from the UI (mocked
     page.getByLabel("Избор на фабрика", { exact: true }),
   ).not.toContainText("Фабрика само за A");
   await page.route("**/rest/v1/business_workspaces*", (r) =>
-    r.fulfill({
-      status: 200,
-      json: [
+    companies(r, [
         {
           id: "workspace-B",
           profile: { ...original, name: "Фабрика само за B" },
           csv_files: {},
           revision: 1,
         },
-      ],
-    }),
+      ]),
   );
   await page.route("**/rest/v1/rpc/my_business_access", (r) =>
     r.fulfill({

@@ -48,7 +48,7 @@ FactoryMind/
 │   ├── starter-kit/      # Empty CSV templates and examples for new users
 │   └── data-audit/       # Data-quality audit script and phase 1 reports
 ├── docs/
-│   ├── machine-manuals/  # Manufacturer brochures and their sources
+│   ├── machine-manuals/  # Links to the manufacturer brochures (the PDFs are not published)
 │   └── presentation/     # Project presentation and brochure (PDF)
 └── reports/              # Earlier test runs: results/ (JSON), browser-artifacts/, html-report/
 ```
@@ -80,7 +80,9 @@ Never put a service-role or secret key in this file: everything in it ends up in
 | Goal | Command (in `source-code/`) |
 |---|---|
 | Develop with live reload | `pnpm dev` |
+| Review locally with sample people and no real data (`http://localhost:5190/review`) | `node scripts/local-review.mjs` |
 | Build for production | `pnpm build` (output in `dist/`) |
+| Rebuild the interactive brochure | `pnpm build:brochure` (phone page in `public/`, A4 sheet and folding paper factory in `docs/presentation/`) |
 | Serve the published build | `node tools/serve-site.cjs` from the repository root, then open http://127.0.0.1:5173/ |
 
 ## Testing
@@ -95,7 +97,7 @@ Never put a service-role or secret key in this file: everything in it ends up in
 
 Known state (23 December 2026):
 
-- `test:e2e` passes 16 of 16. To run it against a build (`FM_BASE_URL`), do not serve the build with `python3 -m http.server`: it drops connections under load and tests fail at random.
+- `test:e2e` has 16 tests. A few of them, mostly in `core.spec.ts`, fail now and then because a page heading does not appear after navigation; the cause is not known yet.
 - `test:auth` passes all 88 tests. The LED drag-ordering test in `layout.spec.ts` fails now and then; run it again.
 - After changing a machine model in `source-code/src/machines3d/`, run `node scripts/render-machines.mjs` to redraw its pictures.
 
@@ -104,8 +106,10 @@ Known state (23 December 2026):
 Render publishes the `site/` folder as it is (`render.yaml`, build command `true`). To release a new version:
 
 1. `pnpm build` in `source-code/` with `.env.local` filled in.
-2. `pnpm check:site dist`: it refuses a build without the Supabase connection or with a secret key.
+2. `pnpm check:site dist`: it refuses a build without the Supabase connection, with a secret key, or whose `privacy.html` and `terms.html` do not name the operator. While they do not, they wait in `source-code/legal/` and the app does not mention them; `src/domain/terms.ts` says how to turn them on.
 3. Replace the contents of `site/` with `dist/`, commit and push to `main`.
+
+When you change `terms.html`, change its date and `TERMS_VERSION` in `src/domain/terms.ts` together: each new profile stores the version it accepted.
 
 In Supabase Auth, the live address must be the Site URL and an allowed redirect.
 
@@ -131,4 +135,4 @@ In Supabase Auth, the live address must be the Site URL and an allowed redirect.
 
 ## License
 
-No license file is included yet, so the code is publicly visible but not licensed for reuse. Manufacturer brochures in `docs/machine-manuals/` belong to their manufacturers.
+No license file is included yet, so the code is publicly visible but not licensed for reuse. Manufacturer brochures belong to their manufacturers and are not in this repository; `docs/machine-manuals/sources/` links to them.

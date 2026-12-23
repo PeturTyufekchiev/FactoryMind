@@ -26,7 +26,7 @@ describe("role aware workspace and learning", () => {
   it("hides financial and import pages from company operators and editors", () => {
     for (const role of ["operator", "editor"] as const) {
       expect(canViewPage(role, "finance")).toBe(false);
-      expect(canViewPage(role, "data")).toBe(false);
+      expect(canViewPage(role, "data")).toBe(true);
       expect(canViewPage(role, "analytics")).toBe(true);
     }
     expect(canViewPage("administrator", "finance")).toBe(true);

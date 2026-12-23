@@ -30,8 +30,10 @@ export function WorkOrders({
   seed,
   initialJob = "",
   onNew,
+  onCreated,
 }: {
   onNew?: () => void;
+  onCreated?: () => void;
   initialJob?: string;
   data: MaintenanceData;
   workspace: string;
@@ -171,6 +173,7 @@ export function WorkOrders({
             job={editing}
             mutate={mutate}
             seed={seed}
+            onCreated={onCreated}
           />
         )}
       {selectedJob && (
@@ -224,6 +227,7 @@ export function JobForm({
   job,
   seed,
   mutate,
+  onCreated,
 }: {
   data: MaintenanceData;
   workspace: string;
@@ -231,10 +235,10 @@ export function JobForm({
   job?: Partial<WorkOrder>;
   seed?: Incident;
   mutate: Mutate;
+  onCreated?: () => void;
 }) {
-  const [asset, setAsset] = useState(
-      job?.asset_id ?? seed?.asset_id ?? data.assets[0]?.id ?? "",
-    ),
+  const [chosen, setAsset] = useState(job?.asset_id ?? seed?.asset_id ?? ""),
+    [incident, setIncident] = useState(job?.incident_id ?? seed?.id ?? null),
     [title, setTitle] = useState(
       job?.title ??
         (seed ? `Проверка ${seed.code || seed.description.slice(0, 60)}` : ""),
@@ -252,6 +256,23 @@ export function JobForm({
     [due, setDue] = useState(dateInput(job?.due_at)),
     [notes, setNotes] = useState(job?.notes ?? ""),
     [repeat, setRepeat] = useState(job?.recurrence_days?.toString() ?? "");
+  // The form may open before the machines have loaded.
+  const asset = chosen || (data.assets[0]?.id ?? "");
+  /** Empty, not refilled from the incident or notice: pressing save again must not repeat the task. */
+  function clear() {
+    setAsset("");
+    setIncident(null);
+    setTitle("");
+    setDescription("");
+    setType("repair");
+    setPriority("medium");
+    setStatus("new");
+    setAssignee("");
+    setStart("");
+    setDue("");
+    setNotes("");
+    setRepeat("");
+  }
   const conflict = jobConflict(
     {
       id: job?.id ?? "",
@@ -288,9 +309,12 @@ export function JobForm({
               due_at: due ? new Date(due).toISOString() : null,
               notes,
               recurrence_days: repeat ? Number(repeat) : null,
-              incident_id: job?.incident_id ?? seed?.id ?? null,
+              incident_id: incident,
             },
           });
+          if (job?.id) return;
+          clear();
+          onCreated?.();
         }}
       >
         <div className="am-fields">

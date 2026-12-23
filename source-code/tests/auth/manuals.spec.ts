@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { mockOperator } from "./fixtures";
+import { companies, mockOperator } from "./fixtures";
 function textPdf() {
   const stream = "BT /F1 12 Tf 40 720 Td (TEST-E1 operator manual) Tj ET";
   const objects = [
@@ -82,9 +82,7 @@ test("editor uploads PDF, operator library metadata and exact model gate use the
   machine.model = "M1";
   let uploaded = false;
   await page.route("**/rest/v1/business_workspaces*", (r) =>
-    r.fulfill({
-      json: [{ id: workspace, profile, csv_files: {}, revision: 1 }],
-    }),
+    companies(r, [{ id: workspace, profile, csv_files: {}, revision: 1 }]),
   );
   await page.route("**/rest/v1/rpc/my_business_access", (r) =>
     r.fulfill({ json: [{ workspace_id: workspace, role: "editor" }] }),

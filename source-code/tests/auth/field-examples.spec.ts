@@ -24,6 +24,7 @@ test("financial examples stay placeholders and do not produce a result until ent
   await page
     .getByLabel("Език на интерфейса", { exact: true })
     .selectOption("en");
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page
     .getByRole("navigation")
     .getByRole("button", { name: "Financial analysis", exact: true })

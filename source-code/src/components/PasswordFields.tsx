@@ -33,7 +33,7 @@ export function PasswordChecklist({
 }) {
   const met = PASSWORD_RULES.filter((rule) => rule.test(password)).length;
   return (
-    <div id={id} className="password-checklist">
+    <div id={id} className={`password-checklist ${password ? "started" : ""}`}>
       <div className="password-strength" data-level={met} aria-hidden="true">
         {PASSWORD_RULES.map((rule, i) => (
           <i key={rule.id} className={i < met ? "on" : ""} />

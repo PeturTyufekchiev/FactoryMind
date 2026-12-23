@@ -94,7 +94,7 @@
   border-color: var(--border);
 }
 :root[data-design]:not([data-design="command"])
-  :is(.overview-hero, .training-hero) {
+  .training-hero {
   background:
     radial-gradient(ellipse at 100% 0, var(--theme-wash), transparent 70%),
     var(--surface);
@@ -126,8 +126,6 @@
     .workspace small,
     .brand small,
     .user-card small,
-    .hero-process-caption small,
-    .hero-process-caption > span,
     .kpi-label,
     .kpi-foot,
     .panel-head .eyebrow
@@ -184,7 +182,6 @@
 }
 :root[data-design]:not([data-design="command"])
   :is(
-    .hero-process-core,
     .training-symbol,
     .wizard-symbol
   ) {
@@ -192,9 +189,6 @@
   color: var(--cyan);
   border-color: var(--cyan);
   box-shadow: none;
-}
-:root[data-design]:not([data-design="command"]) .hero-process-track i {
-  background: var(--cyan);
 }
 :root[data-design]:not([data-design="command"]) .recharts-cartesian-grid line {
   stroke: var(--border);

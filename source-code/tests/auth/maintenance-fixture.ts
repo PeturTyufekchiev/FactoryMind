@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { mockOperator } from "./fixtures";
+import { maintenanceLists } from "../../src/domain/maintenance";
+import { companies, mockOperator } from "./fixtures";
 export async function mockMaintenance(
   page: Page,
   role: "administrator" | "editor" | "operator" = "administrator",
@@ -69,6 +70,12 @@ export async function mockMaintenance(
       if (name === "my_business_access")
         return route.fulfill({ json: [{ workspace_id: workspace, role }] });
       if (name === "can_create_business") return route.fulfill({ json: false });
+      if (name === "unread_maintenance_notices")
+        return route.fulfill({
+          json: tables.maintenance_notifications.filter(
+            (n) => !tables.notification_reads.some((r) => r.notification_id === n.id),
+          ).length,
+        });
       if (name === "maintenance_scheduler_status")
         return route.fulfill({ json: true });
       if (name === "maintenance_team")
@@ -248,15 +255,29 @@ export async function mockMaintenance(
       return route.fallback();
     }
     if (name === "business_workspaces")
-      return route.fulfill({
-        json: [{ id: workspace, profile, csv_files: activeFiles, revision }],
-      });
+      return companies(route, [
+        { id: workspace, profile, csv_files: activeFiles, revision },
+      ]);
     if (name in tables) {
       if (
         role !== "administrator" &&
         ["asset_finance", "part_prices", "maintenance_costs"].includes(name)
       )
         throw Error("Non-admin requested financial table");
+      // The server gives the rows of one company, and only when it is asked that way.
+      const { parent } = (Object.values(maintenanceLists) as { table: string; parent?: string }[])
+        .find((l) => l.table === name) ?? {};
+      if (Object.values(maintenanceLists).some((l) => l.table === name) &&
+        url.searchParams.get(`${parent ? `${parent}.` : ""}workspace_id`) !== `eq.${workspace}`)
+        throw Error(`${name} was asked for every company`);
+      // The bell asks for each notice together with the person's own reading of it.
+      if (url.searchParams.get("select")?.includes(",notification_reads("))
+        return route.fulfill({
+          json: tables[name].map((n) => ({
+            ...n,
+            notification_reads: tables.notification_reads.filter((r) => r.notification_id === n.id),
+          })),
+        });
       return route.fulfill({ json: tables[name] });
     }
     return route.fallback();

@@ -3,6 +3,12 @@
 
 # Private, never published (this repository is public)
 client-data/
+
+# Manufacturers' copyright: kept on this computer only, links are in docs/machine-manuals/sources/
+docs/machine-manuals/manufacturer-originals/
+source-code/supabase/admin/research-documents/01-research-reference.sql
+source-code/supabase/admin/research-documents/03-research-reference.sql
+
 .env
 .env.*
 !.env.example

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 import { supabase, can, type Role } from "./auth";
+import type { ManualShift } from "../domain/manual-entry";
 import {
   validateFactoryProfile,
   type FactoryProfile,
@@ -12,11 +13,14 @@ import {
 export interface Business {
   id: string;
   profile: FactoryProfile;
-  files: BusinessFiles;
+  /** null means "not loaded yet"; an empty object means "this company has no data". */
+  files: BusinessFiles | null;
   role: Role;
   storage: "local" | "cloud";
   revision: number;
 }
+/** A company whose data is here: only this one may be shown as full or empty, or saved over. */
+export type OpenBusiness = Business & { files: BusinessFiles };
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open("factorymind-businesses", 1);
@@ -45,7 +49,7 @@ async function localRecords(userId: string): Promise<Business[]> {
                 const p = validateFactoryProfile(r.business.profile);
                 validateBusinessProfileData(
                   p,
-                  parseBusinessFiles(r.business.files),
+                  parseBusinessFiles(r.business.files!),
                 );
                 return [{ ...r.business, profile: p }];
               } catch {
@@ -81,6 +85,26 @@ async function putLocal(userId: string, business: Business) {
     db.close();
   }
 }
+type Row = { id: string; profile: unknown; csv_files?: unknown; revision: number };
+/** A stored company as the app uses it; throws when its data cannot be read. */
+function readRow(r: Row, role: Role): Business {
+  const profile = validateFactoryProfile(r.profile),
+    files = (r.csv_files ?? null) as BusinessFiles | null;
+  if (files && Object.keys(files).length)
+    validateBusinessProfileData(profile, parseBusinessFiles(files));
+  return { id: r.id, profile, files, role, storage: "cloud", revision: r.revision };
+}
+/** Equal content whatever the key order: the database returns its own. */
+const sameJson = (a: unknown, b: unknown) => {
+  const text = (v: unknown) =>
+    JSON.stringify(v, (_, x) =>
+      x && typeof x === "object" && !Array.isArray(x)
+        ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : 1)))
+        : x,
+    );
+  return text(a) === text(b);
+};
+const conflict = (error: { code?: string } | null) => error?.code === "40001";
 export function useBusinesses(userId: string | undefined) {
   const request = useRef(0);
   const [loadedFor, setLoadedFor] = useState<string | undefined>(undefined);
@@ -116,7 +140,7 @@ export function useBusinesses(userId: string | undefined) {
     const [remote, access, creation] = await Promise.all([
       supabase
         .from("business_workspaces")
-        .select("id,profile,csv_files,revision"),
+        .select("id,profile,revision"),
       supabase.rpc("my_business_access"),
       supabase.rpc("can_create_business"),
     ]);
@@ -153,10 +177,6 @@ export function useBusinesses(userId: string | undefined) {
     const invalid: string[] = [];
     const cloud = (data ?? []).flatMap((r) => {
       try {
-        const profile = validateFactoryProfile(r.profile),
-          files = r.csv_files as BusinessFiles;
-        if (Object.keys(files).length)
-          validateBusinessProfileData(profile, parseBusinessFiles(files));
         const role = members?.find((m) => m.workspace_id === r.id)?.role;
         if (
           role !== "operator" &&
@@ -164,16 +184,7 @@ export function useBusinesses(userId: string | undefined) {
           role !== "editor"
         )
           return [];
-        return [
-          {
-            id: r.id,
-            profile,
-            files,
-            role,
-            storage: "cloud" as const,
-            revision: r.revision,
-          },
-        ];
+        return [readRow({ ...r, csv_files: null }, role)];
       } catch (e) {
         invalid.push((e as Error).message);
         return [];
@@ -199,6 +210,79 @@ export function useBusinesses(userId: string | undefined) {
       request.current++;
     };
   }, [reload]);
+  const current = useRef(items);
+  current.current = items;
+  /** Newer content, or the data of a company that came without it. */
+  const take = useCallback((next: Business) => {
+    setItems((previous) =>
+      previous.map((item) =>
+        item.id !== next.id ||
+        item.revision > next.revision ||
+        (item.revision === next.revision && (item.files || !next.files))
+          ? item
+          : sameJson(item.profile, next.profile)
+            ? { ...next, profile: item.profile }
+            : next,
+      ),
+    );
+  }, []);
+  /** The list comes without data; it is loaded when a company is opened. */
+  const loadFiles = useCallback(async (b: Business) => {
+    if (!supabase) return;
+    const generation = request.current;
+    const { data: row } = await supabase
+      .from("business_workspaces")
+      .select("id,profile,csv_files,revision")
+      .eq("id", b.id)
+      .single();
+    if (generation !== request.current) return;
+    if (!row?.csv_files)
+      throw Error("Няма връзка с данните на фабриката. Опитайте отново.");
+    take(readRow(row, b.role));
+  }, []);
+  /**
+   * Takes in what colleagues saved meanwhile, without the loading screen. An
+   * unchanged profile keeps its identity, so open forms are not reset.
+   */
+  const sync = useCallback(async () => {
+    const cloud = current.current.filter((b) => b.storage === "cloud");
+    if (!supabase || !cloud.length) return;
+    const generation = request.current;
+    const { data } = await supabase
+      .from("business_workspaces")
+      .select("id,revision")
+      .in(
+        "id",
+        cloud.map((b) => b.id),
+      );
+    const changed = cloud.filter((b) =>
+      data?.some((r) => r.id === b.id && r.revision > b.revision),
+    );
+    for (const b of changed) {
+      const { data: row } = await supabase
+        .from("business_workspaces")
+        .select<string, Row>(
+          b.files ? "id,profile,csv_files,revision" : "id,profile,revision",
+        )
+        .eq("id", b.id)
+        .single();
+      if (!row || generation !== request.current) return;
+      try {
+        take(readRow(row, b.role));
+      } catch {
+        /* The next full load reports unreadable data. */
+      }
+    }
+  }, []);
+  useEffect(() => {
+    const check = () => document.visibilityState === "visible" && void sync();
+    const timer = window.setInterval(check, 60_000);
+    window.addEventListener("focus", check);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
+  }, [sync]);
   async function create(profile: FactoryProfile, files: BusinessFiles) {
     const generation = request.current;
     if (!userId) throw Error("Влезте с администраторски профил.");
@@ -242,22 +326,37 @@ export function useBusinesses(userId: string | undefined) {
     if (!can(b.role, "layout"))
       throw Error("Нужен е администратор или редактор на тази фабрика.");
     validateFactoryProfile(profile);
-    let revision = b.revision + 1;
+    let revision = b.revision + 1,
+      files = b.files;
     if (b.storage === "cloud" && supabase) {
-      const { data, error } = await supabase.rpc("save_business", {
-        p_workspace: b.id,
-        p_profile: profile,
-        p_revision: b.revision,
-      });
+      const send = (p_revision: number) =>
+        supabase!.rpc("save_business", {
+          p_workspace: b.id,
+          p_profile: profile,
+          p_revision,
+        });
+      let { data, error } = await send(b.revision);
+      if (conflict(error)) {
+        // A colleague's shift also moves the revision, but not the profile.
+        const { data: row } = await supabase
+          .from("business_workspaces")
+          .select("id,profile,csv_files,revision")
+          .eq("id", b.id)
+          .single();
+        if (row && sameJson(validateFactoryProfile(row.profile), b.profile)) {
+          files = b.files && (row.csv_files as BusinessFiles);
+          ({ data, error } = await send(row.revision));
+        }
+      }
       if (error)
         throw Error(
-          error.code === "40001"
+          conflict(error)
             ? "Друг администратор е променил фабриката. Презаредете преди запис."
             : error.message,
         );
       revision = data;
     }
-    const next = { ...b, profile, revision };
+    const next = { ...b, profile, files, revision };
     if (b.storage === "local") await putLocal(userId!, next);
     if (generation !== request.current)
       throw Error("Сесията е променена. Презаредете фабриката.");
@@ -269,6 +368,9 @@ export function useBusinesses(userId: string | undefined) {
     source: FactoryProfile["source"],
   ) {
     if (b.role !== "administrator") throw Error("Administrator required");
+    // This replaces everything the company has, so what it has must be known.
+    if (!b.files)
+      throw Error("Данните на фабриката още се зареждат. Опитайте след малко.");
     const generation = request.current;
     const profile = validateFactoryProfile({ ...b.profile, source });
     validateBusinessProfileData(profile, parseBusinessFiles(files));
@@ -280,6 +382,12 @@ export function useBusinesses(userId: string | undefined) {
         p_revision: b.revision,
         p_csv_files: files,
       });
+      if (conflict(result.error)) {
+        await sync();
+        throw Error(
+          "Междувременно колега е записал промяна. Данните тук вече са обновени. Натиснете бутона още веднъж.",
+        );
+      }
       if (result.error) throw Error(result.error.message);
       revision = result.data;
     }
@@ -290,14 +398,68 @@ export function useBusinesses(userId: string | undefined) {
       previous.map((item) => (item.id === b.id ? next : item)),
     );
   }
+  /** One shift from any member; the server writes the row and the name. */
+  async function addShift(
+    b: Business,
+    shift: ManualShift,
+    again: boolean,
+    stop: { reason: string; machine: string },
+  ) {
+    if (!supabase) throw Error("Няма връзка със сървъра.");
+    const { data, error } = await supabase.rpc("add_shift", {
+      p_workspace: b.id,
+      p_date: shift.date,
+      p_shift: shift.shift,
+      p_planned_minutes: shift.plannedMinutes,
+      p_speed: shift.speed,
+      p_total: shift.total,
+      p_scrap: shift.total! - shift.good!,
+      p_stop_minutes: shift.unplannedStopMinutes ?? 0,
+      p_reason: stop.reason,
+      p_machine: stop.machine,
+      p_again: again,
+    });
+    if (error)
+      throw Object.assign(
+        Error(
+          ({
+            "42501": "Нямате достъп до тази фабрика. Обърнете се към администратора.",
+            "55000": "Първата смяна се въвежда от администратора на фабриката.",
+            "22023": "Проверете датата и числата.",
+            PGRST202: "Въвеждането на смени от екипа още не е включено.",
+          }[error.code] ??
+            "Смяната не се записа. Числата остават тук, опитайте отново."),
+        ),
+        { code: error.code },
+      );
+    const saved = data as {
+      added: boolean;
+      revision: number;
+      files: BusinessFiles;
+    };
+    setItems((previous) =>
+      previous.map((item) =>
+        item.id === b.id
+          ? {
+              ...item,
+              files: item.files && { ...item.files, ...saved.files },
+              revision: saved.revision,
+            }
+          : item,
+      ),
+    );
+    return saved.added;
+  }
   return {
     items: loadedFor === userId ? items : [],
     status,
     error,
     mayCreate,
+    loadFiles,
     create,
     save,
     activateFiles,
+    addShift,
     reload,
   };
 }

@@ -15,6 +15,7 @@ import {
 } from "../domain/layout";
 import type { MachineVisual } from "../domain/simulation";
 import { uiText } from "../i18n/translate";
+import { alphabetical } from "../lib/choice-order";
 import { prefersReducedMotion } from "../lib/motion";
 import { LiveModel, MachinePicture } from "./MachineModel";
 
@@ -145,7 +146,7 @@ export function MachineCatalog({
     // An industry set keeps its process order; otherwise sort by name.
     return set
       ? [...list].sort((a, b) => set.indexOf(a[0]) - set.indexOf(b[0]))
-      : list;
+      : alphabetical(list, (item) => item[1]);
   }, [query, industry, group]);
   return (
     <dialog

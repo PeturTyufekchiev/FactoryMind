@@ -56,6 +56,14 @@ export const fileSlots: {
 ];
 export const businessTemplates = [
   {
+    id: "custom",
+    title: "Друго производство",
+    tag: "СОБСТВЕНИ ДАННИ",
+    icon: "⊞",
+    description: "Ваш продукт, ваши машини и CSV файлове",
+    profile: null,
+  },
+  {
     id: "heavy-clay",
     title: "Керамика и тухли",
     tag: "РЕАЛНИ ПУБЛИЧНИ ДАННИ",
@@ -78,14 +86,6 @@ export const businessTemplates = [
     icon: "▱",
     description: "Подаване, щанцоване, печат и сгъване",
     profile: verdeFactory,
-  },
-  {
-    id: "custom",
-    title: "Друго производство",
-    tag: "СОБСТВЕНИ ДАННИ",
-    icon: "⊞",
-    description: "Ваш продукт, ваши машини и CSV файлове",
-    profile: null,
   },
 ];
 export const csvHeaders = {

@@ -8,11 +8,11 @@ import { pageZoom } from "../lib/page-zoom";
 
 const FLIGHT_EASE = "cubic-bezier(0.65, 0, 0.2, 1)";
 const REVEAL_EASE = "cubic-bezier(0.7, 0, 0.25, 1)";
-const FADE_MS = 220;
-const FLIGHT_DELAY_MS = 120;
-const FLIGHT_MS = 620;
+const FADE_MS = 160;
+const FLIGHT_DELAY_MS = 40;
+const FLIGHT_MS = 420;
 const REVEAL_DELAY_MS = FLIGHT_DELAY_MS + FLIGHT_MS - 80;
-const REVEAL_MS = 720;
+const REVEAL_MS = 460;
 /** Cards start entering while the circle is still opening. */
 const RELEASE_PAGE_MS = REVEAL_DELAY_MS + REVEAL_MS * 0.4;
 

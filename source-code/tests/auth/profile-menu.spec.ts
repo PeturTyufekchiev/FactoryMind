@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { mockOperator } from "./fixtures";
+import { companies, mockOperator } from "./fixtures";
 test("signed-in account menu opens password settings and signs out (mocked Auth)", async ({
   page,
 }) => {
@@ -79,10 +79,7 @@ test("a company factory with a different topology loads its own line (mocked Aut
   }
   const id = "00000000-0000-4000-a000-000000000077";
   await page.route("**/rest/v1/business_workspaces*", (route) =>
-    route.fulfill({
-      status: 200,
-      json: [{ id, profile, csv_files: {}, revision: 1 }],
-    }),
+    companies(route, [{ id, profile, csv_files: {}, revision: 1 }]),
   );
   await page.route("**/rest/v1/rpc/my_business_access", (route) =>
     route.fulfill({
@@ -94,6 +91,7 @@ test("a company factory with a different topology loads its own line (mocked Aut
   await expect(
     page.getByLabel("Избор на фабрика", { exact: true }),
   ).toHaveValue("workshop-test");
+  await page.getByRole("button", { name: "Още", exact: true }).click();
   await page
     .getByRole("navigation")
     .getByRole("button", { name: "Фабричен симулатор", exact: true })

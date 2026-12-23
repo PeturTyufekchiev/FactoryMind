@@ -788,16 +788,8 @@ button svg {
   grid-template-columns: minmax(0, 2.1fr) minmax(285px, 1fr);
   gap: 20px;
 }
-.overview-bottom {
-  display: grid;
-  grid-template-columns: minmax(0, 2.1fr) minmax(285px, 1fr);
-  gap: 20px;
-}
 .overview-main > .panel {
   margin-bottom: 20px;
-}
-.overview-bottom > .panel {
-  margin-bottom: 17px;
 }
 .chart-legend {
   display: flex;
@@ -902,37 +894,6 @@ button svg {
 }
 .brick-flow {
   animation: brick 2s linear infinite;
-}
-.insight-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #edb86a0c;
-  border: 1px solid #edb86a20;
-  color: var(--amber);
-  width: 39px;
-  height: 39px;
-  border-radius: 9px;
-  margin: 3px 0 18px;
-}
-.overview-bottom h3 {
-  font-size: 15px;
-}
-.overview-bottom p {
-  font-size: 12px;
-  line-height: 1.8;
-}
-.insight-bar {
-  background: var(--surface3);
-  height: 4px;
-  border-radius: 4px;
-  margin: 14px 0 9px;
-}
-.insight-bar span {
-  display: block;
-  height: 100%;
-  background: var(--amber);
-  border-radius: 4px;
 }
 .provenance {
   display: flex;
@@ -1699,6 +1660,42 @@ select {
   margin-top: 8px;
   font-size: 15px;
 }
+.terms-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.login-form .terms-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--cyan);
+}
+.login-form .login-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 24px 0 0;
+  font-size: 14px;
+}
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+:is(.terms-check, .login-legal, .legal-links, .cookies > p) a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:is(.login-legal, .legal-links) a {
+  padding-block: 6px;
+}
 .login-password {
   position: relative;
 }
@@ -1786,9 +1783,6 @@ select {
   .overview-main {
     grid-template-columns: minmax(0, 2.5fr) minmax(300px, 1fr);
   }
-  .overview-bottom {
-    grid-template-columns: minmax(0, 2.5fr) minmax(300px, 1fr);
-  }
   h1 {
     font-size: 34px;
   }
@@ -1858,8 +1852,7 @@ select {
   .kpi-label {
     font-size: 11px;
   }
-  .overview-main,
-  .overview-bottom {
+  .overview-main {
     grid-template-columns: minmax(0, 1.8fr) minmax(245px, 1fr);
     gap: 16px;
   }
@@ -1939,8 +1932,7 @@ select {
   }
 }
 @media (max-width: 1000px) {
-  .overview-main,
-  .overview-bottom {
+  .overview-main {
     grid-template-columns: 1fr;
   }
   .overview-main > .panel:nth-child(2) {
@@ -1966,32 +1958,6 @@ select {
   .factor-top strong {
     display: block;
     margin-top: 5px;
-  }
-  .overview-bottom > .panel:nth-child(2) {
-    display: grid;
-    grid-template-columns: 45px 1fr;
-    column-gap: 15px;
-  }
-  .overview-bottom > .panel:nth-child(2) > .panel-head {
-    grid-column: 1/-1;
-  }
-  .overview-bottom > .panel:nth-child(2) > .insight-icon {
-    grid-row: 2/4;
-  }
-  .overview-bottom > .panel:nth-child(2) > h3 {
-    margin: 0;
-  }
-  .overview-bottom > .panel:nth-child(2) > p {
-    margin: 0 0 10px;
-  }
-  .overview-bottom > .panel:nth-child(2) > .insight-bar {
-    grid-column: 2;
-  }
-  .overview-bottom > .panel:nth-child(2) > .button {
-    grid-column: 2;
-  }
-  .overview-bottom > .panel:nth-child(2) > .micro {
-    grid-column: 2;
   }
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -2183,8 +2149,7 @@ select {
   .factor {
     gap: 3px;
   }
-  .overview-main,
-  .overview-bottom {
+  .overview-main {
     gap: 0;
   }
   .factory-viewport svg {
@@ -3103,7 +3068,7 @@ body {
   letter-spacing: 1.4px;
   color: var(--cyan);
 }
-.business-context > span:last-child {
+.business-context > span:last-of-type {
   margin-left: auto;
   font-size: 11px;
 }
@@ -3633,19 +3598,6 @@ body {
 .setup-consent input:focus-visible + .consent-box {
   box-shadow: 0 0 0 4px #45d8e933;
 }
-.team-form {
-  display: grid;
-  grid-template-columns: 1fr 180px auto;
-  gap: 14px;
-  align-items: end;
-  margin-top: 24px;
-}
-.team-form > .field {
-  margin: 0;
-}
-.team-form > .button {
-  height: 38px;
-}
 @keyframes route-arrival {
   from {
     opacity: 0;
@@ -3719,13 +3671,6 @@ body {
   }
   .wizard-body {
     padding: 24px;
-  }
-  .team-form {
-    grid-template-columns: 1fr 140px;
-  }
-  .team-form > .button {
-    grid-column: 1/-1;
-    justify-self: start;
   }
 }
 @media (max-width: 700px) {
@@ -3811,16 +3756,10 @@ body {
   .wizard-body .layout-choice small {
     font-size: 11px;
   }
-  .team-form {
-    grid-template-columns: 1fr;
-  }
-  .team-form > .button {
-    grid-column: auto;
-  }
   .business-context {
     gap: 6px;
   }
-  .business-context > span:last-child {
+  .business-context > span:last-of-type {
     margin-left: 0;
   }
 }
@@ -4304,26 +4243,6 @@ body {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.team-help {
-  max-width: 70ch;
-  line-height: 1.8;
-  margin-top: 16px;
-}
-.team-help p {
-  margin: 5px 0;
-}
-.team-form {
-  grid-template-columns: minmax(0, 1fr) minmax(140px, 180px) auto;
-}
-.team-list .stat-row {
-  gap: 16px;
-  align-items: flex-start;
-}
-.team-list .stat-row > strong,
-.team-list .stat-row > span:first-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .stat-row > strong {
   overflow-wrap: anywhere;
 }
@@ -4680,9 +4599,6 @@ body {
   scroll-margin-block: 110px;
 }
 @media (max-width: 1050px) {
-  .team-form {
-    grid-template-columns: minmax(0, 1fr) 140px;
-  }
   .training-hero {
     flex-wrap: wrap;
   }
@@ -4691,9 +4607,6 @@ body {
   }
 }
 @media (max-width: 700px) {
-  .team-form {
-    grid-template-columns: 1fr;
-  }
   .logo-presets {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -4752,10 +4665,6 @@ body {
   .training-lesson {
     padding: 20px;
   }
-  .team-list .badge {
-    max-width: 42%;
-    flex-shrink: 0;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .logo-choice:hover,
@@ -4777,7 +4686,8 @@ body {
 .nav-scroll-wrap > nav {
   flex: 1;
   min-height: 100px;
-  overflow-y: auto;
+  /* A hovered row slides 3px; that must not let the whole menu be dragged sideways. */
+  overflow: hidden auto;
   scrollbar-width: thin;
   padding-bottom: 54px;
   overscroll-behavior: contain;
@@ -6001,6 +5911,49 @@ body {
 .nav-group + .nav-group {
   margin-top: 12px;
 }
+.nav-group.folded {
+  margin-top: 0;
+}
+.nav-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.nav-fold > div {
+  min-width: 0;
+  min-height: 0;
+}
+.nav-fold.folded {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+.nav-fold.folded > div {
+  overflow: visible clip;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-group {
+    transition: margin 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .nav-fold {
+    transition:
+      grid-template-rows 0.38s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.26s 0.12s ease,
+      visibility 0.38s;
+  }
+  /* Out in two beats: the icons fade first, then the gap closes. */
+  .nav-fold.folded {
+    transition:
+      grid-template-rows 0.34s 0.08s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.18s ease-out,
+      visibility 0.42s;
+  }
+  .nav-fold > div {
+    transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .nav-fold.folded > div {
+    transform: translateY(-8px);
+  }
+}
 .nav-group-label {
   display: flex;
   align-items: center;
@@ -6017,18 +5970,12 @@ body {
   letter-spacing: 1.4px;
   text-transform: uppercase;
 }
-.nav-group-label.foldable {
-  cursor: pointer;
-}
-.nav-group-label.foldable:hover {
-  color: var(--muted);
-}
-.nav-group-label svg {
+.nav-more > svg:last-child {
+  margin-left: auto;
   transition: transform 0.25s var(--ease-premium);
-  transform: rotate(-90deg);
 }
-.nav-group-label[aria-expanded="true"] svg {
-  transform: none;
+.nav-more[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg);
 }
 .app-shell .sidebar .nav-item.active {
   background: linear-gradient(90deg, #45d8e91f, #45d8e905);
@@ -6080,11 +6027,12 @@ body {
     justify-content: center;
     padding: 0;
     font-size: 0;
+    width: auto;
     height: 1px;
     margin: 8px 10px;
     background: var(--border);
   }
-  .app-shell.nav-collapsed .nav-group-label svg {
+  .app-shell.nav-collapsed .nav-more > svg:last-child {
     display: none;
   }
   .app-shell.nav-collapsed .sidebar .nav-collapse > svg {

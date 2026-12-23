@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyShift, newPeriods } from "../domain/manual-entry";
-import { draftLabel, readDrafts, removeDraft, saveDraft } from "./shift-drafts";
+import { AUTO_DRAFT, draftLabel, keepTyped, readDrafts, removeDraft, saveDraft } from "./shift-drafts";
 
 beforeEach(() => {
   const store = new Map<string, string>();
@@ -36,6 +36,16 @@ describe("unfinished shifts", () => {
   it("refuses an empty form and ignores broken stored data", () => {
     expect(() => saveDraft("u", "f1", newPeriods())).toThrow(/Няма какво/);
     localStorage.setItem("factorymind.shift-drafts.u.f1", "{not json");
+    expect(readDrafts("u", "f1")).toEqual([]);
+  });
+
+  it("keeps what is typed by itself and forgets it once the form is blank", () => {
+    const typed = filled();
+    typed.before.shifts[0].total = 100;
+    expect(keepTyped("u", "f1", typed)).toBe(true);
+    expect(keepTyped("u", "f1", typed)).toBe(true);
+    expect(readDrafts("u", "f1").map((d) => d.id)).toEqual([AUTO_DRAFT]);
+    expect(keepTyped("u", "f1", newPeriods())).toBe(false);
     expect(readDrafts("u", "f1")).toEqual([]);
   });
 });

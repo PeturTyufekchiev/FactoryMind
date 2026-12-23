@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, Cookie, X } from "lucide-react";
 import { readConsent, saveConsent, type Consent } from "../lib/consent";
+import { LegalLink } from "./Legal";
+import { LEGAL_PAGES } from "../domain/terms";
 import { Panel } from "./ui";
 
 const OPEN_EVENT = "factorymind:cookies";
@@ -168,7 +170,10 @@ export function Cookies() {
       </header>
       <p id={`${id}-text`}>
         Пазим на това устройство входа и работата ви. Ако сте съгласни, ще
-        помним и темата, езика и звуците. Без реклами и проследяване.
+        помним и темата, езика и звуците. Без реклами и проследяване.{" "}
+        {LEGAL_PAGES && (
+          <LegalLink page="privacy">Политика за поверителност</LegalLink>
+        )}
       </p>
       <button
         type="button"

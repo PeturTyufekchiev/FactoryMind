@@ -5,12 +5,14 @@ import { LocaleContext } from "../i18n/context";
 import { revealFrom } from "../lib/motion";
 import { useEffect, useState } from "react";
 import { Panel, Field, Note } from "./ui";
+import { Collapsible } from "./ManualEntry";
 import { SoundToggle } from "./SoundToggle";
 import { LiteMotionToggle } from "./LiteMotionToggle";
 import {
   readAppearance,
   appearanceKey,
   applyDesign,
+  defaultDesign,
   normalizeDesign,
   paletteFor,
   palettes,
@@ -21,7 +23,7 @@ import {
 const options = [
   ["command", "Команден център", "Ментов акцент и графитен интерфейс"],
   ["studio", "Студио", "Виолетов интерфейс и меки форми"],
-  ["precision", "Прецизност", "Син интерфейс и компактни панели"],
+  ["precision", "Прецизност", "Син интерфейс и прави ъгли"],
   ["forest", "Гора", "Изумруден фон и свеж зелен акцент"],
   ["sand", "Пясък", "Пясъчни и топли кремави тонове"],
   ["ocean", "Лагуна", "Морско синьо и тюркоазен акцент"],
@@ -49,14 +51,19 @@ export function Appearance({
   const storageKey = appearanceKey("design", owner, workspace);
   const [style, setStyle] = useState(
     () =>
-      normalizeDesign(readAppearance("design", owner, workspace) ?? "command"),
+      normalizeDesign(readAppearance("design", owner, workspace) ?? defaultDesign),
   );
   const [draft, setDraft] = useState(() => readCustomPalette(owner, workspace));
   const [message, setMessage] = useState("");
   useEffect(() => {
     applyDesign(style, owner, workspace);
-    deviceStore.setItem(storageKey, style);
-  }, [style, storageKey, owner, workspace]);
+  }, [style, owner, workspace]);
+  /** Saved only on a click, so that just opening the page is not taken for a choice. */
+  function choose(id: string) {
+    setStyle(id);
+    deviceStore.setItem(storageKey, id);
+    setMessage("");
+  }
   const error = paletteError(draft);
   function save() {
     if (error) return;
@@ -71,17 +78,13 @@ export function Appearance({
   }
   return (
     <Panel title="Дизайн на приложението">
-      <p className="muted">
-        Изберете готова цветова палитра или създайте своя. Всяка готова палитра
-        има светла и тъмна версия; собствената тема използва точно вашите
-        цветове.
-      </p>
-      <p className="micro muted">
-        Личен избор за този профил и тази фабрика в този браузър. Не променя
-        темата на колегите.
-      </p>
       <SoundToggle />
       <LiteMotionToggle />
+      <Collapsible
+        title={`Цветова тема: ${options.find((item) => item[0] === style)?.[1] ?? ""}`}
+        count={options.length}
+        hint="Личен избор за този профил и тази фабрика в този браузър. Не променя темата на колегите."
+      >
       <div className="appearance-options">
         {[
           ...alphabetical(
@@ -95,10 +98,7 @@ export function Appearance({
             aria-pressed={id === style}
             key={id}
             onClick={(e) =>
-              revealFrom(e, () => {
-                setStyle(id);
-                setMessage("");
-              })
+              revealFrom(e, () => choose(id))
             }
           >
             <i
@@ -183,12 +183,13 @@ export function Appearance({
           {message && <p role="status">{message}</p>}
         </div>
       )}
+      </Collapsible>
     </Panel>
   );
 }
 export function restoreAppearance(owner?: string, workspace?: string) {
   applyDesign(
-    readAppearance("design", owner, workspace) ?? "command",
+    readAppearance("design", owner, workspace) ?? defaultDesign,
     owner,
     workspace,
   );

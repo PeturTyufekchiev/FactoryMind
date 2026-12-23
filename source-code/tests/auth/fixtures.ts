@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
 import { builtinFactories } from "../../src/domain/factories";
 /** Workspace ids of the mocked company factories, by factory id. */
 export const workspaceIds: Record<string, string> = Object.fromEntries(
@@ -7,6 +7,21 @@ export const workspaceIds: Record<string, string> = Object.fromEntries(
     `00000000-0000-4000-b000-00000000000${i + 1}`,
   ]),
 );
+/** The server's answer for the company list: only the rows and columns that were asked for. */
+export function companies(route: Route, rows: Record<string, unknown>[]) {
+  const request = route.request(),
+    query = new URL(request.url()).searchParams,
+    ids = query.get("id")?.replace(/^(eq|in)\./, "").replace(/[()"]/g, "").split(","),
+    columns = query.get("select")!.split(",");
+  const found = rows
+    .filter((r) => !ids || ids.includes(String(r.id)))
+    .map((r) => Object.fromEntries(columns.map((c) => [c, r[c]])));
+  if (!request.headers().accept?.includes("pgrst.object"))
+    return route.fulfill({ json: found });
+  return found.length === 1
+    ? route.fulfill({ json: found[0] })
+    : route.fulfill({ status: 406, json: { code: "PGRST116", message: "Not one row" } });
+}
 const seedWorkspaces = () =>
   structuredClone(builtinFactories).map((profile) => ({
     id: workspaceIds[profile.id],
@@ -109,7 +124,7 @@ export async function mockOperator(
           await route.fulfill({ status: 200, json: ++target.revision });
         }
       } else if (route.request().url().includes("/rest/v1/business_workspaces"))
-        await route.fulfill({ status: 200, json: workspaces });
+        await companies(route, workspaces);
       else if (
         route.request().url().includes("/rest/v1/rpc/can_create_business")
       )
@@ -181,7 +196,8 @@ export async function mockOperator(
   const returning = page.url().startsWith("http");
   await page.goto("/#settings");
   if (returning) await page.reload();
-  if (firstLogin)
+  // An operator starts with the shift, not with the training.
+  if (firstLogin && role !== "operator")
     await expect(
       page.getByRole("button", { name: "Пропусни засега", exact: true }),
     ).toBeVisible();
@@ -189,4 +205,24 @@ export async function mockOperator(
     await expect(
       page.getByRole("heading", { name: "Смяна на парола", exact: true }),
     ).toBeVisible();
+}
+
+/** The settings open on the personal tab; the factory and its line are the next
+ * two, and the ready colour themes are folded. In either language. */
+export async function openSettings(page: Page, part: "factory" | "line" | "themes") {
+  if (part === "themes")
+    await page.getByRole("button", { name: /^(Цветова тема|Colour theme): / }).click();
+  else
+    await page.locator(".settings-tabs button").nth(part === "factory" ? 1 : 2).click();
+}
+
+/** Machine pictures are chosen only in the catalog, which closes by itself after the choice. */
+export async function choosePicture(page: Page, machine: number, name: string) {
+  await page
+    .getByRole("button", { name: `Каталог за машина ${machine}`, exact: true })
+    .click();
+  const catalog = page.locator("dialog.machine-catalog");
+  await catalog.getByLabel("Търсене в каталога").fill(name);
+  await catalog.locator(".catalog-card", { hasText: name }).first().click();
+  await expect(catalog).toHaveCount(0);
 }

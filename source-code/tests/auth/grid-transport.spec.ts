@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockOperator } from "./fixtures";
+import { choosePicture, mockOperator, openSettings } from "./fixtures";
 
 test("factory-specific themes stay separate, are translated and presets cannot apply a custom palette", async ({
   page,
@@ -10,6 +10,7 @@ test("factory-specific themes stay separate, are translated and presets cannot a
     .getByLabel("Избор на фабрика", { exact: true })
     .selectOption("lumos-led");
   await expect(page.locator(".workspace")).toContainText("Lumos");
+  await openSettings(page, "themes");
   await page.getByRole("button", { name: /Прецизност Син/ }).click();
   await expect(
     page.getByRole("button", { name: "Приложи моята тема", exact: true }),
@@ -18,6 +19,7 @@ test("factory-specific themes stay separate, are translated and presets cannot a
     .getByLabel("Избор на фабрика", { exact: true })
     .selectOption("verde-pack");
   await expect(page.locator(".workspace")).toContainText("Verde");
+  await openSettings(page, "themes");
   await page.getByRole("button", { name: /Гора Изумруден/ }).click();
   await page.getByRole("button", { name: "Светла", exact: true }).click();
   await page
@@ -31,6 +33,7 @@ test("factory-specific themes stay separate, are translated and presets cannot a
   await page
     .getByLabel("Език на интерфейса", { exact: true })
     .selectOption("en");
+  await openSettings(page, "themes");
   await expect(
     page.getByRole("button", { name: /Precision Blue/ }),
   ).toBeVisible();
@@ -52,6 +55,7 @@ test("editor places machines on the grid, saves transport and compares a persona
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mockOperator(page, "editor");
   await page.goto("/#settings");
+  await openSettings(page, "line");
   await page.getByRole("button", { name: /Грид редактор Свободни/ }).click();
   const board = page.getByLabel("Грид за подреждане на машините", {
     exact: true,
@@ -73,24 +77,14 @@ test("editor places machines on the grid, saves transport and compares a persona
     .getByRole("button", { name: "Запази подредбата", exact: true })
     .click();
   await page.reload();
+  await openSettings(page, "line");
   await expect(
     page.getByRole("button", { name: /Грид редактор Свободни/ }),
   ).toHaveAttribute("aria-pressed", "true");
-  await page
-    .getByLabel("Изображение на машина 1", { exact: true })
-    .selectOption("mixer");
+  await choosePicture(page, 1, "Смесител");
   await expect(
     page.locator("#factory-layout svg[data-layout=grid]"),
   ).toBeVisible();
-  const labels = await page
-    .getByLabel("Изображение на машина 1", { exact: true })
-    .locator("option")
-    .allTextContents();
-  expect(labels).toEqual(
-    [...labels].sort((a, b) =>
-      a.localeCompare(b, "bg-BG", { numeric: true, sensitivity: "base" }),
-    ),
-  );
   await page
     .locator(".grid-layout-editor")
     .screenshot({
@@ -121,12 +115,14 @@ test("operator can inspect the grid but cannot move or save company machines", a
 }) => {
   await mockOperator(page, "administrator");
   await page.goto("/#settings");
+  await openSettings(page, "line");
   await page.getByRole("button", { name: /Грид редактор Свободни/ }).click();
   await page
     .getByRole("button", { name: "Запази подредбата", exact: true })
     .click();
   await mockOperator(page, "operator");
   await page.goto("/#settings");
+  await openSettings(page, "line");
   await expect(
     page.getByLabel("Колона на избраната машина", { exact: true }),
   ).toBeDisabled();
@@ -145,6 +141,7 @@ test("mobile grid editor keeps overflow inside the scrollable board", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mockOperator(page, "editor");
   await page.goto("/#settings");
+  await openSettings(page, "line");
   await page.getByRole("button", { name: /Грид редактор Свободни/ }).click();
   expect(
     await page.evaluate(

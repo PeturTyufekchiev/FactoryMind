@@ -6,11 +6,54 @@ import { supabase } from "../lib/auth";
 import { validateFactoryProfile } from "../domain/factories";
 import { Field, Note, Panel } from "./ui";
 import { Brand } from "./AuthForms";
+import { DangerZone } from "./DangerZone";
 import { Clock3 } from "lucide-react";
 import { fetchMyApplication, type CompanyApplication } from "../lib/platform";
 import { uiLocale } from "../i18n/translate";
 import { exampleStations } from "../domain/example-line";
+import { isBlankPeriod, newPeriods } from "../domain/manual-entry";
+import { AUTO_DRAFT, keepTyped, readDrafts } from "../lib/shift-drafts";
+import { ManualEntry } from "./ManualEntry";
 
+/** Shifts typed while the company waits: the same draft the data page opens once it is approved. */
+function ShiftsMeanwhile({ owner, workspace }: { owner: string; workspace: string }) {
+  const [periods, setPeriods] = useState(
+      () =>
+        readDrafts(owner, workspace).find((d) => d.id === AUTO_DRAFT)?.periods ??
+        newPeriods(),
+    ),
+    [kept, setKept] = useState(true);
+  return (
+    <Panel title="Не чакайте: въведете смените си още сега">
+      <p className="muted">
+        След одобрението те са готови в „Смени“ и се добавят с едно
+        натискане.
+      </p>
+      <ManualEntry
+        shifts={periods.before.shifts}
+        stops={periods.before.stops}
+        product=""
+        onChange={(shifts, stops) => {
+          const next = { ...periods, before: { shifts, stops } };
+          setPeriods(next);
+          setKept(
+            keepTyped(owner, workspace, next) || isBlankPeriod(next.before),
+          );
+        }}
+      />
+      {kept ? (
+        <p className="micro muted waiting-kept">
+          Въведеното се пази само в този браузър.
+        </p>
+      ) : (
+        <Note tone="warning">
+          Този браузър не пази въведеното. Не затваряйте страницата или опитайте
+          в друг браузър.
+        </Note>
+      )}
+    </Panel>
+  );
+}
 
 export function WorkspaceOnboarding({
   user,
@@ -23,7 +66,7 @@ export function WorkspaceOnboarding({
 }) {
   const saved = user.user_metadata?.workspace_intent;
   const [intent, setIntent] = useState(
-    saved === "owner" || saved === "join" ? saved : "wait",
+    saved === "join" || saved === "wait" ? saved : "owner",
   );
   const [details, setDetails] = useState(() => ({
     ...emptyDetails,
@@ -56,6 +99,25 @@ export function WorkspaceOnboarding({
   useEffect(() => {
     void loadApplication();
   }, [user.id]);
+  const waiting = application?.status === "pending";
+  /** Opens the company as soon as it is approved, without closing what is being typed before that. */
+  async function checkApproval() {
+    try {
+      const current = await fetchMyApplication();
+      if (!current) return await reload();
+      setApplication(current);
+      setMessage("Още чака одобрение.");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  // Back in this tab, for example from the approval email: look by itself.
+  useEffect(() => {
+    if (!waiting) return;
+    const check = () => void checkApproval();
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [waiting]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || busy || intent === "wait") return;
@@ -64,11 +126,14 @@ export function WorkspaceOnboarding({
     setMessage("");
     try {
       if (intent === "owner") {
-        const id = "firm-" + user.id.replaceAll("-", "");
+        const id = "firm-" + user.id.replaceAll("-", ""),
+          about = trimDetails(details);
         const profile = validateFactoryProfile({
           schemaVersion: 1,
           id,
-          ...trimDetails(details),
+          ...about,
+          sector: about.sector || "Производство",
+          lineName: about.lineName || `Линия · ${about.product}`.slice(0, 100),
           productVisual: "part",
           layout: "linear",
           source: {
@@ -131,7 +196,7 @@ export function WorkspaceOnboarding({
       setBusy(false);
     }
   }
-  if (application?.status === "pending")
+  if (application && waiting)
     return (
       <main className="workspace-onboarding">
         <Brand />
@@ -142,8 +207,12 @@ export function WorkspaceOnboarding({
             </span>
             <div>
               <p>
-                <strong>{application.name}</strong> е изпратена за одобрение на{" "}
-                {new Date(application.submittedAt).toLocaleString(uiLocale())}.
+                <strong>{application.name}</strong> е изпратена на{" "}
+                {new Date(application.submittedAt).toLocaleString(uiLocale(), {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}{" "}
+                за одобрение.
               </p>
               <p className="muted">
                 Обикновено одобряваме новите фирми до 24 часа. След одобрение
@@ -154,7 +223,7 @@ export function WorkspaceOnboarding({
           <div className="action-row">
             <button
               className="button primary"
-              onClick={() => void loadApplication().then(reload)}
+              onClick={() => void checkApproval()}
             >
               Провери пак
             </button>
@@ -165,8 +234,15 @@ export function WorkspaceOnboarding({
               Изход
             </button>
           </div>
+          {message && <p role="status">{message}</p>}
           {error && <Note tone="error">{error}</Note>}
         </Panel>
+        <ShiftsMeanwhile
+          key={application.workspaceId}
+          owner={user.id}
+          workspace={application.workspaceId}
+        />
+        <DangerZone email={user.email ?? ""} onLogout={logout} />
       </main>
     );
   return (
@@ -191,17 +267,19 @@ export function WorkspaceOnboarding({
                 setError("");
               }}
             >
-              <option value="wait">Чакам покана от администратор</option>
+              <option value="owner">Създавам нова фирма</option>
               <option value="join">
                 Изпращам заявка до съществуваща фабрика
               </option>
-              <option value="owner">
-                Създавам фирма като администратор / собственик
-              </option>
+              <option value="wait">Чакам покана от администратор</option>
             </select>
           </Field>
           {intent === "owner" && (
-            <FactoryAboutFields draft={details} onChange={setDetails} />
+            <FactoryAboutFields
+              foldOptional
+              draft={details}
+              onChange={setDetails}
+            />
           )}
           {intent === "join" && (
             <Field label="Код от администратора на фабриката">
@@ -239,6 +317,7 @@ export function WorkspaceOnboarding({
         {error && <Note tone="error">{error}</Note>}
         {message && <p role="status">{message}</p>}
       </Panel>
+      <DangerZone email={user.email ?? ""} onLogout={logout} />
     </main>
   );
 }

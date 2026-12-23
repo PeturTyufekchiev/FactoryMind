@@ -140,5 +140,8 @@ export const dateInput = (date?: string | null) =>
         .toISOString()
         .slice(0, 16)
     : "";
+/** The day on the user's own clock; stored times are in UTC. */
+export const localDay = (date = new Date().toISOString()) =>
+  dateInput(date).slice(0, 10);
 export const num = (value: string) =>
   value.trim() === "" ? null : Number(value);

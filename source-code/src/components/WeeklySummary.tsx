@@ -35,14 +35,14 @@ export function WeeklySummary({ shifts, stops }: { shifts: Shift[]; stops: Downt
         <div>
           <strong>Седмично резюме</strong>
           <small>
-            {shortDate(s.from)} – {shortDate(s.to)} · {s.shifts} смени · последната
-            седмица в данните
+            {shortDate(s.from)} – {shortDate(s.to)} · {s.shifts}{" "}
+            {s.shifts === 1 ? "смяна" : "смени"} · последната седмица в данните
           </small>
         </div>
       </header>
       <div className="weekly-grid">
         <div>
-          <span>Среден OEE</span>
+          <span>Средна ефективност</span>
           <strong>{percent(s.oee)}</strong>
           <Change value={s.oeeChange} format={(v) => `${number(v * 100, 1)} п.п.`} />
         </div>
@@ -59,6 +59,8 @@ export function WeeklySummary({ shifts, stops }: { shifts: Shift[]; stops: Downt
               <>
                 <span>най-много:</span> {s.topLocation.name}
               </>
+            ) : s.unplannedMinutes ? (
+              "машината не е посочена"
             ) : (
               "без непланирани спирания"
             )}

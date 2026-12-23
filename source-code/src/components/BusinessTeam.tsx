@@ -1,16 +1,46 @@
-import {
-  useEffect,
-  useState,
-  type CSSProperties,
-  type FormEvent,
-} from "react";
-import { Users, UserPlus, LoaderCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Mail, Plus, RefreshCw } from "lucide-react";
+import { roleRank } from "../domain/roles";
+import { uiText } from "../i18n/translate";
 import { supabase, roleLabels, type Role } from "../lib/auth";
 import type { Business } from "../lib/businesses";
-import { MemberDialog } from "./MemberDialog";
+import { expandInto } from "../lib/motion";
+import {
+  AccessRing,
+  CopyButton,
+  InviteDialog,
+  MemberDialog,
+} from "./MemberDialog";
 import { MemberPhoto } from "./ProfilePhoto";
-import { Panel, Note, Field } from "./ui";
-export function BusinessTeam({ business }: { business: Business }) {
+import { Panel, Note } from "./ui";
+
+/** Rules of the database that a person can run into here, in plain words. */
+const refusals: Record<string, string> = {
+  "Cannot change own role or the workspace owner":
+    "Вашата роля и ролята на собственика не се сменят оттук.",
+  "Portfolio roles are managed separately":
+    "Този човек има достъп до всички фабрики на собственика. Ролята му не се сменя оттук.",
+};
+const nameOf = (m: { display_name: string }) => m.display_name || "Член на екипа";
+
+/** What the administrator sends: the shortest way in for someone without an account. */
+function invitation(business: Business, email: string) {
+  return [
+    `${uiText("Покана за FactoryMind")}: ${business.profile.name}`,
+    `1. ${uiText("Отворете")} ${window.location.origin}`,
+    `2. ${uiText("Натиснете „Създай акаунт“ и изберете „Кандидатствам към фирма“.")}`,
+    `3. ${uiText("Въведете кода на фабриката")}: ${business.id}`,
+    `4. ${uiText("Регистрирайте се с този имейл")}: ${email}`,
+  ].join("\n");
+}
+
+export function BusinessTeam({
+  business,
+  userId,
+}: {
+  business: Business;
+  userId?: string;
+}) {
   const [requests, setRequests] = useState<
     { user_id: string; display_name: string; email: string }[]
   >([]);
@@ -30,7 +60,7 @@ export function BusinessTeam({ business }: { business: Business }) {
     id: string,
     next?: Role,
   ) {
-    if (!supabase || busy) return;
+    if (!supabase || busy) return false;
     setBusy(true);
     setError("");
     setMessage("");
@@ -51,8 +81,11 @@ export function BusinessTeam({ business }: { business: Business }) {
         action === "role" ? "Ролята е обновена." : "Заявката е обработена.",
       );
       await Promise.all([load(), loadRequests()]);
+      return true;
     } catch (e) {
-      setError((e as { message: string }).message);
+      const text = (e as { message: string }).message;
+      setError(refusals[text] ?? text);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -62,10 +95,9 @@ export function BusinessTeam({ business }: { business: Business }) {
     >([]),
     [photos, setPhotos] = useState<Record<string, string>>({}),
     [openId, setOpenId] = useState(""),
-    [showAll, setShowAll] = useState(false),
+    // "new" is the empty form; an invite shows the text to send.
+    [invite, setInvite] = useState<"new" | { email: string; role: Role }>(),
     [pending, setPending] = useState<{ email: string; role: Role }[]>([]),
-    [email, setEmail] = useState(""),
-    [role, setRole] = useState<Role>("operator"),
     [message, setMessage] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -98,21 +130,33 @@ export function BusinessTeam({ business }: { business: Business }) {
       ),
     );
   }
-  function openMember(id: string) {
+  /** Messages are shared, so each window starts without the previous one's. */
+  function clear() {
     setError("");
     setMessage("");
-    setOpenId(id);
+  }
+  function openMember(id: string, circle: HTMLElement) {
+    clear();
+    expandInto(
+      "team-member",
+      () => setOpenId(id),
+      circle.querySelector<HTMLElement>(".access-ring")!,
+    );
+  }
+  function openInvite(next: typeof invite) {
+    clear();
+    setInvite(next);
   }
   const opened = members.find((m) => m.user_id === openId);
   useEffect(() => {
     setOpenId("");
+    setInvite(undefined);
     void load();
     void loadRequests();
     void loadPhotos();
   }, [business.id]);
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    if (!supabase || busy) return;
+  async function add(email: string, role: Role) {
+    if (!supabase || busy) return false;
     setBusy(true);
     setError("");
     try {
@@ -122,25 +166,42 @@ export function BusinessTeam({ business }: { business: Business }) {
         p_role: role,
       });
       if (error) throw Error(error.message);
-      setMessage(
-        data === "pending_registration"
-          ? "Поканата е записана. Изпратете на човека кода на фабриката: с него и със същия имейл получава достъп. Не е изпратен имейл от тази операция."
-          : "Потребителят е добавен към фабриката.",
-      );
-      setEmail("");
+      const added = data !== "pending_registration";
+      if (added) setMessage("Потребителят е добавен към фабриката.");
+      else setInvite({ email, role });
       await load();
+      return added;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
   }
+  const people = [...members].sort(
+    (a, b) =>
+      roleRank(b.role) - roleRank(a.role) || nameOf(a).localeCompare(nameOf(b)),
+  );
   return (
-    <Panel title="Екип на фабриката" action={<Users size={18} />}>
-      <p className="muted">
-        Достъпът важи само за „{business.profile.name}“. Паролите се задават
-        лично при регистрация.
-      </p>
+    <Panel
+      title="Екип на фабриката"
+      className="team-panel"
+      action={
+        business.storage === "cloud" && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Обнови екипа и заявките"
+            title={uiText("Обнови екипа и заявките")}
+            onClick={() =>
+              void Promise.all([load(), loadRequests(), loadPhotos()])
+            }
+          >
+            <RefreshCw size={17} />
+          </button>
+        )
+      }
+    >
       {business.storage === "local" ? (
         <Note tone="warning">
           Тази фабрика е записана локално. Екип и отделни потребителски сесии
@@ -148,30 +209,17 @@ export function BusinessTeam({ business }: { business: Business }) {
         </Note>
       ) : (
         <>
-          <Field label="Код на фабриката за заявка">
-            <input
-              readOnly
-              value={business.id}
-              onFocus={(e) => e.currentTarget.select()}
-            />
-          </Field>
-          <button
-            type="button"
-            className="button subtle"
-            onClick={() => 
-              void Promise.all([load(), loadRequests(), loadPhotos()])
-            }
-          >
-            Обнови екипа и заявките
-          </button>
           {requests.length > 0 && (
-            <section>
-              <h3>Заявки за присъединяване</h3>
+            <section className="team-requests" aria-label="Искат достъп">
+              <h3>Искат достъп</h3>
               {requests.map((r) => (
-                <div className="stat-row" key={r.user_id}>
+                <div className="team-request" key={r.user_id}>
+                  <AccessRing className="waiting">
+                    <MemberPhoto name={r.display_name || r.email} />
+                  </AccessRing>
                   <span>
-                    {r.display_name || r.email}{" "}
-                    <small>{r.display_name ? r.email : ""}</small>
+                    <strong>{r.display_name || r.email}</strong>
+                    {r.display_name && <small>{r.email}</small>}
                   </span>
                   <div className="action-row">
                     <button
@@ -193,127 +241,104 @@ export function BusinessTeam({ business }: { business: Business }) {
               ))}
             </section>
           )}
-          {members.length > 0 && (
-            <div
-              className="avatar-fan"
-              role="group"
-              aria-label={`Екип: ${members.map((m) => m.display_name || "Член на екипа").join(", ")}`}
-            >
-              {members.slice(0, showAll ? undefined : 5).map((m, i) => {
-                const name = m.display_name || "Член на екипа";
-                return (
-                  <button
-                    type="button"
-                    key={m.user_id}
-                    className="avatar-chip"
-                    style={{ "--i": i } as CSSProperties}
-                    data-name={name}
-                    aria-label={name}
-                    aria-haspopup="dialog"
-                    onClick={() => openMember(m.user_id)}
-                  >
-                    <MemberPhoto name={name} photo={photos[m.user_id]} />
-                  </button>
-                );
-              })}
-              {!showAll && members.length > 5 && (
+          <ul className="team-circles">
+            {people.map((m) => (
+              <li key={m.user_id}>
                 <button
                   type="button"
-                  className="avatar-chip more"
-                  style={{ "--i": 5 } as CSSProperties}
-                  aria-label="Покажи останалите"
-                  onClick={() => setShowAll(true)}
+                  className="team-circle"
+                  aria-haspopup="dialog"
+                  onClick={(e) => openMember(m.user_id, e.currentTarget)}
                 >
-                  +{members.length - 5}
+                  <AccessRing role={m.role} large>
+                    <MemberPhoto name={nameOf(m)} photo={photos[m.user_id]} />
+                  </AccessRing>
+                  <strong>{nameOf(m)}</strong>
+                  <small>{roleLabels[m.role]}</small>
+                  {m.user_id === userId && <small className="team-you">Вие</small>}
                 </button>
-              )}
-            </div>
-          )}
-          <div className="team-list">
-            {members.map((m) => (
-              <div className="stat-row" key={m.user_id}>
-                <strong>{m.display_name || "Член на екипа"}</strong>
-                <select
-                  aria-label={`Роля на ${m.display_name || "член на екипа"}`}
-                  value={m.role}
-                  disabled={busy}
-                  onChange={(e) =>
-                    void change("role", m.user_id, e.target.value as Role)
-                  }
-                >
-                  {(Object.keys(roleLabels) as Role[]).map((r) => (
-                    <option key={r} value={r}>
-                      {roleLabels[r]}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              </li>
             ))}
             {pending.map((p) => (
-              <div className="stat-row" key={p.email}>
-                <span>
-                  {p.email}
-                  <small className="block muted">Чака въвеждане на кода</small>
-                </span>
-                <span className="badge amber">{roleLabels[p.role]}</span>
-              </div>
+              <li key={p.email}>
+                <button
+                  type="button"
+                  className="team-circle"
+                  aria-haspopup="dialog"
+                  onClick={() => openInvite(p)}
+                >
+                  <AccessRing className="waiting" large>
+                    <Mail size={26} />
+                  </AccessRing>
+                  <strong>{p.email}</strong>
+                  <small>{roleLabels[p.role]}</small>
+                  <small className="team-you">Чака въвеждане на кода</small>
+                </button>
+              </li>
             ))}
-          </div>
-          <form onSubmit={add} className="team-form">
-            <Field label="Имейл на член">
-              <input
-                aria-label="Имейл на член"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </Field>
-            <Field label="Роля във фабриката">
-              <select
-                aria-label="Роля във фабриката"
-                value={role}
-                onChange={(e) => setRole(e.target.value as Role)}
+            <li>
+              <button
+                type="button"
+                className="team-circle add"
+                aria-haspopup="dialog"
+                onClick={() => openInvite("new")}
               >
-                <option value="operator">Оператор</option>
-                <option value="editor">Редактор</option>
-                <option value="administrator">Администратор</option>
-              </select>
-            </Field>
-            <button className="button primary" disabled={busy}>
-              {busy ? (
-                <LoaderCircle className="spin" size={15} />
-              ) : (
-                <UserPlus size={15} />
-              )}{" "}
-              Добави член
-            </button>
-          </form>
-          <div className="team-help micro muted">
-            <p>За нов адрес използвайте „Създай акаунт“ на екрана за вход.</p>
-            <p>
-              Поканеният влиза с този имейл, избира „Изпращам заявка до
-              съществуваща фабрика“ и въвежда кода на фабриката. Дайте му кода
-              лично.
-            </p>
-            <p>Всеки потребител задава своята парола лично.</p>
+                <AccessRing className="waiting" large>
+                  <Plus size={30} />
+                </AccessRing>
+                <strong>Добави член</strong>
+              </button>
+            </li>
+          </ul>
+          {people.length > 0 && (
+            <ul className="team-legend" aria-label="Какво показва пръстенът">
+              {(["operator", "editor", "administrator"] as Role[]).map((r) => (
+                <li key={r}>
+                  <AccessRing role={r} /> {roleLabels[r]}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="team-code">
+            <span>
+              Код на фабриката
+              <small>С него човек с акаунт сам иска достъп до вашата фабрика.</small>
+            </span>
+            <code>{business.id}</code>
+            <CopyButton text={business.id}>Копирай кода</CopyButton>
           </div>
         </>
       )}
       {opened && (
         <MemberDialog
-          name={opened.display_name || "Член на екипа"}
+          name={nameOf(opened)}
           photo={photos[opened.user_id]}
           role={opened.role}
+          self={opened.user_id === userId}
           busy={busy}
           error={error}
-          message={message}
-          onRole={(next) => void change("role", opened.user_id, next)}
-          onClose={() => setOpenId("")}
+          onRole={(next) => change("role", opened.user_id, next)}
+          onClose={() => {
+            setError("");
+            setOpenId("");
+          }}
         />
       )}
-      {!opened && error && <Note tone="error">{error}</Note>}
-      {!opened && message && (
+      {invite && (
+        <InviteDialog
+          invited={invite === "new" ? undefined : invite}
+          message={invite === "new" ? "" : invitation(business, invite.email)}
+          busy={busy}
+          error={error}
+          onAdd={add}
+          onClose={() => {
+            setError("");
+            setInvite(undefined);
+          }}
+        />
+      )}
+      {!opened && !invite && error && <Note tone="error">{error}</Note>}
+      {!opened && !invite && message && (
         <div role="status">
           <Note>{message}</Note>
         </div>

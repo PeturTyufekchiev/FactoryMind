@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "../lib/auth";
 import type { Business } from "../lib/businesses";
+import { forgetDatasets } from "../lib/dataset-versions";
 import { HoldButton, Panel, Note } from "./ui";
 export function DangerZone({
   business,
@@ -71,6 +72,10 @@ export function DangerZone({
             };
           };
         });
+        await forgetDatasets(
+          user.id,
+          choice === "business" ? business?.id : undefined,
+        );
       }
       if (choice === "account") await onLogout();
       window.location.assign("/");

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { mockOperator } from "./fixtures";
+import { companies, mockOperator, openSettings } from "./fixtures";
 const seed = () =>
   JSON.parse(
     readFileSync(
@@ -19,10 +19,7 @@ test("editor can save line configuration but cannot administer a business (mocke
     revision = 1;
   const id = "00000000-0000-4000-a000-000000000077";
   await page.route("**/rest/v1/business_workspaces*", (r) =>
-    r.fulfill({
-      status: 200,
-      json: [{ id, profile, csv_files: {}, revision }],
-    }),
+    companies(r, [{ id, profile, csv_files: {}, revision }]),
   );
   await page.route("**/rest/v1/rpc/my_business_access", (r) =>
     r.fulfill({ status: 200, json: [{ workspace_id: id, role: "editor" }] }),
@@ -46,12 +43,14 @@ test("editor can save line configuration but cannot administer a business (mocke
   await expect(
     page.getByRole("button", { name: "Нова фабрика", exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByLabel("Имейл на член", { exact: true })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("navigation").getByRole("button", { name: "Екип", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.locator(".team-circle")).toHaveCount(0);
   await expect(
     page.getByLabel("Зареди профил JSON", { exact: true }),
   ).toHaveCount(0);
+  await openSettings(page, "line");
   const editor = page.locator("#factory-layout");
   await expect(
     editor.getByLabel("Име на машина 1", { exact: true }),
@@ -62,6 +61,7 @@ test("editor can save line configuration but cannot administer a business (mocke
     .click();
   await expect.poll(() => revision).toBe(2);
   await page.reload();
+  await openSettings(page, "line");
   await expect(
     page.getByRole("button", { name: /U-образна линия/ }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -88,10 +88,7 @@ test("company admin has one firm and the team controls, without portfolio creati
   await mockOperator(page, "administrator");
   const id = "00000000-0000-4000-a000-000000000078";
   await page.route("**/rest/v1/business_workspaces*", (r) =>
-    r.fulfill({
-      status: 200,
-      json: [{ id, profile: seed(), csv_files: {}, revision: 1 }],
-    }),
+    companies(r, [{ id, profile: seed(), csv_files: {}, revision: 1 }]),
   );
   await page.route("**/rest/v1/rpc/my_business_access", (r) =>
     r.fulfill({
@@ -113,10 +110,12 @@ test("company admin has one firm and the team controls, without portfolio creati
     page.getByRole("button", { name: "Нова фабрика", exact: true }),
   ).toHaveCount(0);
   await page.goto("/#team");
+  await page.getByRole("button", { name: "Добави член", exact: true }).click();
   await expect(page.getByLabel("Имейл на член", { exact: true })).toBeVisible();
-  await page
-    .getByLabel("Роля във фабриката", { exact: true })
-    .selectOption("editor");
+  await page.getByRole("button", { name: "Редактор", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Редактор", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 test("overview operator reads all three owned factories and cannot edit their lines (mocked API)", async ({
   page,
@@ -132,15 +131,12 @@ test("overview operator reads all three owned factories and cannot edit their li
     }),
   );
   await page.route("**/rest/v1/business_workspaces*", (r) =>
-    r.fulfill({
-      status: 200,
-      json: profiles.map((profile, i) => ({
+    companies(r, profiles.map((profile, i) => ({
         id: `workspace-${i}`,
         profile,
         csv_files: {},
         revision: 1,
-      })),
-    }),
+      }))),
   );
   await page.route("**/rest/v1/rpc/my_business_access", (r) =>
     r.fulfill({
