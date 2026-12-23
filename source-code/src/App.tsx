@@ -1298,7 +1298,7 @@ export default function App() {
                     ? activeBusiness.id
                     : undefined
                 }
-                onAll={() => navigate("maintenance?tab=alerts")}
+                onOpen={(address) => navigate(`maintenance?${address}`)}
               />
               <ProfileMenu
                 logo={branding.logo}

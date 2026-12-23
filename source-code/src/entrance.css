@@ -239,7 +239,12 @@ html.lite-motion .route-enter .intro h2,
 html.lite-motion .app-loading .brand-mark,
 html.lite-motion .app-loading .brand,
 html.lite-motion .app-loading p,
-html.lite-motion .nav-item.active > svg {
+html.lite-motion .nav-item.active > svg,
+html.lite-motion .am-calendar,
+html.lite-motion .calendar-unfold,
+html.lite-motion .calendar-details > *,
+html.lite-motion .notice-popup,
+html.lite-motion .notice-popup-icon {
   animation: none !important;
 }
 html.lite-motion ::view-transition-old(*),

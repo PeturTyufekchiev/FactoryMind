@@ -71,7 +71,7 @@ it("knows exactly which lists each action changes", async () => {
   await passport({ hours: 10, nextService: "2020-01-01" }, false);
   await passport({ laborRate: 20, currency: "EUR" }, true);
   await act("record_asset_observation", { p_asset: asset, p_metric: "hours", p_value: 20, p_unit: "h", p_source: "x", p_date: at });
-  await act("register_asset_incident", { p_asset: asset, p_data: { description: "x", severity: "low", occurred_at: at } });
+  await act("register_asset_incident", { p_asset: asset, p_data: { description: "x", severity: "low", occurred_at: new Date().toISOString() } });
   const part = await act("save_spare_part", { p_workspace: company, p_id: null, p_data: { name: "P", catalogue: "P-1", minimum: 1 }, p_price: 5, p_currency: "EUR" });
   await act("set_part_price_source", { p_part: part, p_url: "https://example.invalid/x", p_date: "2026-12-20" });
   await act("move_spare_part", { p_part: part, p_quantity: 10, p_reason: "x", p_request: crypto.randomUUID() });
@@ -96,6 +96,22 @@ it("knows exactly which lists each action changes", async () => {
     Object.fromEntries(Object.entries(all).map(([name, l]) => [name, [...l].sort()]));
   expect(sorted(seen)).toEqual(sorted(changedBy));
 }, 30_000);
+
+it("rings for everyone when a breakdown happens, not when an old one is written down", async () => {
+  const register = (description: string, hoursAgo: number) =>
+    db.query("select register_asset_incident($1,$2::jsonb)", [
+      asset,
+      JSON.stringify({ description, severity: "critical", occurred_at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString() }),
+    ]);
+  await register("Спря лентата", 1);
+  await register("Стара авария", 48);
+  const { rows } = await db.query(
+    "select n.title, n.priority, n.workspace_id, a.name from maintenance_notifications n join asset_passports a on a.id=n.asset_id where n.category='incident' and n.title not like '%· x'",
+  );
+  expect(rows).toEqual([
+    { title: `Авария: ${(rows[0] as { name: string }).name} · Спря лентата`, priority: "critical", workspace_id: company, name: expect.any(String) },
+  ]);
+});
 
 it("covers every action the page can send", () => {
   const folder = "src/components/maintenance/";

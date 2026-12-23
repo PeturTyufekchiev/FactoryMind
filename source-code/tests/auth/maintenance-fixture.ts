@@ -124,6 +124,16 @@ export async function mockMaintenance(
             asset_id: body.p_asset,
             workspace_id: workspace,
           });
+          tables.maintenance_notifications.push({
+            id: crypto.randomUUID(),
+            workspace_id: workspace,
+            asset_id: body.p_asset,
+            title: `Авария: Тестова машина · ${body.p_data.description}`,
+            category: "incident",
+            dedup_key: `incident:${result}`,
+            priority: body.p_data.severity,
+            created_at: new Date().toISOString(),
+          });
         }
         if (name === "save_work_order") {
           result = body.p_id || crypto.randomUUID();
@@ -273,7 +283,10 @@ export async function mockMaintenance(
       // The bell asks for each notice together with the person's own reading of it.
       if (url.searchParams.get("select")?.includes(",notification_reads("))
         return route.fulfill({
-          json: tables[name].map((n) => ({
+          json: tables[name]
+            .filter((n) => String(n.created_at) > (url.searchParams.get("created_at")?.replace("gt.", "") ?? ""))
+            .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+            .map((n) => ({
             ...n,
             notification_reads: tables.notification_reads.filter((r) => r.notification_id === n.id),
           })),

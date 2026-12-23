@@ -1294,7 +1294,6 @@
   "Прегледайте операторските бележки и разграничете проблеми с оборудване, материали и организация. Проверете хипотезата в Scenario Lab.": "Review operator notes and distinguish equipment, material and organizational issues. Test the hypothesis in Scenario Lab.",
   "Моделът не е калибриран или валидиран спрямо независим фабричен период. Не заявяваме процент точност. Не управлява реално оборудване.": "The model is not calibrated or validated against an independent factory period. No accuracy percentage is claimed. It does not control equipment.",
   "Готови сте за обичайна употреба: данни → анализ → симулация → сравнение. Проверявайте изводите с човек, който познава производството.": "You are ready for the normal workflow: data → analysis → simulation → comparison. Review conclusions with someone familiar with production.",
-  "Фабрика: избраната от основното меню. Преместването на задача е достъпно чрез Drag & Drop или полетата за начало/срок в самата задача.": "The factory is selected in the main navigation. Reschedule tasks using drag and drop or their start and due date fields.",
   "Записът, складовото изписване, разходите и сервизната история се приключват в една транзакция. Незапълнените количества не се изписват.": "Completion, stock issues, costs and service history are committed in one transaction. Unspecified quantities are not issued.",
   "Преки разходи = части + труд + външен сервиз + транспорт + други. Оценените загуби от престой са отделни допускания, не фактуриран разход.": "Direct costs = parts + labor + external service + transport + other costs. Estimated downtime losses are separate assumptions, not invoiced expenses.",
   "Променете само един параметър — например ремонт или капацитет. Изпълнете сравнението и прегледайте разликата в добрата продукция и загубите.": "Change just one parameter, such as repair duration or capacity. Run the comparison and review differences in good output and losses.",
@@ -2506,5 +2505,18 @@
   "Няма известия.": "No notifications.",
   "Всички известия": "All notifications",
   "Известията не се заредиха. Опитайте отново.": "The notifications could not be loaded. Try again.",
-  "Не се запази. Опитайте отново.": "It was not saved. Try again."
+  "Не се запази. Опитайте отново.": "It was not saved. Try again.",
+  "Аварии": "Breakdowns",
+  "Виж аварията": "See the breakdown",
+  "Виж известието": "See the notification",
+  "известие": "more notice",
+  "Назад в календара": "Back in the calendar",
+  "Напред в календара": "Forward in the calendar",
+  "Днес": "Today",
+  "събитие": "event",
+  "събития": "events",
+  "Срокът мина": "Overdue",
+  "Няма планирано за този ден.": "Nothing is planned for this day.",
+  "Натиснете ден, за да видите всичко за него.": "Press a day to see everything about it.",
+  "Натиснете ден, за да видите всичко за него. С мишката преместете задача върху друг ден; на телефон сменете срока в самата задача.": "Press a day to see everything about it. Drag a task onto another day with the mouse; on a phone, change the due date in the task itself."
 }

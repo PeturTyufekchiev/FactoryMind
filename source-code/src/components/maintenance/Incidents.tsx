@@ -12,6 +12,7 @@ import {
 } from "../../domain/maintenance";
 import type { MaintenanceData } from "../../lib/maintenance";
 import { supabase } from "../../lib/auth";
+import { prefersReducedMotion } from "../../lib/motion";
 import { ActionForm, Input, Select, options, localDate } from "./shared";
 import type { Mutate } from "./AssetPassport";
 export function Incidents({
@@ -45,6 +46,30 @@ export function Incidents({
     .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
   const current = incidents.find((i) => i.id === selected) ?? incidents[0];
   const affected = data.assets.find((a) => a.id === current?.asset_id);
+  // A notice names its breakdown in the address: it is chosen and shown once, when it is here.
+  const [asked, setAsked] = useState("");
+  const arrived = incidents.some((i) => i.id === asked);
+  useEffect(() => {
+    const read = () =>
+      setAsked(
+        new URLSearchParams(window.location.hash.split("?")[1]).get(
+          "incident",
+        ) ?? "",
+      );
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  useEffect(() => {
+    if (!arrived) return;
+    setSelected(asked);
+    setAsked("");
+    const panel = document.getElementById("incident-review");
+    panel?.scrollIntoView({
+      behavior: prefersReducedMotion() ? "instant" : "smooth",
+    });
+    panel?.focus({ preventScroll: true });
+  }, [arrived]);
   return (
     <>
       <Panel title="Регистриране на реална авария">
@@ -134,7 +159,7 @@ export function Incidents({
           <p className="muted">Изберете машина.</p>
         )}
       </Panel>
-      <Panel title="Диагностичен преглед">
+      <Panel id="incident-review" title="Диагностичен преглед">
         <Select
           label="Регистрирана авария"
           value={current?.id ?? ""}

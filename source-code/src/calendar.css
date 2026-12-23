@@ -1,0 +1,472 @@
+/* Maintenance calendar (components/maintenance/Calendar.tsx). It measures its own width,
+   so it fits a phone, a tablet and a wide screen with the menu open or closed. */
+.am-cal {
+  container-type: inline-size;
+  --repair: #ff9f6e;
+  --preventive: #5cc8f0;
+  --inspection: #b9adff;
+  --warranty: #efcf6c;
+  --delivery: #6fdba0;
+}
+:root[data-theme="light"] .am-cal {
+  --repair: #b1440e;
+  --preventive: #0b6a94;
+  --inspection: #5a48c2;
+  --warranty: #7d5a00;
+  --delivery: #1c7046;
+}
+.am-cal .kind-repair {
+  --kind: var(--repair);
+}
+.am-cal .kind-preventive {
+  --kind: var(--preventive);
+}
+.am-cal .kind-inspection {
+  --kind: var(--inspection);
+}
+.am-cal .kind-warranty {
+  --kind: var(--warranty);
+}
+.am-cal .kind-delivery {
+  --kind: var(--delivery);
+}
+.calendar-icon {
+  flex: none;
+  /* A little of the text colour keeps it readable on a palette the person made. */
+  color: color-mix(in srgb, var(--kind) 80%, var(--text));
+}
+
+/* Month name, steps, today, view. */
+.calendar-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.calendar-bar h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.calendar-bar h3::first-letter {
+  text-transform: uppercase;
+}
+.calendar-steps {
+  display: flex;
+}
+.calendar-steps .icon-button {
+  width: 40px;
+  height: 40px;
+}
+.calendar-bar .segmented button {
+  min-height: 34px;
+}
+.am-toolbar.calendar-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+}
+.am-toolbar.calendar-filters .field {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.am-toolbar.calendar-filters .field > * {
+  width: 100%;
+  margin: 0;
+}
+.am-toolbar.calendar-filters .field > :is(input, select) {
+  height: 42px;
+}
+
+/* The five kinds: what the colours mean, how many are on screen, and a press shows only one. */
+.calendar-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.calendar-kinds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--kind) 40%, var(--border));
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--kind) 9%, var(--surface));
+  color: var(--text);
+  font-size: 13px;
+}
+.calendar-kinds button[aria-pressed="true"] {
+  border-color: var(--kind);
+  background: color-mix(in srgb, var(--kind) 30%, var(--surface));
+}
+.calendar-kinds b {
+  font-variant-numeric: tabular-nums;
+}
+
+.am-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  /* A sideways swipe turns the page; up and down still scrolls. */
+  touch-action: pan-y pinch-zoom;
+}
+.am-calendar.view-day {
+  grid-template-columns: minmax(0, 1fr);
+}
+.calendar-weekday {
+  padding: 2px 10px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* A day. The busier it is, the deeper its tone. */
+.am-calendar > section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 118px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(
+    in srgb,
+    var(--preventive) calc(var(--load) * 3%),
+    var(--surface2)
+  );
+}
+.am-calendar > section.weekend {
+  border-color: color-mix(in srgb, var(--border) 45%, transparent);
+}
+.am-calendar > section:is(.chosen, .over) {
+  border: 1px solid var(--cyan);
+  box-shadow: 0 0 0 1px var(--cyan);
+}
+.am-calendar > section.over {
+  background: color-mix(in srgb, var(--cyan) 18%, var(--surface2));
+}
+.calendar-day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+}
+/* The whole box opens the day; the cards lie above this layer. */
+.calendar-day::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.calendar-day:focus-visible {
+  outline: none;
+}
+.am-calendar > section:has(> .calendar-day:focus-visible) {
+  outline: 3px solid var(--cyan);
+  outline-offset: 2px;
+}
+.calendar-day b {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 99px;
+  font-variant-numeric: tabular-nums;
+}
+.past .calendar-day b {
+  color: var(--muted);
+  font-weight: 500;
+}
+.today .calendar-day b {
+  background: var(--cyan);
+  color: var(--bg);
+}
+
+/* One line inside a day of the month. */
+.calendar-event {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--kind) 17%, var(--surface));
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+}
+.calendar-event.urgent {
+  border-color: var(--kind);
+  background: color-mix(in srgb, var(--kind) 26%, var(--surface));
+}
+.calendar-event > span:not([class]) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+/* Two lines, then dots. */
+.calendar-event:not(.full) > span:not([class]) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.calendar-event strong {
+  font-weight: 500;
+}
+.calendar-event time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.calendar-late {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--bad);
+  font-size: 12px;
+}
+.calendar-more {
+  padding-left: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.calendar-lights {
+  display: none;
+}
+
+/* The wide card of an opened day, a week and a single day. */
+.calendar-event.full {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.calendar-event.full > span:not([class]) {
+  flex: 1 1 60%;
+}
+.calendar-event.full small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.calendar-event.full :is(.badge, .calendar-late) {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+/* The chosen day unfolds under its week, with a corner that points at it. */
+.calendar-unfold {
+  position: relative;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.calendar-unfold::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 1px;
+  left: calc((var(--col) + 0.5) / 7 * 100%);
+  width: 14px;
+  height: 14px;
+  border: solid var(--cyan);
+  border-width: 1px 0 0 1px;
+  background: var(--surface3);
+  transform: translateX(-50%) rotate(45deg);
+}
+.calendar-unfold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.calendar-details {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 6px;
+  padding: 14px;
+  border: 1px solid var(--cyan);
+  border-radius: 12px;
+  background: var(--surface3);
+}
+.calendar-details h4 {
+  margin: 0;
+  font-size: 15px;
+}
+.calendar-details h4::first-letter {
+  text-transform: uppercase;
+}
+.am-calendar p.muted {
+  margin: 0;
+  font-size: 13px;
+}
+.am-cal > .micro {
+  margin: 14px 0 0;
+}
+
+/* A week keeps seven columns only where they are wide enough to read. */
+@container (min-width: 900px) {
+  .view-week .calendar-day {
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .view-week .calendar-event.full {
+    align-items: flex-start;
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+  .view-week .calendar-event.full > span:not([class]) {
+    flex-basis: 100%;
+    order: 1;
+  }
+  .view-week .calendar-event.full .badge {
+    margin-left: auto;
+  }
+}
+@container (max-width: 899px) {
+  .am-calendar.view-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .view-week > section {
+    min-height: 0;
+    padding: 10px;
+  }
+}
+/* Small screens: the box carries lights in the colours of its cards; a tap unfolds them. */
+@container (max-width: 640px) {
+  .calendar-bar h3 {
+    flex: 1 1 60%;
+    font-size: 19px;
+  }
+  .calendar-bar .segmented {
+    flex: 1;
+  }
+  .calendar-bar .segmented button {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+  }
+  .am-toolbar.calendar-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .calendar-filters > :first-child {
+    grid-column: 1 / -1;
+  }
+  .am-calendar.view-month {
+    gap: 4px;
+  }
+  .calendar-weekday {
+    padding: 2px 0;
+    text-align: center;
+  }
+  .view-month > section {
+    align-items: center;
+    justify-content: space-between;
+    min-height: 54px;
+    padding: 5px 4px 7px;
+    border-radius: 10px;
+  }
+  .view-month > section > :is(.calendar-event, .calendar-more) {
+    display: none;
+  }
+  .calendar-lights {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+  }
+  .calendar-lights i {
+    flex: 0 1 8px;
+    height: 5px;
+    border-radius: 9px;
+    background: var(--kind);
+  }
+}
+
+/* Only transform and opacity move, except the one unfolding row. */
+@media (hover: hover) {
+  .am-calendar > section:has(> .calendar-day:hover) {
+    border-color: color-mix(in srgb, var(--cyan) 60%, var(--border));
+  }
+  .calendar-event:hover {
+    border-color: var(--kind);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .am-calendar {
+    animation: calendar-turn 0.32s var(--ease-premium) backwards;
+  }
+  .am-calendar[data-dir="back"] {
+    --from: -12px;
+  }
+  .am-calendar > section {
+    transition:
+      translate 0.22s var(--ease-spring),
+      scale 0.22s var(--ease-spring),
+      border-color 0.2s;
+  }
+  .view-month > section:has(> .calendar-day:active) {
+    scale: 0.96;
+  }
+  .view-month > section.over {
+    scale: 1.03;
+  }
+  .calendar-unfold {
+    animation: calendar-unfold 0.34s var(--ease-premium) backwards;
+  }
+  .calendar-unfold::before {
+    transition: left 0.34s var(--ease-premium);
+  }
+  .calendar-details > * {
+    animation: calendar-arrive 0.28s var(--ease-premium) backwards;
+  }
+  .calendar-kinds button {
+    transition:
+      background 0.2s,
+      border-color 0.2s;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .view-month > section:has(> .calendar-day:hover) {
+    translate: 0 -3px;
+  }
+}
+@keyframes calendar-turn {
+  from {
+    opacity: 0;
+    translate: var(--from, 12px) 0;
+  }
+}
+@keyframes calendar-unfold {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+@keyframes calendar-arrive {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}

@@ -176,13 +176,19 @@ export function useMaintenance(workspace?: string, admin = false) {
       latest.current = {};
     };
   }, [reload]);
-  // Read from the bell while this page is open.
+  // The bell read a notice, or a new one came, while this page is open.
   useEffect(() => {
     if (!workspace || !supabase) return;
-    const listener = () => void load(["reads"]).catch(() => setStale(true));
-    window.addEventListener("factorymind-notice-read", listener);
-    return () =>
-      window.removeEventListener("factorymind-notice-read", listener);
+    const ask = (lists: MaintenanceList[]) => () =>
+      void load(lists).catch(() => setStale(true));
+    const read = ask(["reads"]),
+      came = ask(["notices", "incidents", "jobs"]);
+    window.addEventListener("factorymind-notice-read", read);
+    window.addEventListener("factorymind-notice-new", came);
+    return () => {
+      window.removeEventListener("factorymind-notice-read", read);
+      window.removeEventListener("factorymind-notice-new", came);
+    };
   }, [workspace, load]);
   async function mutate(name: string, payload: Record<string, unknown>) {
     if (!supabase || !workspace) throw Error("Изберете облачна фабрика.");

@@ -386,6 +386,9 @@ export function MaintenancePage({
                   editable={editable}
                   mutate={store.mutate}
                   onAsset={(id) => go("assets", id)}
+                  onIncident={(address) => {
+                    window.location.hash = `maintenance?${address}`;
+                  }}
                   onJob={(id) => {
                     setJobId(id);
                     go("jobs");

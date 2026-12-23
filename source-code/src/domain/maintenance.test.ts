@@ -8,12 +8,16 @@ import {
   similarKnowledge,
   jobConflict,
   daysUntil,
+  calendarDays,
+  stepCalendar,
+  popUps,
   type Asset,
   type ReplacementInput,
   type WorkOrder,
   type Part,
   type Knowledge,
   type Incident,
+  type MaintenanceNotice,
 } from "./maintenance";
 const asset: Asset = {
   id: "a",
@@ -205,5 +209,38 @@ describe("repair versus replacement", () => {
     expect(() =>
       compareReplacement({ ...input, years: 10, remainingLife: 5 }),
     ).toThrow("живот");
+  });
+});
+
+describe("calendar days", () => {
+  it("starts the week on Monday, across a new year", () => {
+    expect(calendarDays("2027-01-03", "week")).toEqual([
+      "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",
+    ]);
+    expect(calendarDays("2026-12-28", "week")[0]).toBe("2026-12-28");
+    expect(calendarDays("2028-02-10", "month")).toHaveLength(29);
+    expect(calendarDays("2026-12-23", "day")).toEqual(["2026-12-23"]);
+  });
+  it("steps by a day, a week and a month without skipping a short one", () => {
+    expect(stepCalendar("2026-12-31", "day", 1)).toBe("2027-01-01");
+    expect(stepCalendar("2027-01-03", "week", -1)).toBe("2026-12-27");
+    expect(stepCalendar("2027-01-31", "month", 1)).toBe("2027-02-28");
+    expect(stepCalendar("2027-01-15", "month", -1)).toBe("2026-12-15");
+    expect(stepCalendar("2027-03-31", "month", -1)).toBe("2027-02-28");
+    expect(stepCalendar("2026-12-31", "month", 1)).toBe("2027-01-31");
+  });
+});
+describe("what pops up", () => {
+  const notice = (id: string, category: string) =>
+    ({ id, category, created_at: `2026-12-23T10:00:0${id}Z` }) as MaintenanceNotice;
+  const ids = (list: MaintenanceNotice[]) => list.map((n) => n.id).join("");
+  it("opens with breakdowns only and then shows everything new, breakdowns first", () => {
+    const start = popUps([], [notice("1", "service"), notice("2", "incident")], true);
+    expect(ids(start)).toBe("2");
+    expect(ids(popUps(start, [notice("3", "stock"), notice("4", "incident")], false))).toBe("423");
+  });
+  it("keeps every breakdown, and only three of the rest", () => {
+    const many = ["1", "2", "3", "4", "5"].map((id) => notice(id, "task"));
+    expect(ids(popUps([notice("0", "incident")], many, false))).toBe("0543");
   });
 });

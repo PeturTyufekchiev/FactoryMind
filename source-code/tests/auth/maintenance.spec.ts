@@ -141,13 +141,10 @@ for (const mobile of [false, true])
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
     await mockMaintenance(page);
     await page.getByRole("tab", { name: "Календар", exact: true }).click();
-    await page
-      .getByLabel("Изглед на календара", { exact: true })
-      .selectOption("week");
+    const view = page.getByRole("group", { name: "Изглед на календара" });
+    await view.getByRole("button", { name: "Седмица" }).click();
     await expect(page.locator(".am-calendar>section")).toHaveCount(7);
-    await page
-      .getByLabel("Изглед на календара", { exact: true })
-      .selectOption("day");
+    await view.getByRole("button", { name: "Ден" }).click();
     await expect(page.locator(".am-calendar>section")).toHaveCount(1);
     await page.getByRole("tab", { name: "Известия", exact: true }).click();
     await page
@@ -267,6 +264,53 @@ test.describe("calendar in Bulgarian time", () => {
         start_at: movedStart,
       });
     });
+  test("a pressed day unfolds under its week, and the month turns by button and by swipe", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const { tables, workspace, assetId } = await mockMaintenance(page);
+    for (const n of [1, 2, 3, 4])
+      tables.work_orders.push({
+        ...job(workspace, assetId, "2026-12-10T10:00:00Z"),
+        title: `Задача ${n}`,
+        priority: n === 4 ? "critical" : "low",
+      });
+    await page.getByRole("button", { name: "Обнови", exact: true }).click();
+    await page.getByRole("tab", { name: "Календар", exact: true }).click();
+    const date = page.getByLabel("Дата на календара", { exact: true }),
+      title = page.locator(".calendar-bar h3"),
+      unfolded = page.locator(".calendar-unfold");
+    await date.fill("2026-12-01");
+    // 1 December 2026 is a Tuesday.
+    await expect(page.locator(".am-calendar>section").first()).toHaveCSS("grid-column-start", "2");
+    const tenth = page.getByRole("button", { name: "четвъртък, 10 декември · 4 събития" });
+    await tenth.click();
+    await expect(tenth).toHaveAttribute("aria-expanded", "true");
+    await expect(date).toHaveValue("2026-12-10");
+    await expect(unfolded.getByRole("button")).toHaveCount(4);
+    // The urgent one comes last in the day, but its box shows it before "+1".
+    await expect(page.locator(".am-calendar>section").nth(9).locator(".calendar-event").first()).toContainText("Задача 4");
+    await tenth.click();
+    await expect(unfolded).toHaveCount(0);
+    await page.getByRole("button", { name: "Напред в календара" }).click();
+    await expect(title).toHaveText(/януари 2027/);
+    const swipe = (from: number, to: number) =>
+      page.locator(".am-calendar").evaluate(
+        (el, [from, to]) => {
+          const at = (clientX: number) => [new Touch({ identifier: 1, target: el, clientX, clientY: 300 })];
+          el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: at(from), changedTouches: at(from) }));
+          el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: at(to) }));
+        },
+        [from, to],
+      );
+    await swipe(80, 260);
+    await expect(title).toHaveText(/декември 2026/);
+    await swipe(200, 180);
+    await expect(title).toHaveText(/декември 2026/);
+    await page.getByRole("button", { name: /^Ремонт/ }).click();
+    await expect(page.getByRole("button", { name: /^Ремонт 4/ })).toHaveAttribute("aria-pressed", "true");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  });
   test("just after midnight the calendar opens on the new local day", async ({
     page,
   }) => {
@@ -541,6 +585,147 @@ test.describe("the bell", () => {
         return box.x >= 0 && box.x + box.width <= 360 && box.y + box.height <= 740;
       })
       .toBe(true);
+  });
+});
+test.describe("a new notice pops up", () => {
+  type Store = Awaited<ReturnType<typeof mockMaintenance>>;
+  const notice = (store: Store, category: string, title: string, minutesAgo = 0, incident = "") =>
+    store.tables.maintenance_notifications.push({
+      id: crypto.randomUUID(),
+      dedup_key: `${category}:${incident}`,
+      workspace_id: store.workspace,
+      asset_id: store.assetId,
+      title,
+      category,
+      priority: "high",
+      created_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+    });
+  /** The row and the notice, as the server's trigger leaves them. */
+  const breakdown = (store: Store, description: string, minutesAgo = 0) => {
+    const id = crypto.randomUUID();
+    store.tables.asset_incidents.push({
+      id, workspace_id: store.workspace, asset_id: store.assetId, code: "E7", description, symptoms: "", severity: "high", notes: "",
+      occurred_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+    });
+    notice(store, "incident", `Авария: Тестова машина · ${description}`, minutesAgo, id);
+  };
+  const popup = (page: Page) => page.locator(".notice-popup");
+  const look = (page: Page) =>
+    page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  test("a colleague's breakdown shows on any page and leads to it", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const store = await mockMaintenance(page, "operator");
+    await page.goto("/#overview");
+    await expect(page.getByRole("button", { name: /^Сервизни известия/ })).toBeVisible();
+    await look(page);
+    await expect(popup(page)).toHaveCount(0);
+    breakdown(store, "Спря лентата");
+    await look(page);
+    const alert = page.getByRole("alert").filter({ hasText: "Авария: Тестова машина" });
+    await expect(alert).toContainText("Спря лентата");
+    await expect
+      .poll(async () => {
+        const box = (await alert.boundingBox())!;
+        return box.x >= 0 && box.x + box.width <= 360;
+      })
+      .toBe(true);
+    await alert.getByRole("button", { name: "Виж аварията" }).click();
+    await expect(page).toHaveURL(/tab=incidents/);
+    await expect(popup(page)).toHaveCount(0);
+    await expect(page.locator("#incident-review")).toContainText("Спря лентата");
+    await expect(page.locator("#incident-review")).toBeInViewport();
+    expect(store.tables.notification_reads).toHaveLength(1);
+    await look(page);
+    await expect(popup(page)).toHaveCount(0);
+  });
+  test("on opening only recent unanswered breakdowns pop up, and an answer lasts", async ({ page }) => {
+    const store = await mockMaintenance(page);
+    notice(store, "service", "Смяна на филтър", 5);
+    notice(store, "incident", "Авария: Тестова машина · Стара", 60 * 30);
+    notice(store, "incident", "Авария: Тестова машина · Прясна", 60);
+    await page.reload();
+    await expect(popup(page)).toContainText("Прясна");
+    await expect(popup(page).getByRole("button", { name: /извести/ })).toHaveCount(0);
+    await popup(page).getByRole("button", { name: "Разбрах" }).click();
+    await expect(popup(page)).toHaveCount(0);
+    await expect.poll(() => store.tables.notification_reads.length).toBe(1);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Сервизни известия, 2 непрочетени" })).toBeVisible();
+    await expect(popup(page)).toHaveCount(0);
+  });
+  test("each notice opens its own breakdown, once, and never takes the keyboard from the form", async ({ page }) => {
+    const store = await mockMaintenance(page);
+    await look(page);
+    breakdown(store, "Първа повреда", 10);
+    breakdown(store, "Втора повреда", 5);
+    await look(page);
+    const review = page.locator("#incident-review");
+    await expect(popup(page)).toContainText("Втора повреда");
+    await popup(page).getByRole("button", { name: "Разбрах" }).click();
+    await expect(popup(page)).toContainText("Първа повреда");
+    await popup(page).getByRole("button", { name: "Виж аварията" }).click();
+    await expect(review.locator(".am-record").first()).toContainText("Първа повреда");
+    await expect(review).toBeFocused();
+    const description = field(page, "Описание на аварията");
+    await description.fill("Пиша");
+    breakdown(store, "Трета повреда");
+    await look(page);
+    await expect(popup(page)).toContainText("Трета повреда");
+    await expect(review.getByRole("option", { name: /Трета повреда/ })).toHaveCount(1);
+    await expect(description).toBeFocused();
+    await expect(review.locator(".am-record").first()).toContainText("Първа повреда");
+  });
+  for (const design of ["onyx", "command"])
+    test(`the pop-up lies over the page and stays when it scrolls (${design})`, async ({ page }) => {
+      const store = await mockMaintenance(page);
+      await page.evaluate((design) => {
+        document.documentElement.dataset.design = design;
+        document.documentElement.classList.remove("lite-motion");
+      }, design);
+      await look(page);
+      breakdown(store, "Спря лентата");
+      await look(page);
+      await expect(popup(page)).toBeVisible();
+      await page.evaluate(() => {
+        // Like the training coach, which covers the top bar.
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          '<div style="height:3000px"></div><div style="position:fixed;inset:0;z-index:70"></div>',
+        );
+        window.scrollTo({ top: 600, behavior: "instant" });
+      });
+      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
+      expect((await popup(page).boundingBox())!.y).toBeGreaterThan(0);
+      // Polled: nothing on the page can be hit until the section's opening transition ends.
+      await expect
+        .poll(() =>
+          popup(page).evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + 20));
+          }),
+        )
+        .toBe(true);
+    });
+  test("a breakdown waits for an answer; anything else leaves unread", async ({ page }) => {
+    await page.clock.install();
+    const store = await mockMaintenance(page);
+    await expect(page.getByRole("tab", { name: "Календар", exact: true })).toBeVisible();
+    await look(page);
+    notice(store, "stock", "Нисък запас");
+    notice(store, "incident", "Авария: Тестова машина · Шум");
+    // Nobody presses anything: the app asks by itself.
+    await page.clock.runFor(16_000);
+    await expect(popup(page)).toContainText("Шум");
+    await expect(popup(page).getByRole("button", { name: "+1 известие" })).toBeVisible();
+    await page.clock.runFor(60_000);
+    await expect(popup(page)).toContainText("Шум");
+    await popup(page).getByRole("button", { name: "Разбрах" }).click();
+    await page.clock.runFor(1_000);
+    await expect(popup(page)).toContainText("Нисък запас");
+    await page.mouse.move(5, 5);
+    await page.clock.runFor(9_000);
+    await expect(popup(page)).toHaveCount(0);
+    expect(store.tables.notification_reads).toHaveLength(1);
   });
 });
 test.describe("an action reads again only what it changed", () => {

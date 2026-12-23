@@ -97,7 +97,25 @@ export interface MaintenanceNotice {
   category: string;
   title: string;
   priority: string;
+  dedup_key: string;
   created_at: string;
+}
+/** The notices that pop up: when the app opens only breakdowns, afterwards everything new.
+ * Breakdowns come first and all stay; of the rest the bell keeps what does not fit. */
+export function popUps<N extends MaintenanceNotice>(
+  waiting: N[],
+  fresh: N[],
+  opening: boolean,
+) {
+  const all = [
+      ...fresh.filter((n) => !opening || n.category === "incident"),
+      ...waiting,
+    ].sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    urgent = all.filter((n) => n.category === "incident");
+  return [
+    ...urgent,
+    ...all.filter((n) => n.category !== "incident").slice(0, 3),
+  ];
 }
 export interface Cost {
   job_id: string;
@@ -392,6 +410,34 @@ export function jobConflict(
   );
 }
 
+export type CalendarView = "day" | "week" | "month";
+/** 0 for Monday. Days are "2026-12-23", counted in UTC so no clock change can skip one. */
+export const weekday = (day: string) => (new Date(day).getUTCDay() + 6) % 7;
+const addDays = (day: string, count: number) =>
+  new Date(Date.parse(day) + count * 86400000).toISOString().slice(0, 10);
+const daysInMonth = (day: string) =>
+  new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7), 0)).getUTCDate();
+/** The days on screen: the day itself, its week from Monday, or its month. */
+export function calendarDays(day: string, view: CalendarView) {
+  const first =
+      view === "month"
+        ? day.slice(0, 8) + "01"
+        : view === "week"
+          ? addDays(day, -weekday(day))
+          : day,
+    count = view === "month" ? daysInMonth(day) : view === "week" ? 7 : 1;
+  return Array.from({ length: count }, (_, i) => addDays(first, i));
+}
+/** The same day one screen further; from the 31st it lands on the last day of a shorter month. */
+export function stepCalendar(day: string, view: CalendarView, by: 1 | -1) {
+  if (view !== "month") return addDays(day, by * (view === "week" ? 7 : 1));
+  const first =
+    by > 0
+      ? addDays(day.slice(0, 8) + "01", daysInMonth(day))
+      : addDays(day.slice(0, 8) + "01", -1).slice(0, 8) + "01";
+  return addDays(first, Math.min(+day.slice(8), daysInMonth(first)) - 1);
+}
+
 /** Where each list of the maintenance page is read. Rows that do not carry the
  * company themselves name the parent row that does; `money` is for administrators. */
 export const maintenanceLists = {
@@ -416,7 +462,7 @@ export type MaintenanceList = keyof typeof maintenanceLists;
 export const changedBy: Record<string, MaintenanceList[]> = {
   save_asset_passport: ["assets", "finance"],
   record_asset_observation: ["observations", "assets"],
-  register_asset_incident: ["incidents"],
+  register_asset_incident: ["incidents", "notices"],
   save_work_order: ["jobs", "reservations"],
   reserve_job_part: ["reservations"],
   complete_work_order: ["jobs", "assets", "parts", "movements", "reservations", "costs"],

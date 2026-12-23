@@ -103,7 +103,7 @@ test("only the open company's data is loaded, and a followed link does not undo 
   expect(data.asked).toHaveLength(before);
 });
 
-test("a tab left open asks three small questions a minute", async ({ page }) => {
+test("a tab left open asks five small questions a minute, and four of them only for new notices", async ({ page }) => {
   await page.clock.install();
   const { data, start } = await open(page, "administrator", "/#overview");
   await start();
@@ -112,5 +112,5 @@ test("a tab left open asks three small questions a minute", async ({ page }) => 
   data.seen.length = 0;
   for (let i = 0; i < 12; i++) await page.clock.runFor(5000);
   await page.waitForTimeout(300);
-  expect(data.seen.filter((x) => x !== "user").sort()).toEqual(["business_workspaces", "unread_maintenance_notices", "unread_maintenance_notices"]);
+  expect(data.seen.filter((x) => x !== "user").sort()).toEqual(["business_workspaces", ...Array(4).fill("maintenance_notifications")]);
 });

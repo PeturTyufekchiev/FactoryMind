@@ -11,8 +11,9 @@ const MAX_ANIMATED = 8;
 const STAGGER_MS = 45;
 /** Inside live drawings content updates on its own and must not flicker. */
 const SKIP_INSIDE = "svg,dialog,.factory-viewport,.scene3d,.interaction-ring";
-/** Page navigation has its own transition. */
-const SKIP_TRIGGERS = "nav a, nav .nav-item, .nav-item, input, select, textarea";
+/** Page navigation and the calendar have their own transitions. */
+const SKIP_TRIGGERS =
+  "nav a, nav .nav-item, .nav-item, .calendar-bar, .calendar-day, input, select, textarea";
 
 /** The outermost added elements worth animating, in document order. */
 export function revealTargets(added: Iterable<Node>, limit = MAX_ANIMATED) {
