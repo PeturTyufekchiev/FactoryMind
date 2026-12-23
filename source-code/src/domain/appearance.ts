@@ -312,6 +312,28 @@ let lastDesign: [string, string?, string?] | null = null;
 export function reapplyDesign() {
   if (lastDesign) applyDesign(...lastDesign);
 }
+/**
+ * The sign-in page always wears Onyx. Returns the way back to the look that was
+ * there before; the look the person saved is never touched.
+ */
+export function showOnyx() {
+  const root = document.documentElement,
+    { theme, design } = root.dataset,
+    names = [...paletteVariables, "color-scheme"],
+    before = names.map((name) => root.style.getPropertyValue(name)),
+    set = (name: string, value: string) => root.style.setProperty(name, value);
+  root.dataset.theme = "dark";
+  root.dataset.design = "onyx";
+  Object.entries(paletteTokens(palettes.onyx)).forEach(([k, v]) => set(k, v));
+  set("color-scheme", "dark");
+  return () => {
+    if (theme) root.dataset.theme = theme;
+    else delete root.dataset.theme;
+    if (design) root.dataset.design = design;
+    else delete root.dataset.design;
+    names.forEach((name, i) => set(name, before[i]));
+  };
+}
 export function applyDesign(
   saved: string,
   owner?: string,

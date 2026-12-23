@@ -32,10 +32,7 @@ test("email quota shows the real window without a fabricated countdown", async (
     .click();
   await expect(page.getByRole("alert")).toContainText("лимитът за изпращане");
   await expect(page.locator(".signup-rate-limit")).toContainText(
-    "2 имейла за 60 минути",
-  );
-  await expect(page.locator(".signup-rate-limit")).toContainText(
-    "Точното оставащо време не е върнато",
+    "Опитайте отново по-късно.",
   );
   await expect(page.getByTestId("signup-cooldown")).toHaveCount(0);
   await expect(

@@ -1,5 +1,4 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Clock3 } from "lucide-react";
 import {
   cooldownSeconds,
   formatCooldown,
@@ -30,42 +29,19 @@ export function SignupRateLimit({
   return (
     <div className="signup-rate-limit" role="status">
       <Note tone="warning">
-        <strong>
-          <Clock3 size={15} />{" "}
-          {info.kind === "email"
-            ? "Достигнат лимит за потвърждаващи имейли"
-            : "Временно ограничение за регистрации"}
-        </strong>
-        {seconds !== null ? (
-          <p>
-            {seconds > 0 ? (
-              <>
-                Опитайте отново след{" "}
-                <b data-testid="signup-cooldown">{formatCooldown(seconds)}</b>.
-                Времето е върнато от сървъра.
-              </>
-            ) : (
-              <>
-                Посоченото от сървъра изчакване приключи. Можете да опитате
-                отново.
-              </>
-            )}
-          </p>
+        {seconds === null ? (
+          info.kind === "email" ? (
+            "Опитайте отново по-късно. Лимитът се освобождава до един час."
+          ) : (
+            "Опитайте отново след няколко минути."
+          )
+        ) : seconds > 0 ? (
+          <>
+            Опитайте отново след{" "}
+            <b data-testid="signup-cooldown">{formatCooldown(seconds)}</b>.
+          </>
         ) : (
-          <p>
-            {info.kind === "email"
-              ? "Вграденият доставчик на Supabase допуска 2 имейла за 60 минути общо за проекта."
-              : "Сървърът временно ограничава броя заявки."}{" "}
-            Точното оставащо време не е върнато от сървъра; не можем да покажем
-            достоверно обратно броене.
-          </p>
-        )}
-        {info.kind === "email" && (
-          <p>
-            За създаване на тестовите профили без регистрационен имейл: Supabase
-            → Authentication → Users → Add user → Create a new user. Въведете
-            паролата лично там.
-          </p>
+          "Можете да опитате отново."
         )}
       </Note>
     </div>

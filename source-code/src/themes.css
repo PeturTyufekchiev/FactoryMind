@@ -69,11 +69,11 @@
     var(--bg);
 }
 :root[data-design]:not([data-design="command"])
-  :is(.sidebar, .wizard-sidebar, .login-art) {
+  :is(.sidebar, .wizard-sidebar) {
   background: linear-gradient(155deg, var(--surface2), var(--sidebar));
   border-color: var(--border);
 }
-:root[data-design]:not([data-design="command"]) :is(.topbar, .login-form) {
+:root[data-design]:not([data-design="command"]) .topbar {
   background: var(--bg);
   border-color: var(--border);
 }
@@ -185,8 +185,6 @@
 :root[data-design]:not([data-design="command"])
   :is(
     .hero-process-core,
-    .blueprint-core,
-    .blueprint-chip,
     .training-symbol,
     .wizard-symbol
   ) {
@@ -197,13 +195,6 @@
 }
 :root[data-design]:not([data-design="command"]) .hero-process-track i {
   background: var(--cyan);
-}
-:root[data-design]:not([data-design="command"]) .login-aurora {
-  background: radial-gradient(
-    ellipse at 40% 40%,
-    var(--theme-wash),
-    transparent 65%
-  );
 }
 :root[data-design]:not([data-design="command"]) .recharts-cartesian-grid line {
   stroke: var(--border);

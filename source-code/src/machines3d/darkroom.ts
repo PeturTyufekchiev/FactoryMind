@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
-import { FRAME, Studio, SUN } from "./studio";
+import type { MachineVisual } from "../domain/simulation";
+import { PLATE } from "./kit";
+import { buildBelt, buildMachine, type BuiltMachine } from "./models";
+import { FRAME, shadowFloor, Studio, SUN } from "./studio";
 
 /** Drawn this many times larger, then reduced when the picture is saved. */
 const OVERSIZE = 2;
@@ -15,7 +18,7 @@ const PASSES = 28;
 export class Darkroom extends Studio {
   private shot: THREE.WebGLRenderTarget;
   private sum: THREE.WebGLRenderTarget;
-  private sky = new THREE.DirectionalLight("#dfe9f5", 2.1);
+  protected sky = new THREE.DirectionalLight("#dfe9f5", 2.1);
   private add = new FullScreenQuad(
     new THREE.ShaderMaterial({
       uniforms: { shot: { value: null } },
@@ -46,9 +49,10 @@ export class Darkroom extends Studio {
     }),
   );
 
-  constructor(width: number) {
+  constructor(width: number, tall = (width * FRAME.height) / FRAME.width) {
     super(width * OVERSIZE);
-    const height = Math.round((width * OVERSIZE * FRAME.height) / FRAME.width);
+    const height = Math.round(tall * OVERSIZE);
+    this.renderer.setSize(width * OVERSIZE, height, false);
     const size = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter };
     this.shot = new THREE.WebGLRenderTarget(width * OVERSIZE, height, { ...size, samples: 4 });
     this.sum = new THREE.WebGLRenderTarget(width * OVERSIZE, height, { ...size, type: THREE.FloatType, depthBuffer: false });
@@ -91,5 +95,54 @@ export class Darkroom extends Studio {
     renderer.setRenderTarget(null);
     (this.develop.material as THREE.ShaderMaterial).uniforms.sum.value = this.sum.texture;
     this.develop.render(renderer);
+  }
+}
+
+const LINE: MachineVisual[] = ["blowmolder", "filler", "capper", "inspection", "palletizer"];
+const GAP = 1.1;
+/** Belts that lead in and out, long enough to leave the picture. */
+const LEAD = 6;
+
+/** The sign-in page's picture: a bottling line at work that climbs to the right. */
+export class LineRoom extends Darkroom {
+  constructor(width: number, height: number) {
+    super(width, height);
+    const across = 15.4,
+      up = (across * height) / width / 2;
+    // The machines stand on the floor, so the middle of the picture is a little above it.
+    Object.assign(this.camera, { left: -across / 2, right: across / 2, top: up + 1, bottom: 1 - up });
+    this.camera.updateProjectionMatrix();
+
+    const reach = 15;
+    this.scene.remove(...this.scene.children.filter((node) => node instanceof THREE.Mesh));
+    const floor = shadowFloor(reach * 2.6, 0.5);
+    floor.rotation.x = -Math.PI / 2;
+    this.scene.add(floor);
+    for (const [lamp, detail] of [[this.sun, 4096], [this.sky, 2048]] as const) {
+      Object.assign(lamp.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: -reach, far: 40 });
+      lamp.shadow.camera.updateProjectionMatrix();
+      lamp.shadow.mapSize.set(detail, detail);
+    }
+
+    const object = new THREE.Group(),
+      parts: BuiltMachine[] = [],
+      step = PLATE + GAP,
+      end = ((LINE.length - 1) * step + PLATE + LEAD) / 2;
+    const put = (built: BuiltMachine, x: number) => {
+      built.object.position.x = x;
+      object.add(built.object);
+      parts.push(built);
+    };
+    LINE.forEach((kind, i) => {
+      const x = (i - (LINE.length - 1) / 2) * step;
+      put(buildMachine(kind), x);
+      if (i) put(buildBelt(GAP, true), x - step / 2);
+    });
+    put(buildBelt(LEAD, true), -end);
+    put(buildBelt(LEAD, true), end);
+    object.rotation.y = Math.PI / 2;
+    this.scene.add(object);
+    // The first picture is also the still one, so it is taken when every belt carries something.
+    this.current = { object, pose: (seconds) => parts.forEach((part) => part.pose(seconds + 1.2)) };
   }
 }

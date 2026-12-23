@@ -271,7 +271,8 @@ export default function App() {
   const appearanceScope = activeBusiness?.id ?? baseFactory.id;
   const appearanceReady =
     authReady &&
-    (!supabase || !!user) &&
+    // Without a role the person is still on the sign-in page, which has its own look.
+    (!supabase || (!!user && !!role)) &&
     (!user ||
       (profileReady &&
         profileFor === user.id &&
@@ -591,8 +592,11 @@ export default function App() {
           !data ||
           !["operator", "editor", "administrator"].includes(data.role)
         ) {
+          if (error) console.error(error);
           setAuthError(
-            error?.message ?? "Липсва валиден профил. Изпълнете миграцията.",
+            error && error.code !== "PGRST116"
+              ? "Профилът не можа да се зареди. Презаредете страницата."
+              : "Профилът ви още няма достъп. Обърнете се към администратора на фирмата.",
           );
           setProfileFor(user.id);
           setProfileReady(true);

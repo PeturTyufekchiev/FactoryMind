@@ -199,9 +199,6 @@ button svg {
   border-color: var(--cyan);
   box-shadow: 0 0 18px #22d3ee09;
 }
-:root[data-theme="light"] .primary {
-  color: #fff;
-}
 .primary:hover {
   filter: brightness(1.08);
 }
@@ -1571,78 +1568,187 @@ select {
 .sidebar-backdrop {
   display: none;
 }
+/* Sign-in: the line on the left, the form on the right. Colours come from Onyx (showOnyx). */
 .login-page {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: minmax(0, 1.48fr) minmax(430px, 1fr);
+  background: var(--bg);
 }
+.login-page .brand small {
+  display: none;
+}
+/* Stays in view while a long sign-up form scrolls. */
 .login-art {
-  padding: 45px 55px;
-  background:
-    radial-gradient(ellipse at 70% 70%, #22d3ee09, transparent 60%), #0d1728;
-  border-right: 1px solid #223047;
-  display: flex;
-  flex-direction: column;
-  color: #e4edf7;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 48px 56px;
+  background: var(--surface);
 }
-.login-copy {
-  margin: auto 0;
-  padding: 60px 0;
+.login-art h1 {
+  margin: 56px 0 0;
+  font-size: clamp(42px, 4.7vw, 84px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
 }
-.login-copy h1 {
-  font-size: 48px;
-  letter-spacing: -2px;
-  line-height: 1.2;
-  margin: 20px 0;
+.login-art p {
+  max-width: 21em;
+  margin: 18px 0 0;
+  font-size: 17px;
+  line-height: 1.5;
 }
-.login-copy p {
-  color: #899bb4;
-  font-size: 14px;
+.login-art :is(h1, p) {
+  animation: auth-arrival 0.8s var(--ease-premium) both;
 }
-.login-grid-art {
-  height: 220px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  background-image:
-    linear-gradient(#22304750 1px, transparent 1px),
-    linear-gradient(90deg, #22304750 1px, transparent 1px);
-  background-size: 35px 35px;
-  color: #45d8e9;
-  transform: perspective(800px) rotateX(15deg);
-  margin: 30px 0;
+.login-art p {
+  animation-delay: 0.08s;
 }
-.login-grid-art > span {
-  font-size: 11px;
-  letter-spacing: 3px;
-  color: #617b95;
+/* On a low window the line sinks a little instead of running into the headline. */
+.login-line {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 min(0px, 100dvh - 760px);
+  display: grid;
+  grid-template-columns: 100%;
+  align-items: start;
+}
+/* The film lies exactly over the still picture. */
+.login-line > * {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  translate: -5% 3.6%;
+  transition:
+    opacity 0.7s ease-out,
+    translate 1.4s var(--ease-premium);
+}
+/* Once loaded, the line rolls in along its own direction. */
+.login-line img[data-ready],
+.login-line img[data-ready] ~ video {
+  translate: none;
+}
+.login-line img[data-ready],
+.login-line img[data-ready] ~ video[data-ready] {
+  opacity: 1;
 }
 .login-form {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px;
+  --border: color-mix(in srgb, var(--cyan) 48%, transparent);
+  display: grid;
+  place-items: center;
+  padding: 48px 24px;
 }
 .login-form > div {
-  max-width: 350px;
   width: 100%;
+  max-width: 380px;
+  animation: auth-arrival 0.8s var(--ease-premium) 0.12s both;
 }
 .login-form h2 {
-  font-size: 27px;
-  font-weight: 500;
-  letter-spacing: -0.8px;
-  margin: 30px 0 13px;
+  margin: 0 0 22px;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
 }
 .login-form p {
-  font-size: 13px;
+  font-size: 15px;
 }
 .login-form form {
-  margin: 27px 0;
+  margin-top: 22px;
+}
+.login-form .field > span:first-child {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+}
+.login-form .field small {
+  font-size: 13px;
+}
+.login-form :is(input, select) {
+  height: 48px;
+  padding-inline: 14px;
+  font-size: 16px;
+}
+/* Long selector: the theme rule for fields would otherwise wipe the arrow. */
+:root[data-design] .login-page .login-form form select {
+  appearance: none;
+  padding-right: 42px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--text) 50%);
+  background-position:
+    right 20px center,
+    right 15px center;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+}
+/* A saved email and password keep the colours of the page, not the browser's. */
+.login-form input:autofill {
+  box-shadow: inset 0 0 0 50px var(--bg);
+  -webkit-text-fill-color: var(--text);
+}
+.login-form .password-input input {
+  padding-right: 46px;
 }
 .login-form .button {
-  margin-top: 10px;
+  min-height: 50px;
+  margin-top: 8px;
+  font-size: 15px;
+}
+.login-password {
+  position: relative;
+}
+.login-password .forgot-password {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.7;
+  text-decoration: underline 1px;
+  text-underline-offset: 4px;
+}
+@media (max-width: 900px) {
+  .login-page {
+    display: flex;
+    flex-direction: column;
+  }
+  .login-art {
+    display: contents;
+  }
+  .login-art :is(h1, p) {
+    display: none;
+  }
+  .login-art .brand {
+    padding: 26px 24px 0;
+  }
+  .login-form {
+    padding: 34px 24px 28px;
+  }
+  .login-line {
+    position: static;
+    z-index: auto;
+    order: 1;
+    max-height: max(320px, 100dvh - 540px);
+    margin-top: auto;
+    overflow: hidden;
+  }
+}
+/* A phone shows the first three machines larger instead of the whole line tiny. */
+@media (max-width: 560px) {
+  .login-line {
+    height: 78vw;
+  }
+  .login-line > * {
+    width: 160%;
+    max-width: none;
+    margin: -24% 0 0 -13.5%;
+  }
 }
 @keyframes flow {
   to {
@@ -1934,15 +2040,6 @@ select {
   .form-grid {
     gap: 20px;
   }
-  .login-copy h1 {
-    font-size: 37px;
-  }
-  .login-art {
-    padding: 35px;
-  }
-  .login-form {
-    padding: 30px;
-  }
   .methodology-grid {
     gap: 18px;
   }
@@ -2205,39 +2302,6 @@ select {
   .methodology-grid .panel h2 {
     font-size: 15px;
   }
-  .login-page {
-    grid-template-columns: 1fr;
-  }
-  .login-art {
-    padding: 25px 30px;
-    min-height: 280px;
-  }
-  .login-art > .micro {
-    display: none;
-  }
-  .login-copy {
-    padding: 25px 0 5px;
-  }
-  .login-copy h1 {
-    font-size: 35px;
-    margin: 15px 0;
-  }
-  .login-copy p {
-    font-size: 12px;
-    margin: 0;
-  }
-  .login-grid-art {
-    display: none;
-  }
-  .login-form {
-    padding: 30px;
-  }
-  .login-form h2 {
-    font-size: 25px;
-  }
-  .login-form > div {
-    max-width: 400px;
-  }
   .sidebar-note {
     padding: 13px;
   }
@@ -2391,9 +2455,6 @@ select {
   .config-actions > .button-group > .button {
     flex: 1;
   }
-  .login-copy h1 {
-    font-size: 32px;
-  }
   .chart-footer {
     gap: 6px;
   }
@@ -2444,12 +2505,6 @@ select {
 .auth-switch > button {
   flex: 1;
   justify-content: center;
-}
-.login-form .auth-switch button {
-  margin: 0;
-}
-.login-form:has(.auth-switch) form {
-  margin-top: 20px;
 }
 /* Factory profiles and account quick actions */
 .factory-select {
@@ -3069,150 +3124,6 @@ body {
 .kpi-grid > .scroll-revealed:nth-child(4) {
   animation-delay: 135ms;
 }
-.login-page {
-  overflow: hidden;
-}
-.login-art {
-  position: relative;
-  isolation: isolate;
-  background: #0a1425;
-  overflow: hidden;
-}
-.login-art > .brand,
-.login-copy,
-.login-art > .micro {
-  position: relative;
-  z-index: 1;
-}
-.login-aurora {
-  position: absolute;
-  inset: -25%;
-  z-index: 0;
-  background:
-    radial-gradient(ellipse at 40% 40%, #1b93b22b, transparent 45%),
-    radial-gradient(ellipse at 85% 65%, #455cb21f, transparent 45%);
-  animation: aurora-drift 15s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-.login-copy h1 {
-  font-weight: 550;
-  letter-spacing: -2.4px;
-}
-.login-copy .eyebrow {
-  animation: route-arrival 0.7s var(--ease-premium) both;
-}
-.login-copy h1 {
-  animation: route-arrival 0.9s var(--ease-premium) 0.1s both;
-}
-.login-copy > p {
-  animation: route-arrival 0.9s var(--ease-premium) 0.2s both;
-}
-.login-form > div {
-  animation: auth-arrival 0.9s var(--ease-premium) both;
-  max-width: 370px;
-}
-.login-form {
-  background: radial-gradient(ellipse at 80% 0, #22d3ee06, transparent 60%);
-}
-.login-form input {
-  border-radius: 8px;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
-}
-.login-form input:focus {
-  border-color: #63dbe9;
-  box-shadow: 0 0 0 4px #22d3ee0a;
-}
-.login-form .button.primary {
-  padding: 13px 18px;
-}
-.login-blueprint {
-  height: 260px;
-  max-width: 450px;
-  position: relative;
-  margin: 35px 0 0;
-  animation: auth-arrival 1.2s var(--ease-premium) 0.15s both;
-  background-image: radial-gradient(#5b93ab27 1px, transparent 1px);
-  background-size: 20px 20px;
-  mask-image: linear-gradient(transparent, #000 15%, #000 85%, transparent);
-}
-.blueprint-core {
-  position: absolute;
-  left: 50%;
-  top: 45%;
-  transform: translate(-50%, -50%);
-  width: 112px;
-  height: 112px;
-  display: grid;
-  place-items: center;
-  color: #92e9f2;
-  border: 1px solid #57d9e54d;
-  border-radius: 27px;
-  background: linear-gradient(145deg, #19394a, #10253b);
-  box-shadow:
-    inset 0 1px 0 #9aeefb2b,
-    0 0 65px #22d3ee12;
-}
-.blueprint-orbit {
-  position: absolute;
-  left: 50%;
-  top: 45%;
-  border: 1px solid #5ca4b52e;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-}
-.orbit-one {
-  width: 240px;
-  height: 185px;
-}
-.orbit-two {
-  width: 355px;
-  height: 245px;
-  border-style: dashed;
-  animation: orbit-drift 30s linear infinite;
-}
-.blueprint-chip {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 12px 14px;
-  border: 1px solid #37576b;
-  border-radius: 9px;
-  background: #122539;
-  color: #8fc5d7;
-  box-shadow: 0 10px 28px #0003;
-  animation: chip-float 7s ease-in-out infinite;
-}
-.blueprint-chip > span {
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-.chip-source {
-  left: 1%;
-  top: 20%;
-}
-.chip-flow {
-  right: 0;
-  top: 33%;
-  animation-delay: -2s;
-}
-.chip-result {
-  left: 25%;
-  bottom: 14%;
-  animation-delay: -4s;
-}
-.blueprint-caption {
-  position: absolute;
-  bottom: 3%;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-size: 11px;
-  letter-spacing: 2.5px;
-  color: #6f9caf;
-}
 .business-wizard {
   padding: 0;
   border: 1px solid #42536d;
@@ -3793,25 +3704,6 @@ body {
     opacity: 1;
   }
 }
-@keyframes aurora-drift {
-  to {
-    transform: translate(7%, 4%) scale(1.08);
-  }
-}
-@keyframes orbit-drift {
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-@keyframes chip-float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -7px;
-  }
-}
 @media (max-width: 1050px) {
   .business-wizard {
     width: calc(100vw - 30px);
@@ -3919,44 +3811,6 @@ body {
   .wizard-body .layout-choice small {
     font-size: 11px;
   }
-  .login-blueprint {
-    height: 200px;
-    max-width: 330px;
-    margin-top: 20px;
-  }
-  .blueprint-core {
-    width: 82px;
-    height: 82px;
-    border-radius: 20px;
-  }
-  .blueprint-core > svg {
-    width: 42px;
-  }
-  .orbit-one {
-    width: 180px;
-    height: 140px;
-  }
-  .orbit-two {
-    width: 270px;
-    height: 185px;
-  }
-  .blueprint-chip {
-    padding: 9px;
-    font-size: 11px;
-  }
-  .blueprint-chip > span {
-    font-size: 11px;
-  }
-  .blueprint-caption {
-    font-size: 11px;
-    letter-spacing: 1.5px;
-  }
-  .login-copy {
-    padding-top: 20px;
-  }
-  .login-art {
-    min-height: 340px;
-  }
   .team-form {
     grid-template-columns: 1fr;
   }
@@ -3983,11 +3837,6 @@ body {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .login-aurora,
-  .blueprint-orbit,
-  .blueprint-chip {
-    animation: none !important;
-  }
   .button:hover,
   .kpi:hover,
   .nav-item:hover {
@@ -4002,21 +3851,6 @@ body {
 }
 .signup-rate-limit {
   margin: 15px 0;
-}
-.signup-rate-limit .note {
-  padding: 12px;
-  font-size: 12px;
-  line-height: 1.75;
-}
-.signup-rate-limit strong {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-}
-.signup-rate-limit p {
-  font-size: 12px;
-  margin: 9px 0 0;
 }
 .signup-rate-limit b {
   font-variant-numeric: tabular-nums;
@@ -4114,55 +3948,6 @@ body {
   .new-business-button:hover:after {
     box-shadow: inset 0 0 0 1px #8aeefb55;
   }
-  .login-form > div {
-    animation: login-stage 0.85s var(--ease-premium) both;
-  }
-  .login-form .field {
-    animation: auth-field-in 0.7s var(--ease-premium) 0.08s both;
-  }
-  .login-form .field:nth-child(2) {
-    animation-delay: 0.14s;
-  }
-  .login-form .field:nth-child(3) {
-    animation-delay: 0.2s;
-  }
-  .login-form .field:nth-child(4) {
-    animation-delay: 0.26s;
-  }
-  .login-form .button.primary {
-    animation: auth-field-in 0.7s var(--ease-premium) 0.3s both;
-  }
-  .login-copy h1 {
-    animation: headline-in 1s var(--ease-premium) 0.05s both;
-  }
-  .login-blueprint {
-    animation: blueprint-in 1.2s var(--ease-premium) 0.15s both;
-  }
-  .blueprint-core:after {
-    content: "";
-    position: absolute;
-    inset: -12px;
-    border: 1px solid #6cdeeb30;
-    border-radius: 36px;
-    animation: core-signal 4s ease-out infinite;
-    pointer-events: none;
-  }
-  .blueprint-chip {
-    transition:
-      border-color 0.3s,
-      box-shadow 0.3s;
-  }
-  .blueprint-orbit:after {
-    content: "";
-    position: absolute;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    left: 50%;
-    top: -3px;
-    background: #83e6f2;
-    box-shadow: 0 0 15px #51d9ef70;
-  }
   .factory-viewport .machine-node {
     transition: opacity 0.3s;
   }
@@ -4219,61 +4004,6 @@ body {
   to {
     opacity: 1;
     transform: scale(1);
-  }
-}
-@keyframes login-stage {
-  from {
-    opacity: 0;
-    transform: translateX(22px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-@keyframes auth-field-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes headline-in {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-    letter-spacing: -1px;
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    letter-spacing: -2.4px;
-  }
-}
-@keyframes blueprint-in {
-  from {
-    opacity: 0;
-    transform: perspective(900px) rotateX(8deg) translateY(25px);
-  }
-  to {
-    opacity: 1;
-    transform: perspective(900px) rotateX(0) translateY(0);
-  }
-}
-@keyframes core-signal {
-  0% {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  25% {
-    opacity: 0.7;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.22);
   }
 }
 @keyframes message-arrival {

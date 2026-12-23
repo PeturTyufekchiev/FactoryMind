@@ -1,14 +1,14 @@
-import { useState, type FormEvent } from "react";
-import type { User } from "@supabase/supabase-js";
 import {
-  Factory,
-  ShieldCheck,
-  ArrowUpRight,
-  Layers3,
-  Activity,
-  LockKeyhole,
-  LoaderCircle,
-} from "lucide-react";
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
+import type { User } from "@supabase/supabase-js";
+import { Factory, LockKeyhole, LoaderCircle } from "lucide-react";
+import { showOnyx } from "../domain/appearance";
+import { prefersReducedMotion } from "../lib/motion";
 import { rateLimitSnapshot } from "../lib/auth-rate-limit";
 import { SignupRateLimit, useSignupRateLimit } from "./SignupRateLimit";
 import { Field, Note, Panel } from "./ui";
@@ -46,7 +46,7 @@ function authFailure(
   if (code === "over_email_send_rate_limit")
     return "Достигнат е лимитът за изпращане на потвърждаващи имейли.";
   if (code === "over_request_rate_limit")
-    return "Твърде много заявки за регистрация. Вижте времето за изчакване по-долу.";
+    return "Твърде много заявки. Изчакайте малко и опитайте отново.";
   if (code === "email_not_confirmed")
     return "Имейлът още не е потвърден. Отворете линка от писмото, което ви изпратихме, и опитайте отново.";
   if (code === "signup_disabled")
@@ -59,11 +59,18 @@ function authFailure(
   )
     return "Този имейл вече има профил. Изберете „Вход“ и използвайте съществуващата парола.";
   if (action === "login")
-    return "Неуспешен вход. Проверете данните и конфигурацията на профила.";
+    return "Неуспешен вход. Проверете имейла и паролата.";
   if (action === "signup")
     return "Неуспешна регистрация. Проверете въведените данни или използвайте вход.";
   return "Неуспешна смяна. Проверете текущата парола. Ако сесията е изтекла, влезте отново.";
 }
+/** From this width the line stands on its own panel, whose colour is baked into the wide film. */
+const WIDE = "(min-width: 901px)";
+const onWideChange = (changed: () => void) => {
+  const media = window.matchMedia(WIDE);
+  media.addEventListener("change", changed);
+  return () => media.removeEventListener("change", changed);
+};
 export function Login({
   error,
   user,
@@ -74,6 +81,11 @@ export function Login({
   onLogout: () => void;
 }) {
   const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
+  const wide = useSyncExternalStore(
+    onWideChange,
+    () => window.matchMedia(WIDE).matches,
+  );
+  const film = `/machines/login-line-run${wide ? "" : "-small"}.mp4`;
   const [email, setEmail] = useState(""),
     [name, setName] = useState(""),
     [password, setPassword] = useState(""),
@@ -87,10 +99,25 @@ export function Login({
     [workspaceName, setWorkspaceName] = useState(""),
     [workspaceCode, setWorkspaceCode] = useState("");
   const signup = mode === "signup";
+  useLayoutEffect(showOnyx, []);
+  const card = useRef<HTMLDivElement>(null),
+    cardTop = useRef(0);
+  // The centred form changes height with the mode: it glides to its new place instead of jumping.
+  useLayoutEffect(() => {
+    const el = card.current;
+    if (!el || !cardTop.current || prefersReducedMotion()) return;
+    const easing = "cubic-bezier(0.22, 1, 0.36, 1)";
+    el.animate(
+      { transform: [`translateY(${cardTop.current - el.offsetTop}px)`, "none"] },
+      { duration: 480, easing },
+    );
+    el.querySelector("form")?.animate({ opacity: [0, 1] }, { duration: 480, easing });
+  }, [mode]);
   const rateLimit = useSignupRateLimit();
   const signupBlocked =
     signup && rateLimit.seconds !== null && rateLimit.seconds > 0;
   function switchMode(next: "login" | "signup" | "reset") {
+    cardTop.current = card.current?.offsetTop ?? 0;
     setMode(next);
     setUnconfirmed(null);
     setPassword("");
@@ -197,52 +224,42 @@ export function Login({
   return (
     <div className="login-page">
       <div className="login-art">
-        <div className="login-aurora" aria-hidden="true" />
         <Brand />
-        <div className="login-copy">
-          <div className="eyebrow">ПРОИЗВОДСТВЕНА ИНТЕЛИГЕНТНОСТ</div>
-          <h1>
-            Всяка минута
-            <br />
-            има значение<span>.</span>
-          </h1>
-          <p>
-            Превърнете производствените данни в решения,
-            <br />
-            които можете да обясните.
-          </p>
-          <div className="login-blueprint" aria-hidden="true">
-            <div className="blueprint-orbit orbit-one" />
-            <div className="blueprint-orbit orbit-two" />
-            <div className="blueprint-core">
-              <Factory size={54} strokeWidth={1} />
-            </div>
-            <div className="blueprint-chip chip-source">
-              <Layers3 size={17} />
-              <span>01 / ДАННИ</span>
-            </div>
-            <div className="blueprint-chip chip-flow">
-              <Activity size={17} />
-              <span>02 / ПРОЦЕС</span>
-            </div>
-            <div className="blueprint-chip chip-result">
-              <ArrowUpRight size={17} />
-              <span>03 / РЕШЕНИЕ</span>
-            </div>
-            <span className="blueprint-caption">
-              SIMULATE. ANALYZE. OPTIMIZE.
-            </span>
-          </div>
+        <h1>
+          Всяка минута
+          <br />
+          има значение.
+        </h1>
+        <p>
+          Превърнете производствените данни в решения, които можете да
+          обясните.
+        </p>
+        <div className="login-line" aria-hidden="true">
+          <img
+            src="/machines/login-line.webp"
+            alt=""
+            width={1720}
+            height={1280}
+            onLoad={(e) => (e.currentTarget.dataset.ready = "")}
+          />
+          {/* Covers the picture only once it really plays: a phone that blocks it (battery saver) keeps the picture. */}
+          {!prefersReducedMotion() && (
+            <video
+              key={film}
+              src={film}
+              width={1720}
+              height={1280}
+              muted
+              autoPlay
+              loop
+              playsInline
+              onPlaying={(e) => (e.currentTarget.dataset.ready = "")}
+            />
+          )}
         </div>
-        <span className="micro muted">
-          FactoryMind 1.0 · Производствени анализи и симулации
-        </span>
       </div>
       <div className="login-form">
-        <div>
-          <span className="badge">
-            <ShieldCheck size={13} /> Supabase Authentication
-          </span>
+        <div ref={card}>
           <h2>
             {signup
               ? "Създайте своя профил."
@@ -250,13 +267,6 @@ export function Login({
                 ? "Забравена парола."
                 : "Добре дошли отново."}
           </h2>
-          <p className="muted">
-            {signup
-              ? "Изберете как да започнете с фирмения си профил. След регистрация можете да влезете веднага."
-              : mode === "reset"
-                ? "Ще ви изпратим линк за нова парола."
-                : "Влезте в производствената лаборатория."}
-          </p>
           {(localError || error) && (
             <div role="alert">
               <Note tone="error">{localError || error}</Note>
@@ -354,7 +364,14 @@ export function Login({
                     />
                   </Field>
                 )}
-                <Field label="Имейл">
+                <Field
+                  label="Имейл"
+                  hint={
+                    signup && intent === "wait"
+                      ? "Поканата за фабрика се свързва с имейла на профила."
+                      : undefined
+                  }
+                >
                   <input
                     aria-label="Имейл"
                     type="email"
@@ -364,34 +381,36 @@ export function Login({
                     onChange={(e) => setEmail(e.target.value)}
                   />
                 </Field>
-                <Field label="Парола">
-                  <PasswordInput
-                    aria-label="Парола"
-                    autoComplete={signup ? "new-password" : "current-password"}
-                    minLength={signup ? MIN_PASSWORD_LENGTH : undefined}
-                    aria-describedby={
-                      signup ? "signup-password-hint" : undefined
-                    }
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  {signup && (
-                    <PasswordChecklist
-                      id="signup-password-hint"
-                      password={password}
+                <div className="login-password">
+                  <Field label="Парола">
+                    <PasswordInput
+                      aria-label="Парола"
+                      autoComplete={signup ? "new-password" : "current-password"}
+                      minLength={signup ? MIN_PASSWORD_LENGTH : undefined}
+                      aria-describedby={
+                        signup ? "signup-password-hint" : undefined
+                      }
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
                     />
+                    {signup && (
+                      <PasswordChecklist
+                        id="signup-password-hint"
+                        password={password}
+                      />
+                    )}
+                  </Field>
+                  {!signup && (
+                    <button
+                      type="button"
+                      className="link-button forgot-password"
+                      onClick={() => switchMode("reset")}
+                    >
+                      Забравена парола?
+                    </button>
                   )}
-                </Field>
-                {!signup && (
-                  <button
-                    type="button"
-                    className="link-button forgot-password"
-                    onClick={() => switchMode("reset")}
-                  >
-                    Забравена парола?
-                  </button>
-                )}
+                </div>
                 {signup && (
                   <Field label="Потвърдете паролата">
                     <input
@@ -409,11 +428,7 @@ export function Login({
                   className="button primary full"
                   disabled={busy || signupBlocked}
                 >
-                  {busy ? (
-                    <LoaderCircle size={16} className="spin" />
-                  ) : (
-                    <LockKeyhole size={16} />
-                  )}{" "}
+                  {busy && <LoaderCircle size={16} className="spin" />}
                   {busy
                     ? "Обработване…"
                     : signupBlocked
@@ -425,11 +440,6 @@ export function Login({
               </form>
             </>
           )}
-          <p className="micro muted">
-            Администраторската роля се задава отделно. Паролите се обработват от
-            Supabase Authentication. Поканата за фабрика се свързва с имейла на
-            профила.
-          </p>
         </div>
       </div>
     </div>

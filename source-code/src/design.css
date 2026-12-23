@@ -649,36 +649,6 @@ select:focus {
   border-color: #73f2dc;
   background: linear-gradient(140deg, #73f2dc10, #182938);
 }
-.login-art {
-  background: #0c1a27;
-}
-.login-aurora {
-  background:
-    radial-gradient(ellipse at 40% 40%, #51c5a42b, transparent 45%),
-    radial-gradient(ellipse at 85% 65%, #465fb820, transparent 45%);
-}
-.login-copy h1 {
-  font-size: clamp(38px, 4.8vw, 67px);
-  letter-spacing: -3px;
-  font-weight: 500;
-}
-.login-form {
-  background:
-    radial-gradient(ellipse at 100% 0, #73f2dc0c, transparent 70%), #09121e;
-}
-.login-form h2 {
-  font-size: 31px;
-  letter-spacing: -1px;
-}
-.login-form .button.primary {
-  min-height: 48px;
-}
-.blueprint-core {
-  border-color: #73f2dc66;
-  color: #a4ffe7;
-  background: linear-gradient(145deg, #244842, #142b39);
-  box-shadow: 0 0 75px #73f2dc13;
-}
 .factory-line {
   border-radius: 15px;
 }
@@ -960,13 +930,6 @@ select:focus {
   }
   .intro p {
     font-size: 13px;
-  }
-  .login-copy h1 {
-    font-size: 41px;
-    letter-spacing: -2px;
-  }
-  .login-form h2 {
-    font-size: 28px;
   }
   .branding-intro h3 {
     font-size: 17px;

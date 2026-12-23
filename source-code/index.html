@@ -13,9 +13,36 @@
     <script>
       (function () {
         try {
-          var p = JSON.parse(
-              localStorage.getItem("factorymind.boot-palette.v1") || "null",
-            ),
+          // Signed out, the next screen is the sign-in page, which is always Onyx.
+          var signedIn = Object.keys(localStorage).some(function (k) {
+              return /^sb-.+-auth-token$/.test(k);
+            }),
+            p = signedIn
+              ? JSON.parse(
+                  localStorage.getItem("factorymind.boot-palette.v1") || "null",
+                )
+              : {
+                  version: 1,
+                  theme: "dark",
+                  design: "onyx",
+                  scheme: "dark",
+                  colors: {
+                    "--bg": "#1f1f21",
+                    "--surface": "#28282a",
+                    "--surface2": "#28282a",
+                    "--surface3": "#232325",
+                    "--sidebar": "#232325",
+                    "--border": "#f5e8d355",
+                    "--text": "#efe9df",
+                    "--muted": "#efe9df",
+                    "--faint": "#efe9df",
+                    "--cyan": "#f5e8d3",
+                    "--theme-wash": "#f5e8d318",
+                    "--theme-button": "#101010",
+                    "--green": "#f5e8d3",
+                    "--amber": "#efe9df",
+                  },
+                },
             r = document.documentElement;
           if (
             !p ||
