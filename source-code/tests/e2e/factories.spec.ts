@@ -7,10 +7,12 @@ async function menu(page: Page) {
 }
 async function navigate(page: Page, name: string) {
   await menu(page);
-  await page
-    .getByRole("navigation")
-    .getByRole("button", { name, exact: true })
-    .click();
+  const nav = page.getByRole("navigation");
+  const item = nav.getByRole("button", { name, exact: true });
+  // All but the daily pages wait behind "Още".
+  if (!(await item.isVisible()))
+    await nav.getByRole("button", { name: "Още", exact: true }).click();
+  await item.click();
 }
 async function selectFactory(page: Page, id: string) {
   await menu(page);

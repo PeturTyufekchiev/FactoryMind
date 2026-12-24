@@ -228,8 +228,7 @@ export default function App() {
     } else setNavCollapsed(true);
   };
   const navHint = useNavHint(navCollapsed);
-  // null: folded for a company, open in the public demo, which is there to look around.
-  const [moreChoice, setMoreOpen] = useState<boolean | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
   // The menu mounts only after the session check, so measure it when it does.
   const [navElement, setNavElement] = useState<HTMLElement | null>(null);
@@ -313,7 +312,6 @@ export default function App() {
     if (appearanceReady) restoreAppearance(user?.id, appearanceScope);
   }, [user?.id, appearanceScope, appearanceReady]);
   const accessRole = activeBusiness?.role ?? role;
-  const moreOpen = moreChoice ?? !activeBusiness;
   function measureNavScroll() {
     const element = navRef.current;
     if (!element) return;

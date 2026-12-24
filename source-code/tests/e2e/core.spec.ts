@@ -5,10 +5,12 @@ async function navigate(page: import("@playwright/test").Page, name: string) {
   await page.getByRole("navigation").waitFor();
   const menu = page.getByRole("button", { name: "Отвори менюто" });
   if (await menu.isVisible()) await menu.click();
-  await page
-    .getByRole("navigation")
-    .getByRole("button", { name, exact: true })
-    .click();
+  const nav = page.getByRole("navigation");
+  const item = nav.getByRole("button", { name, exact: true });
+  // All but the daily pages wait behind "Още".
+  if (!(await item.isVisible()))
+    await nav.getByRole("button", { name: "Още", exact: true }).click();
+  await item.click();
 }
 test("verified data, dataset switching and empty date filters", async ({
   page,
@@ -108,10 +110,20 @@ test("admin functions are unavailable in reference mode and layout fits viewport
   page,
 }) => {
   await page.goto("/");
+  const nav = page.getByRole("navigation");
+  await nav.waitFor();
+  const toggle = page.getByRole("button", { name: "Отвори менюто" });
+  if (await toggle.isVisible()) await toggle.click();
+  const analysis = nav.getByRole("button", {
+    name: "Производствен анализ",
+    exact: true,
+  });
+  // The menu starts with the daily pages; the rest unfold under "Още".
+  await expect(analysis).toHaveCount(0);
+  await nav.getByRole("button", { name: "Още", exact: true }).click();
+  await expect(analysis).toBeVisible();
   await expect(
-    page
-      .getByRole("navigation")
-      .getByRole("button", { name: "Финансов анализ", exact: true }),
+    nav.getByRole("button", { name: "Финансов анализ", exact: true }),
   ).toHaveCount(0);
   await page.goto("/#finance");
   await expect(

@@ -2913,6 +2913,10 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 85px;
 }
+/* The bar sits inside that padding, so focus in it would pull the page to the top. */
+html:has(.topbar :focus) {
+  scroll-padding-top: 0;
+}
 body {
   background-image: radial-gradient(
     ellipse at 85% 0,
@@ -3798,6 +3802,10 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .main-content {
     view-transition-name: factory-workspace;
+  }
+  /* Its own layer, or the page would slide over the bar while it changes. */
+  :root:not([data-morph], [data-theme-wipe]) .topbar {
+    view-transition-name: topbar;
   }
   ::view-transition-old(root),
   ::view-transition-new(root) {

@@ -121,8 +121,6 @@ body {
 }
 .topbar {
   height: 76px;
-  background: #080e18bf;
-  backdrop-filter: blur(18px);
   border-bottom-color: #29405277;
 }
 .breadcrumbs {
@@ -538,9 +536,6 @@ select:focus {
   background: #dcebea;
   color: #123b3b;
 }
-:root[data-theme="light"] .topbar {
-  background: #f5faf9dd;
-}
 :root[data-theme="light"] .kpi,
 :root[data-theme="light"] .panel,
 :root[data-theme="light"] .training-lesson,
@@ -702,9 +697,6 @@ select:focus {
   .button.primary:hover {
     transform: none;
   }
-  .topbar {
-    backdrop-filter: none;
-  }
 }
 @keyframes factory-emblem-float {
   from {
@@ -743,12 +735,17 @@ select:focus {
     font-size: 12px;
   }
 }
+/* Stays in sight while the page scrolls; solid, so the page never shows through it. */
 .topbar {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 45;
 }
 .profile-dropdown {
   z-index: 100;
+  /* The bar no longer scrolls away, so a menu longer than the screen scrolls inside. */
+  max-height: calc(100dvh - 90px);
+  overflow-y: auto;
 }
 .appearance-options {
   display: grid;

@@ -45,3 +45,31 @@ test("role navigation shows an actionable scroll cue when sections do not fit", 
     .toBeLessThan(2);
   await expect(down).toBeVisible();
 });
+
+test("the top bar stays in sight while the page scrolls, and using it does not move the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 680 });
+  await mockOperator(page, "administrator");
+  await page.goto("/#overview");
+  const profile = page.getByRole("button", { name: "Меню на профила" });
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        window.scrollTo({ top: 300, behavior: "instant" });
+        return scrollY;
+      }),
+    )
+    .toBe(300);
+  expect((await page.locator(".topbar").boundingBox())!.y).toBe(0);
+  // By keyboard: Playwright's own click scrolls the page before it presses.
+  await profile.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(profile).toBeFocused();
+  // Long enough for a smooth scroll to have started.
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBe(300);
+});
