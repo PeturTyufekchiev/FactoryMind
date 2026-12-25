@@ -1,3 +1,4 @@
+import { uiLocale } from "../i18n/translate";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -10,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { percent } from "./ui";
+import { Unfold } from "./Unfold";
 import {
   emptyShift,
   emptyStop,
@@ -184,7 +186,7 @@ function ShiftCard({
               {shift.date.split("-").reverse().join(".")}
               {shift.shift && shift.name.trim() ? ` · смяна ${shift.shift}` : ""}
               {!open && shift.total !== null && !Number.isNaN(shift.total)
-                ? ` · ${shift.total.toLocaleString("bg-BG")} бр.`
+                ? ` · ${shift.total.toLocaleString(uiLocale())} бр.`
                 : ""}
             </small>
           </span>
@@ -221,8 +223,7 @@ function ShiftCard({
           </button>
         )}
       </header>
-      {open && (
-        <>
+      <Unfold open={open}>
       <div className="entry-grid">
         <Field label="Дата" hint="Денят, в който е започнала смяната" error={r.errors.date}>
           <span className="entry-input">
@@ -270,7 +271,7 @@ function ShiftCard({
       >
         <ChevronDown size={14} /> Допълнителни полета
       </button>
-      {more && (
+      <Unfold open={more}>
         <div className="entry-grid">
           <Field
             label="Име на смяната"
@@ -297,9 +298,8 @@ function ShiftCard({
             "мин",
           )}
         </div>
-      )}
-        </>
-      )}
+      </Unfold>
+      </Unfold>
     </article>
   );
 }
@@ -474,7 +474,7 @@ function PasteBox({
         </span>
         <ChevronDown size={15} />
       </button>
-      {open && (
+      <Unfold open={open}>
         <div className="entry-paste-body">
           <p>
             Ако копирате и заглавния ред, колоните може да са в произволен ред.
@@ -521,7 +521,7 @@ function PasteBox({
             </div>
           )}
         </div>
-      )}
+      </Unfold>
     </div>
   );
 }
@@ -718,16 +718,33 @@ export function Collapsible({
   title,
   count,
   hint,
+  startOpen = false,
   children,
 }: {
   title: string;
-  count?: number;
+  count?: number | string;
   hint?: string;
+  startOpen?: boolean;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   return (
-    <div className={`fold ${open ? "open" : ""}`}>
+    <div
+      className={`fold ${open ? "open" : ""}`}
+      onInvalidCapture={(e) => {
+        // A wrong field in a folded part would stop the form without a word.
+        if (open) return;
+        const field = e.target as HTMLInputElement,
+          body = e.currentTarget.querySelector(".fold-body")!;
+        setOpen(true);
+        // Said once the part is open: before that the field is not at its place yet.
+        requestAnimationFrame(() =>
+          Promise.allSettled(body.getAnimations().map((a) => a.finished)).then(
+            () => (field.form ?? field).reportValidity(),
+          ),
+        );
+      }}
+    >
       <button
         type="button"
         className="fold-toggle"

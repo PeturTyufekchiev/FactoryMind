@@ -22,7 +22,7 @@ export function revealTargets(added: Iterable<Node>, limit = MAX_ANIMATED) {
     if (
       node instanceof HTMLElement &&
       node.isConnected &&
-      !node.matches("dialog,.interaction-ring") &&
+      !node.matches("dialog,.interaction-ring,.unfold,.saved-detail") &&
       !node.parentElement?.closest(SKIP_INSIDE)
     )
       candidates.add(node);

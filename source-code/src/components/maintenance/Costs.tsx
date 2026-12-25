@@ -7,8 +7,19 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
+  Legend,
 } from "recharts";
-import { Panel, Note, number, percent, DownloadButton } from "../ui";
+import {
+  Panel,
+  Note,
+  number,
+  percent,
+  DownloadButton,
+  chartAxis as axis,
+  chartTheme as c,
+  tooltipStyle,
+} from "../ui";
+import { Verdict } from "../SimulationSummary";
 import {
   actualCost,
   compareReplacement,
@@ -19,7 +30,15 @@ import {
 } from "../../domain/maintenance";
 import type { MaintenanceData } from "../../lib/maintenance";
 import type { Mutate } from "./AssetPassport";
-import { ActionForm, Input, Select, num } from "./shared";
+import {
+  ActionForm,
+  Input,
+  Select,
+  currencyCode,
+  localDay,
+  num,
+  useTyped,
+} from "./shared";
 const financeFields = [
   ["purchasePrice", "Покупна цена"],
   ["residualValue", "Текуща остатъчна стойност"],
@@ -50,9 +69,8 @@ export function MaintenanceCosts({
 }) {
   const [group, setGroup] = useState("machine");
   const finished = data.jobs.filter((j) => j.status === "completed");
-  const costs = data.costs.filter((c) =>
-    finished.some((j) => j.id === c.job_id),
-  );
+  const costOf = new Map(data.costs.map((c) => [c.job_id, c]));
+  const costs = finished.flatMap((j) => costOf.get(j.id) ?? []);
   const currencies = [...new Set(costs.map((c) => c.currency))];
   const [currency, setCurrency] = useState("EUR");
   const selected = costs.filter((c) => c.currency === currency);
@@ -60,7 +78,8 @@ export function MaintenanceCosts({
   let incomplete = 0;
   for (const c of selected) {
     const actual = actualCost(c),
-      job = data.jobs.find((j) => j.id === c.job_id)!;
+      job = data.jobs.find((j) => j.id === c.job_id)!,
+      day = job.completed_at ? localDay(job.completed_at) : "";
     if (actual === null) {
       incomplete++;
       continue;
@@ -69,9 +88,9 @@ export function MaintenanceCosts({
       group === "machine"
         ? (data.assets.find((a) => a.id === job.asset_id)?.name ?? job.asset_id)
         : group === "month"
-          ? (job.completed_at?.slice(0, 7) ?? "Без дата")
+          ? day.slice(0, 7) || "Без дата"
           : group === "year"
-            ? (job.completed_at?.slice(0, 4) ?? "Без дата")
+            ? day.slice(0, 4) || "Без дата"
             : job.type === "preventive"
               ? "Профилактика"
               : job.type === "inspection"
@@ -80,6 +99,8 @@ export function MaintenanceCosts({
     sums.set(key, (sums.get(key) ?? 0) + actual);
   }
   const chart = [...sums].map(([name, cost]) => ({ name, cost }));
+  if (group === "month" || group === "year")
+    chart.sort((a, b) => a.name.localeCompare(b.name));
   const stockValue = data.parts.reduce((sum, p) => {
     const price = data.prices.find(
       (v) => v.part_id === p.id && v.currency === currency,
@@ -150,23 +171,19 @@ export function MaintenanceCosts({
           <div style={{ height: 290 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chart}>
-                <CartesianGrid stroke="var(--border)" vertical={false} />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fill: "var(--muted)", fontSize: 10 }}
-                />
-                <YAxis tick={{ fill: "var(--muted)", fontSize: 10 }} />
+                <CartesianGrid stroke={c.grid} vertical={false} />
+                <XAxis dataKey="name" {...axis} />
+                <YAxis {...axis} />
                 <Tooltip
-                  contentStyle={{
-                    background: "var(--surface)",
-                    border: "1px solid var(--border)",
-                  }}
+                  contentStyle={tooltipStyle}
+                  cursor={{ fill: "var(--surface2)" }}
                 />
                 <Bar
                   dataKey="cost"
                   name={`Преки разходи ${currency}`}
-                  fill="var(--cyan)"
+                  fill={c.cyan}
                   radius={[5, 5, 0, 0]}
+                  maxBarSize={65}
                 />
               </BarChart>
             </ResponsiveContainer>
@@ -225,15 +242,7 @@ export function MaintenanceCosts({
       {asset && (
         <>
           <FinancialParameters
-            key={
-              asset.id +
-              "-" +
-              (data.finance.find((f) => f.asset_id === asset.id)?.data
-                ? JSON.stringify(
-                    data.finance.find((f) => f.asset_id === asset.id)?.data,
-                  )
-                : "")
-            }
+            key={asset.id}
             asset={asset}
             values={
               data.finance.find((f) => f.asset_id === asset.id)?.data ?? {}
@@ -267,7 +276,9 @@ function FinancialParameters({
   values: AssetData;
   mutate: Mutate;
 }) {
-  const [draft, setDraft] = useState(values);
+  const { typed, type, drop } = useTyped<AssetData[string]>();
+  const draft: AssetData = { ...values, ...typed };
+  const currency = typeof draft.currency === "string" ? draft.currency : "EUR";
   const query = encodeURIComponent(
     [asset.manufacturer, asset.model, "price industrial machine"]
       .filter(Boolean)
@@ -280,10 +291,11 @@ function FinancialParameters({
         onSubmit={async () => {
           await mutate("save_asset_passport", {
             p_asset: asset.id,
-            p_data: draft,
+            p_data: { ...draft, currency: currencyCode(currency) },
             p_revision: asset.revision,
             p_finance: true,
           });
+          drop(typed);
         }}
       >
         <div className="am-fields">
@@ -293,25 +305,25 @@ function FinancialParameters({
               label={label}
               type="number"
               value={draft[key] == null ? "" : String(draft[key])}
-              onChange={(v) => setDraft({ ...draft, [key]: num(v) })}
+              onChange={(v) => type({ [key]: num(v) })}
             />
           ))}
           <Input
             label="Валута на машината"
-            value={typeof draft.currency === "string" ? draft.currency : "EUR"}
-            onChange={(v) => setDraft({ ...draft, currency: v })}
+            value={currency}
+            onChange={(v) => type({ currency: v.toUpperCase() })}
             maxLength={3}
           />
           <Input
             label="Линк към офертата"
             value={typeof draft.quoteUrl === "string" ? draft.quoteUrl : ""}
-            onChange={(v) => setDraft({ ...draft, quoteUrl: v })}
+            onChange={(v) => type({ quoteUrl: v })}
           />
           <Input
             label="Дата на проверка на цената"
             type="date"
             value={typeof draft.quoteDate === "string" ? draft.quoteDate : ""}
-            onChange={(v) => setDraft({ ...draft, quoteDate: v || null })}
+            onChange={(v) => type({ quoteDate: v || null })}
           />
         </div>
         <a
@@ -357,14 +369,15 @@ function RepairOrReplace({
   };
   const [years, setYears] = useState("3"),
     [initial, setInitial] = useState("");
-  const [assumptions, setAssumptions] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      Object.entries(mapping).map(([key, source]) => [
-        key,
-        numeric(values, source)?.toString() ?? "",
-      ]),
-    ),
+  // The saved parameters, except where something else was typed here.
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const assumptions = Object.fromEntries(
+    Object.entries(mapping).map(([key, source]) => [
+      key,
+      typed[key] ?? numeric(values, source)?.toString() ?? "",
+    ]),
   );
+  const currency = String(values.currency ?? "EUR");
   const labels: Record<string, string> = {
     newPrice: "Цена на новата машина",
     installation: "Монтаж на новата",
@@ -401,7 +414,7 @@ function RepairOrReplace({
   return (
     <Panel title={`Ремонт или подмяна · ${asset.name}`}>
       <p className="micro muted">
-        Всички парични допускания са в {String(values.currency ?? "EUR")}.
+        Всички парични допускания са в {currency}.
         Проверете еднаквата валута на офертите.
       </p>
       <div className="am-fields">
@@ -423,7 +436,7 @@ function RepairOrReplace({
             label={label}
             type="number"
             value={assumptions[key]}
-            onChange={(v) => setAssumptions({ ...assumptions, [key]: v })}
+            onChange={(v) => setTyped({ ...typed, [key]: v })}
           />
         ))}
       </div>
@@ -436,8 +449,21 @@ function RepairOrReplace({
       {error && <Note tone="warning">{error}</Note>}
       {result && (
         <>
+          <Verdict
+            way={result.npv > 0 ? 1 : 0}
+            title={
+              result.npv > 0
+                ? "Подмяната е по-изгодна"
+                : result.npv < 0
+                  ? "Ремонтът е по-изгоден"
+                  : "Двата избора са равни"
+            }
+          >
+            {number(Math.abs(result.npv), 2)} {currency}{" "}
+            <small>{`разлика в днешни пари за ${years} г.`}</small>
+          </Verdict>
           <div className="table-wrap">
-            <table>
+            <table className="compare-table">
               <thead>
                 <tr>
                   <th>Показател</th>
@@ -481,21 +507,38 @@ function RepairOrReplace({
           <div style={{ height: 260 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={result.years}>
-                <CartesianGrid stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="year" />
-                <YAxis />
-                <Tooltip />
-                <Bar name="TCO ремонт" dataKey="repair" fill="var(--amber)" />
-                <Bar name="TCO подмяна" dataKey="replace" fill="var(--cyan)" />
+                <CartesianGrid stroke={c.grid} vertical={false} />
+                <XAxis dataKey="year" {...axis} />
+                <YAxis {...axis} />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  cursor={{ fill: "var(--surface2)" }}
+                  formatter={(v) => `${number(Number(v), 2)} ${currency}`}
+                />
+                <Legend
+                  iconType="circle"
+                  itemSorter={null}
+                  iconSize={8}
+                  wrapperStyle={{ fontSize: 12 }}
+                />
+                <Bar
+                  name="TCO ремонт"
+                  dataKey="repair"
+                  fill="var(--warn-fill)"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={38}
+                />
+                <Bar
+                  name="TCO подмяна"
+                  dataKey="replace"
+                  fill={c.cyan}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={38}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
           <Note>
-            {result.npv > 0
-              ? "При въведените допускания подмяната има положителна нетна настояща полза."
-              : result.npv < 0
-                ? "При въведените допускания запазването и ремонтът имат по-ниска настояща цена на разликата."
-                : "Сценариите са равни по NPV."}{" "}
             Това е сценарий, а не универсален праг. Историческите разходи са
             контекст и не се добавят повторно като бъдещ разход.
           </Note>
@@ -506,7 +549,7 @@ function RepairOrReplace({
               asset: asset.id,
               assumptions: input,
               result,
-              currency: values.currency ?? "EUR",
+              currency,
             }}
           />
         </>
@@ -547,6 +590,8 @@ function JobCostEntry({
       <ActionForm
         label="Запази разходите на ремонта"
         onSubmit={async () => {
+          if (!job) throw Error("Изберете ремонт.");
+          currencyCode(draft.currency);
           await mutate("set_job_costs", {
             p_job: job,
             p_data: {
@@ -565,6 +610,7 @@ function JobCostEntry({
           value={job}
           onChange={(id) => {
             setJob(id);
+            setLost("");
             const c = data.costs.find((c) => c.job_id === id);
             setDraft({
               external: c?.external?.toString() ?? "",
@@ -597,7 +643,7 @@ function JobCostEntry({
           <Input
             label="Валута на ремонта"
             value={draft.currency}
-            onChange={(v) => setDraft({ ...draft, currency: v })}
+            onChange={(v) => setDraft({ ...draft, currency: v.toUpperCase() })}
           />
           <Input
             label="Оценена загубена годна продукция бр."
@@ -608,7 +654,7 @@ function JobCostEntry({
               if (v !== "" && margin !== null)
                 setDraft({
                   ...draft,
-                  estimated_loss: String(Number(v) * margin),
+                  estimated_loss: String(+(Number(v) * margin).toFixed(2)),
                 });
             }}
           />

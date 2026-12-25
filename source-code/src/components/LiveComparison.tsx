@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { deviceStore } from "../lib/consent";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, Pause, Play, RotateCcw, Swords } from "lucide-react";
@@ -14,6 +15,8 @@ import { unlock } from "../lib/achievements";
 import { BaseMachinesNote } from "./GenericEquipmentNotice";
 
 interface Pair {
+  /** The two lines these states belong to: with other machines they cannot be drawn. */
+  key: string;
   base: SimState;
   alternative: SimState;
 }
@@ -21,8 +24,12 @@ interface Pair {
 const failures = (state: SimState) =>
   state.machines.reduce((sum, m) => sum + m.failures, 0);
 
-function start(base: SimConfig, alternative: SimConfig): Pair {
-  return { base: createSimulation(base), alternative: createSimulation(alternative) };
+function start(key: string, base: SimConfig, alternative: SimConfig): Pair {
+  return {
+    key,
+    base: createSimulation(base),
+    alternative: createSimulation(alternative),
+  };
 }
 
 /**
@@ -43,7 +50,8 @@ export function LiveComparison({
     () => JSON.stringify([base, alternative]),
     [base, alternative],
   );
-  const [pair, setPair] = useState<Pair | null>(null);
+  const [states, setPair] = useState<Pair | null>(null);
+  const pair = states?.key === key ? states : null;
   const [running, setRunning] = useState(false);
   const [speed, setSpeed] = useState(60);
   const [error, setError] = useState("");
@@ -82,7 +90,7 @@ export function LiveComparison({
     setRunning(false);
     fractional.current = 0;
     try {
-      setPair(start(base, alternative));
+      setPair(start(key, base, alternative));
       setError("");
     } catch (e) {
       setPair(null);
@@ -91,9 +99,7 @@ export function LiveComparison({
     // The configs are compared by value through the key.
   }, [key]);
 
-  const limit = Math.round(
-    Math.max(base.durationMinutes, alternative.durationMinutes) * 60,
-  );
+  const limit = Math.round(alternative.durationMinutes * 60);
   useEffect(() => {
     if (!running) return;
     unlock("live-race");
@@ -103,9 +109,10 @@ export function LiveComparison({
       fractional.current -= step;
       if (!step) return;
       setPair((current) => {
-        if (!current) return current;
+        if (current?.key !== key) return current;
         try {
           return {
+            key,
             base: advanceSimulation(base, current.base, step),
             alternative: advanceSimulation(alternative, current.alternative, step),
           };
@@ -117,7 +124,7 @@ export function LiveComparison({
       });
     }, 100);
     return () => clearInterval(timer);
-  }, [running, speed, base, alternative]);
+  }, [running, speed, key]);
 
   const seconds = pair
     ? Math.max(pair.base.seconds, pair.alternative.seconds)
@@ -153,7 +160,8 @@ export function LiveComparison({
             setRunning(false);
             fractional.current = 0;
             try {
-              setPair(start(base, alternative));
+              setPair(start(key, base, alternative));
+              setError("");
             } catch (e) {
               setError((e as Error).message);
             }
@@ -177,15 +185,25 @@ export function LiveComparison({
           <span
             className={`live-difference ${difference > 0 ? "up" : difference < 0 ? "down" : ""}`}
           >
-            {difference > 0 ? "+" : ""}
-            {number(difference)} годни бр. за сценария
+            {difference ? (
+              <>
+                {difference > 0 ? "+" : ""}
+                {number(difference)} годни бр. за сценария
+              </>
+            ) : (
+              "Наравно"
+            )}
           </span>
         )}
       </div>
-      {error && <Note tone="error">{error}</Note>}
+      {error && (
+        <div role="alert">
+          <Note tone="error">{error}</Note>
+        </div>
+      )}
       <div className="live-comparison-lanes" ref={lanesRef}>
-        {lanes.map((lane) => (
-          <section key={lane.title} className="live-lane">
+        {lanes.map((lane, i) => (
+          <section key={i} className="live-lane">
             <header>
               <strong>{lane.title}</strong>
               <span>
@@ -239,6 +257,7 @@ export function LiveComparisonSection({
       return false;
     }
   });
+  const [shown, setShown] = useState(open);
   const same = JSON.stringify(base) === JSON.stringify(current);
   return (
     <details
@@ -247,6 +266,7 @@ export function LiveComparisonSection({
       onToggle={(e) => {
         const next = e.currentTarget.open;
         setOpen(next);
+        setShown(next);
         try {
           deviceStore.setItem(OPEN_KEY, next ? "1" : "0");
         } catch {
@@ -254,7 +274,8 @@ export function LiveComparisonSection({
         }
       }}
     >
-      <summary>
+      {/* The content is there before the strip starts to open: the way down is measured from it. */}
+      <summary onClick={() => flushSync(() => setShown(true))}>
         <span className="live-comparison-icon" aria-hidden="true">
           <Swords size={17} />
         </span>
@@ -266,13 +287,13 @@ export function LiveComparisonSection({
         </span>
         <ChevronDown size={18} className="live-comparison-chevron" aria-hidden="true" />
       </summary>
-      {open &&
+      {shown &&
         (same ? (
           <div className="live-comparison-empty">
             <Note>
-              Симулаторът работи с базовите стойности, затова двете линии
-              биха били еднакви. Заредете или променете сценарий в Scenario
-              Lab и той ще се появи тук.
+              Машините в симулатора са с базовите си стойности, затова двете
+              линии биха били еднакви. Времето и seed важат и за двете.
+              Променете машина в Scenario Lab и сравнението ще се появи тук.
             </Note>
             <button type="button" className="button subtle" onClick={onOpenLab}>
               Към Scenario Lab <ArrowRight size={15} />

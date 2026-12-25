@@ -8,7 +8,8 @@ export type ApprovalStatus = "pending" | "approved" | "rejected";
 export interface CompanyApplication {
   workspaceId: string;
   name: string;
-  status: Exclude<ApprovalStatus, "approved">;
+  /** "suspended": it was in use and the platform stopped it, so its data is still there. */
+  status: Exclude<ApprovalStatus, "approved"> | "suspended";
   note: string | null;
   submittedAt: string;
 }

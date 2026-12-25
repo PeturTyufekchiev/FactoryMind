@@ -252,6 +252,7 @@ test("cloud layout revisions, restore and team invitations stay in the active bu
   await expect(
     page.getByRole("button", { name: /Вертикална линия/ }),
   ).toHaveAttribute("aria-pressed", "true");
+  page.once("dialog", (question) => question.accept());
   await page
     .getByRole("button", { name: "Възстанови подредбата", exact: true })
     .click();

@@ -28,6 +28,8 @@ test("LED profile changes data, product, machines and comparison baseline", asyn
   await expect(page.locator(".dataset-context")).toContainText(
     "LumosAuto_OEE_SYNTHETIC_after.csv",
   );
+  // The days are written as people read them, not as they are stored.
+  await expect(page.locator(".dataset-context")).toContainText(/\d+\.\d+\.\d{4} г\. – /);
   await expect(
     page.getByText("20 смени", { exact: false }).first(),
   ).toBeVisible();

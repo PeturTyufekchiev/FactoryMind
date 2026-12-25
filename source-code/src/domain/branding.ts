@@ -47,32 +47,34 @@ export function defaultLogo(id: string): BusinessLogo {
 async function readSquare(
   file: File,
   fit: "contain" | "cover",
+  side = 256,
 ): Promise<HTMLCanvasElement> {
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type))
     throw Error("Изберете PNG, JPEG или WebP изображение.");
-  if (file.size > 2 * 1024 * 1024)
-    throw Error("Изображението трябва да е до 2 MB.");
+  // Only the small copy leaves the device, so a photo straight from a phone is fine.
+  if (file.size > 30 * 1024 * 1024)
+    throw Error("Изображението трябва да е до 30 MB.");
   const bitmap = await createImageBitmap(file).catch(() => {
     throw Error("Файлът не може да бъде прочетен като изображение.");
   });
   try {
     const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 256;
+    canvas.width = side;
+    canvas.height = side;
     const context = canvas.getContext("2d");
     if (!context) throw Error("Браузърът не поддържа обработка на снимки.");
     if (fit === "cover") {
       context.fillStyle = "#fff";
-      context.fillRect(0, 0, 256, 256);
+      context.fillRect(0, 0, side, side);
     }
     const scale = Math[fit === "cover" ? "max" : "min"](
-      256 / bitmap.width,
-      256 / bitmap.height,
+      side / bitmap.width,
+      side / bitmap.height,
     );
     context.drawImage(
       bitmap,
-      (256 - bitmap.width * scale) / 2,
-      (256 - bitmap.height * scale) / 2,
+      (side - bitmap.width * scale) / 2,
+      (side - bitmap.height * scale) / 2,
       bitmap.width * scale,
       bitmap.height * scale,
     );
@@ -82,13 +84,15 @@ async function readSquare(
   }
 }
 export async function readLogo(file: File): Promise<BusinessLogo> {
-  const logo = {
-    kind: "upload" as const,
-    value: (await readSquare(file, "contain")).toDataURL("image/png"),
-  };
-  if (!validLogo(logo))
-    throw Error("Изображението е твърде сложно. Изберете по-просто лого.");
-  return logo;
+  // A detailed photo can be too heavy as a PNG at full size: then a little smaller.
+  for (const side of [256, 208, 160]) {
+    const logo = {
+      kind: "upload" as const,
+      value: (await readSquare(file, "contain", side)).toDataURL("image/png"),
+    };
+    if (validLogo(logo)) return logo;
+  }
+  throw Error("Изображението е твърде сложно. Изберете по-просто лого.");
 }
 /** A person's photo: cropped to the centre, as a small JPEG without metadata. */
 export async function readPhoto(file: File): Promise<string> {

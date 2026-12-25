@@ -24,6 +24,7 @@ import {
 import { usePlatformOwner } from "./lib/platform";
 import { emptyParsed } from "./domain/onboarding";
 import { useFirstRun } from "./lib/first-run";
+import { unfold } from "./lib/unfold";
 import { alphabetical } from "./lib/choice-order";
 import { LoadingMark } from "./components/InteractionMotion";
 import { LoadingScreen, SplashFlight } from "./components/SplashFlight";
@@ -31,6 +32,7 @@ import { usePaletteMode, usePersonalTheme } from "./lib/personal-appearance";
 import { factoryReport } from "./domain/report";
 import { useContext } from "react";
 import { LocaleContext } from "./i18n/locale";
+import { uiLocale } from "./i18n/translate";
 import { LanguageSelect } from "./i18n/locale";
 import { lazy, Suspense } from "react";
 const MaintenancePage = lazy(() =>
@@ -132,6 +134,7 @@ import { BusinessAvatar } from "./components/BusinessAvatar";
 import { ProfilePhoto } from "./components/ProfilePhoto";
 import { BusinessBranding } from "./components/BusinessBranding";
 import { useBusinessBranding } from "./lib/branding";
+import { plainMessage } from "./lib/server-messages";
 import type { BusinessLogo } from "./domain/branding";
 import {
   TrainingPage,
@@ -367,6 +370,13 @@ export default function App() {
     },
     firstRun.mark,
   );
+  // Walking away from the welcome is a "not now" too, or every reload would lead back to it.
+  const welcomed = useRef<string>(undefined);
+  useEffect(() => {
+    if (!firstRun.pending) return;
+    if (page === "training") welcomed.current = user?.id;
+    else if (welcomed.current === user?.id) firstRun.mark("skipped");
+  }, [page]);
   usePageMotion(page, baseFactory.id, user?.id);
   useEffect(() => {
     setAchievementOwner(user?.id ?? null, user?.user_metadata?.factorymind_badges_v1);
@@ -399,7 +409,11 @@ export default function App() {
   const historicalSource = useRef("");
   const [settingsTarget, setSettingsTarget] = useState<string | null>(null);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("me");
-  const [wanted, setWanted] = useState<WantedShift | null>(null);
+  const [wanted, setWanted] = useState<{ shift: WantedShift; factory: string }>();
+  // Once the page is left it has done its work: the saved shift is not offered again.
+  useEffect(() => {
+    if (page === "data") return () => setWanted(undefined);
+  }, [page]);
   const [skips, setSkips] = useState(0);
   const [historicalData, setHistorical] = useState<Historical | null>(null);
   const [dataError, setDataError] = useState("");
@@ -408,6 +422,13 @@ export default function App() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterBox = useRef<HTMLDivElement>(null);
+  function toggleFilters() {
+    if (filtersOpen)
+      return unfold(filterBox.current!, false, () => setFiltersOpen(false));
+    flushSync(() => setFiltersOpen(true));
+    unfold(filterBox.current!, true, () => undefined);
+  }
   const [config, setConfig] = useState<SimConfig>(() =>
     structuredClone(factory.baseline),
   );
@@ -502,6 +523,16 @@ export default function App() {
     historicalFactoryId === factory.id && activeBusiness?.files !== null
       ? historicalData
       : null;
+  const selected = historical?.[period];
+  // The same lists until the data or the dates change: a new one stops the replay.
+  const shifts = useMemo(
+    () => (selected ? filterDates(selected.shifts.data, from, to) : []),
+    [selected, from, to],
+  );
+  const stops = useMemo(
+    () => (selected ? filterDates(selected.stops.data, from, to) : []),
+    [selected, from, to],
+  );
   const containsSynthetic = useMemo(
     () =>
       historical
@@ -519,7 +550,7 @@ export default function App() {
     setScenarioName(null);
     setFrom("");
     setTo("");
-    setWanted(null);
+    setWanted(undefined);
     localStorage.setItem("factorymind.active-factory", factory.id);
   }, [factory]);
   useEffect(() => {
@@ -590,15 +621,15 @@ export default function App() {
     )
       .then((value) => {
         validateBusinessProfileData(baseFactory, value);
+        if (!active) return;
         if (!value.after.shifts.data.length) setPeriod("before");
         // The skeleton hands over to the content through the workspace transition.
-        if (active)
-          transitionWorkspace(() =>
-            flushSync(() => {
-              setHistorical(value);
-              setHistoricalFactoryId(factory.id);
-            }),
-          );
+        transitionWorkspace(() =>
+          flushSync(() => {
+            setHistorical(value);
+            setHistoricalFactoryId(factory.id);
+          }),
+        );
       })
       .catch((e) => {
         if (active) setDataError(e.message);
@@ -768,12 +799,13 @@ export default function App() {
   const notEntered = useMemo(() => missingShifts(shiftFile), [shiftFile]);
   if (!authReady)
     return <LoadingScreen>Проверка на сесията…</LoadingScreen>;
-  if (supabase && user && recovering)
-    return <PasswordRecovery onDone={() => setRecovering(false)} />;
   if (supabase && user && assurance === "checking")
     return <LoadingScreen>Проверка на сесията…</LoadingScreen>;
   if (supabase && user && assurance === "needs-code")
     return <MfaChallenge onLogout={() => void logout().catch(() => {})} />;
+  // After the code: with two-factor sign-in on, the server refuses a new password before it.
+  if (supabase && user && recovering)
+    return <PasswordRecovery onDone={() => setRecovering(false)} />;
   if (user && (!profileReady || profileFor !== user.id))
     return <LoadingScreen>Проверка на сесията…</LoadingScreen>;
   if (supabase && (!user || !role))
@@ -784,18 +816,33 @@ export default function App() {
     return <LoadingScreen>Зареждане на фирмения достъп…</LoadingScreen>;
   if (supabase && user && !activeBusiness && platformOwner)
     return <PlatformConsole key={user.id} user={user} logout={logout} />;
+  if (supabase && user && !activeBusiness && businesses.status === "error")
+    return (
+      <main className="workspace-onboarding">
+        <Brand />
+        <Panel title="Вашето фирмено пространство">
+          <Note tone="error">{businesses.error}</Note>
+          <div className="button-group">
+            <button className="button primary" onClick={() => void businesses.reload()}>
+              Опитай отново
+            </button>
+            <button className="button subtle" onClick={() => void logout()}>
+              Изход
+            </button>
+          </div>
+        </Panel>
+      </main>
+    );
   if (supabase && user && !activeBusiness)
     return (
       <WorkspaceOnboarding
         key={user.id}
         user={user}
+        notice={businesses.error}
         reload={businesses.reload}
         logout={logout}
       />
     );
-  const selected = historical?.[period];
-  const shifts = selected ? filterDates(selected.shifts.data, from, to) : [];
-  const stops = selected ? filterDates(selected.stops.data, from, to) : [];
   const isHistorical = ["overview", "analytics", "diagnostics"].includes(page);
   const noShifts =
     !!historical &&
@@ -841,12 +888,21 @@ export default function App() {
               </div>
     );
   // Over the charts it filters; on the overview it waits under „Виж подробно“.
+  const compared =
+    !activeBusiness ||
+    (historical?.after.shifts.data.length ?? 0) > 0 ||
+    (historical?.after.stops.data.length ?? 0) > 0;
+  const datasetLine = (
+    <div className="dataset-context">
+      {shifts.length
+        ? `${openBusiness?.files[`${period}Oee`]?.name ?? factory.datasets[period].oee.split("/").pop()} · ${[shifts[0], shifts[shifts.length - 1]].map((s) => new Date(`${s.date}T00:00:00`).toLocaleDateString(uiLocale(), { dateStyle: "medium" })).join(" – ")}`
+        : "Няма смени в избрания период"}
+    </div>
+  );
   const filterBar = isHistorical && historical && (
     <>
               <div className="filterbar">
-                {(!activeBusiness ||
-                  historical.after.shifts.data.length > 0 ||
-                  historical.after.stops.data.length > 0) && (
+                {!compared ? datasetLine : (
                 <div className="segmented" aria-label="Избор на набор">
                   <button
                     className={period === "before" ? "active" : ""}
@@ -874,12 +930,15 @@ export default function App() {
                   type="button"
                   className="button subtle filter-toggle"
                   aria-expanded={filtersOpen}
-                  onClick={() => setFiltersOpen((open) => !open)}
+                  onClick={toggleFilters}
                 >
                   <SlidersHorizontal size={14} /> Филтри
                   {(from || to) && <span className="filter-dot" />}
                 </button>
-                <div className={`filter-extra ${filtersOpen ? "open" : ""}`}>
+                <div
+                  className={`filter-extra ${filtersOpen ? "open" : ""}`}
+                  ref={filterBox}
+                >
                 <div className="date-filters">
                   <label>
                     <span>От</span>
@@ -957,11 +1016,7 @@ export default function App() {
                 </button>
                 </div>
               </div>
-              <div className="dataset-context">
-                {shifts.length
-                  ? `${openBusiness?.files[`${period}Oee`]?.name ?? factory.datasets[period].oee.split("/").pop()} · ${shifts[0].date} — ${shifts[shifts.length - 1].date}`
-                  : "Няма смени в избрания период"}
-              </div>
+              {compared && datasetLine}
     </>
   );
   const simProps = {
@@ -1392,7 +1447,7 @@ export default function App() {
               <MissingShifts
                 shifts={missing}
                 onPick={(shift) => {
-                  setWanted({ ...shift });
+                  setWanted({ shift: { ...shift }, factory: baseFactory.id });
                   enterShifts();
                 }}
                 onSkip={() => {
@@ -1442,7 +1497,7 @@ export default function App() {
               <ShiftEntry
                 key={openBusiness.id}
                 business={openBusiness}
-                wanted={wanted}
+                wanted={wanted?.factory === baseFactory.id ? wanted.shift : null}
                 onAdd={(shift, again, stop) =>
                   businesses.addShift(openBusiness, shift, again, stop)
                 }
@@ -1536,11 +1591,17 @@ export default function App() {
                     files={openBusiness?.files}
                     all={historical}
                     role={accessRole}
-                    wanted={wanted}
+                    wanted={wanted?.factory === baseFactory.id ? wanted.shift : null}
                   />
                 )}
-                {page === "methodology" && <Methodology all={historical} />}
-                {page === "simulator" && <Simulator {...simProps} />}
+                {page === "methodology" && <Methodology shifts={props?.shifts ?? []} all={historical} />}
+                {page === "simulator" && (
+                  // Another number of machines needs a run of its own.
+                  <Simulator
+                    key={config.machines.map((m) => m.id).join()}
+                    {...simProps}
+                  />
+                )}
                 {page === "scenarios" && <ScenarioLab {...simProps} />}
                 {page === "finance" && canViewPage(accessRole, page) && (
                   <FinancePage {...simProps} />
@@ -1554,7 +1615,8 @@ export default function App() {
                         <FactoryAbout
                           key={activeBusiness.id}
                           business={activeBusiness}
-                          onReload={businesses.reload}
+                          person={user?.id}
+                          onSync={businesses.sync}
                         />
                       )
                     }
@@ -1682,11 +1744,12 @@ function Settings({
     [message, setMessage] = useState("");
   async function save() {
     if (!supabase || !user) return;
+    if (!draft.trim()) return setMessage("Въведете име.");
     const { error } = await supabase
       .from("profiles")
       .update({ display_name: draft.trim() })
       .eq("id", user.id);
-    setMessage(error ? error.message : "Профилът е обновен.");
+    setMessage(error ? plainMessage(error.message) : "Профилът е обновен.");
     if (!error) setName(draft.trim());
   }
   return (
@@ -1774,12 +1837,23 @@ function Settings({
               <button className="button primary" onClick={save}>
                 Запази профила
               </button>
-              <button className="button subtle" onClick={onLogout}>
+              <button
+                className="button subtle"
+                onClick={() =>
+                  void onLogout().catch(() =>
+                    setMessage("Изходът не успя. Опитайте отново."),
+                  )
+                }
+              >
                 <LogOut size={15} /> Изход
               </button>
             </div>
           )}
-          {message && <Note>{message}</Note>}
+          {message && (
+            <Note tone={message === "Профилът е обновен." ? "info" : "error"}>
+              {message}
+            </Note>
+          )}
         </Panel>
       </div>
       {LETTER_SENT && user && business?.role === "administrator" && (
@@ -1847,6 +1921,7 @@ function Settings({
         cloud={business?.storage === "cloud"}
         profile={factory}
         role={role}
+        person={user?.id}
         onSave={onSaveLayout}
         onReset={onResetLayout}
       />
@@ -1855,6 +1930,7 @@ function Settings({
           <BaselineProposals company={companyBaseline} />
           <CompanyBaselineForm
             company={companyBaseline}
+            person={user?.id}
             baseline={factory.baseline}
           />
           <BaselineHistory company={companyBaseline} />

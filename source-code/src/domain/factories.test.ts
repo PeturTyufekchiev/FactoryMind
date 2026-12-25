@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import {
   builtinFactories,
   clayFactory,
+  licenseOf,
   lumosFactory,
   validateFactoryProfile,
 } from "./factories";
@@ -119,5 +120,35 @@ describe("Factory profiles and explicitly synthetic LED data", () => {
     const unknown = structuredClone(lumosFactory);
     unknown.baseline.machines[0].visual = "unknown" as never;
     expect(() => validateFactoryProfile(unknown)).toThrow();
+  });
+  it("says which field and which machine are wrong", () => {
+    const wrong = (change: (p: typeof clayFactory) => void) => {
+      const p = structuredClone(clayFactory);
+      change(p);
+      return () => validateFactoryProfile(p);
+    };
+    expect(wrong((p) => (p.product = " "))).toThrow("поле: Продукт.");
+    expect(wrong((p) => (p.baseline.machines[1].name = ""))).toThrow("Машина 2");
+    expect(
+      wrong((p) => {
+        p.baseline.machines[1].equipmentMode = "exact";
+        p.baseline.machines[1].model = "";
+      }),
+    ).toThrow(`„${clayFactory.baseline.machines[1].name}“`);
+    expect(
+      wrong(
+        (p) =>
+          (p.baseline.machines[1].transport = {
+            lengthMeters: 5,
+            speedMetersPerMinute: 0,
+          }),
+      ),
+    ).toThrow(`лента след „${clayFactory.baseline.machines[1].name}“`);
+  });
+  it("tells the licence of older companies in Bulgarian and leaves a real one alone", () => {
+    const own = structuredClone(lumosFactory);
+    own.source.license = "User provided — verify rights";
+    expect(licenseOf(own)).toBe("Посочва се от собственика на данните");
+    expect(licenseOf(clayFactory)).toBe("CC BY 4.0");
   });
 });

@@ -1,16 +1,21 @@
-import { useEffect, useState } from "react";
-import { celebrate } from "../lib/motion";
+import { useEffect, useState, type CSSProperties } from "react";
+import {
+  afterWorkspaceTransition,
+  celebrate,
+  prefersReducedMotion,
+} from "../lib/motion";
 import { DataGuide } from "./DataGuide";
 import {
   GraduationCap,
   ArrowRight,
   ArrowLeft,
-  CheckCircle2,
+  Check,
   X,
   Play,
   RotateCcw,
 } from "lucide-react";
 import { trainingLessons, type Lesson } from "../domain/training";
+import { uiText } from "../i18n/translate";
 import { roleLabels, type Role } from "../lib/auth";
 import { Panel } from "./ui";
 import { PageHeading } from "./HistoricalPages";
@@ -22,56 +27,79 @@ export function useTraining(
 ) {
   const lessons = trainingLessons(role);
   const key = `factorymind.training.v1.${scope}`;
-  const [progress, setProgress] = useState<{
-    key: string;
-    index: number;
-    complete: boolean;
-  }>(() => read(key));
+  const [progress, setProgress] = useState<Progress>(() => read(key));
   const [active, setActive] = useState(false);
   useEffect(() => {
     setProgress(read(key));
     setActive(false);
   }, [key, role]);
-  const state =
+  const state: Progress =
     progress.key === key ? progress : { key, index: 0, complete: false };
-  const index = Math.min(state.index, lessons.length - 1);
-  function store(next: number, complete = false) {
-    const value = { key, index: next, complete };
-    localStorage.setItem(key, JSON.stringify(value));
+  // By name: another role has other lessons, and the place in the list means another one there.
+  const place = lessons.findIndex((l) => l.id === state.lesson);
+  const index = place < 0 ? Math.min(state.index, lessons.length - 1) : place;
+  const done =
+    state.done ??
+    lessons.slice(0, state.complete ? undefined : index).map((l) => l.id);
+  function store(next: number, complete = false, read = done) {
+    const value = { key, index: next, complete, lesson: lessons[next].id, done: read };
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      /* Without storage the training still runs, only for this visit. */
+    }
     setProgress(value);
   }
-  function open(i = index) {
-    onDecision?.("started");
-    store(i);
+  function open(i = index, complete = state.complete, read = done) {
+    // Reading a lesson again does not take a finished training away.
+    if (!complete) onDecision?.("started");
+    store(i, complete, read);
     setActive(true);
-    onNavigate(lessons[i].page, lessons[i].section);
+    const { page, section, tab } = lessons[i];
+    onNavigate(tab ? `${page}?tab=${tab}` : page, section);
   }
   function next() {
+    const read = [...new Set([...done, lessons[index].id])];
     if (index === lessons.length - 1) {
       celebrate();
-      store(0, true);
+      store(0, true, read);
       onDecision?.("completed");
       setActive(false);
       onNavigate("training");
-    } else open(index + 1);
+    } else open(index + 1, state.complete, read);
   }
   return {
     lessons,
     index,
+    done,
     active,
     complete: state.complete,
     open,
     next,
     previous: () => open(Math.max(0, index - 1)),
     pause: () => setActive(false),
-    restart: () => open(0),
+    restart: () => open(0, false, []),
   };
 }
-function read(key: string) {
+interface Progress {
+  key: string;
+  index: number;
+  complete: boolean;
+  /** The lesson at that place, and the ones already read. Missing in what older versions saved. */
+  lesson?: string;
+  done?: string[];
+}
+function read(key: string): Progress {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? "null");
     if (saved && Number.isInteger(saved.index) && saved.index >= 0)
-      return { key, index: saved.index, complete: saved.complete === true };
+      return {
+        key,
+        index: saved.index,
+        complete: saved.complete === true,
+        lesson: saved.lesson,
+        done: Array.isArray(saved.done) ? saved.done : undefined,
+      };
   } catch {}
   return { key, index: 0, complete: false };
 }
@@ -90,6 +118,9 @@ export function TrainingPage({
   /** Given while the factory has no shifts and this person may add them. */
   onEnterShifts?: () => void;
 }) {
+  const started =
+    training.complete || training.index > 0 || training.done.length > 0;
+  const chapters = [...new Set(training.lessons.map((l) => l.chapter))];
   return (
     <>
       {firstVisit && (
@@ -133,6 +164,28 @@ export function TrainingPage({
             Изберете данни, открийте загуба и проверете една промяна в
             симулацията.
           </p>
+          {started && (
+            <div className="training-path">
+              <div aria-hidden="true">
+                {training.lessons.map((lesson, i) => (
+                  <i
+                    key={lesson.id}
+                    className={
+                      training.done.includes(lesson.id)
+                        ? "done"
+                        : i === training.index
+                          ? "now"
+                          : undefined
+                    }
+                    style={{ "--step": i } as CSSProperties}
+                  />
+                ))}
+              </div>
+              {!training.complete && (
+                <strong>{`Стъпка ${training.index + 1} от ${training.lessons.length}`}</strong>
+              )}
+            </div>
+          )}
         </div>
         <button
           className="button primary"
@@ -146,29 +199,50 @@ export function TrainingPage({
               : "Започни обучението"}
         </button>
       </section>
-      <div className="training-lessons">
-        {training.lessons.map((lesson, i) => (
-          <button
-            className="training-lesson"
-            key={lesson.id}
-            onClick={() => training.open(i)}
-          >
-            <span className="lesson-number">
-              {training.complete || i < training.index ? (
-                <CheckCircle2 size={20} />
-              ) : (
-                String(i + 1).padStart(2, "0")
-              )}
-            </span>
-            <div>
-              <h3>{lesson.title}</h3>
-              <p>{lesson.goal}</p>
-            </div>
-            <ArrowRight size={17} />
-          </button>
+      <Panel className="training-course">
+        {chapters.map((chapter) => (
+          <section key={chapter}>
+            <h2>{chapter}</h2>
+            <ol>
+              {training.lessons.map((lesson, i) => {
+                if (lesson.chapter !== chapter) return null;
+                const read = training.done.includes(lesson.id);
+                return (
+                  <li key={lesson.id} className={read ? "done" : undefined}>
+                    <button
+                      className="training-lesson"
+                      aria-current={
+                        started && !training.complete && i === training.index
+                          ? "step"
+                          : undefined
+                      }
+                      onClick={() => training.open(i)}
+                    >
+                      <span className="lesson-number">
+                        {read ? (
+                          <Check
+                            size={16}
+                            role="img"
+                            aria-label={uiText("Прочетена стъпка")}
+                          />
+                        ) : (
+                          i + 1
+                        )}
+                      </span>
+                      <span>
+                        <strong>{lesson.title}</strong>
+                        <small>{lesson.goal}</small>
+                      </span>
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
         ))}
-      </div>
-      <DataGuide />
+      </Panel>
+      {(!role || role === "administrator") && <DataGuide folded />}
       <Panel title="Думите, които ще срещнете">
         <dl className="training-glossary">
           <div>
@@ -210,15 +284,34 @@ export function TrainingCoach({
   const lesson: Lesson = training.lessons[training.index];
   useEffect(() => {
     if (!training.active) return;
-    let target: Element | null = null;
+    let target: Element | null = null,
+      choice = lesson.target.length;
     const locate = () => {
-      if (target) return;
-      target = document.querySelector(lesson.target);
-      if (target) {
-        target.classList.add("training-target");
-        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-          target.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (!target?.isConnected) choice = lesson.target.length;
+      // The later ones only stand in for the first, while its data is on the way.
+      let found: Element | undefined;
+      for (let i = 0; i < choice && !found; i++) {
+        found = [...document.querySelectorAll(lesson.target[i])].find((el) => {
+          const box = el.getBoundingClientRect();
+          return box.width > 0 && box.right > 0;
+        });
+        if (found) choice = i;
       }
+      if (!found) return;
+      target?.classList.remove("training-target");
+      target = found;
+      target.classList.add("training-target");
+      // Opening the page puts it back at its top: show the place only after that,
+      // and high enough for the guide's card not to cover it.
+      afterWorkspaceTransition(() =>
+        requestAnimationFrame(() => {
+          if (found === target && found.classList.contains("training-target"))
+            found.scrollIntoView({
+              behavior: prefersReducedMotion() ? "instant" : "smooth",
+              block: "start",
+            });
+        }),
+      );
     };
     locate();
     const observer = new MutationObserver(locate);

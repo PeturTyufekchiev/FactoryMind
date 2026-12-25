@@ -319,18 +319,18 @@ export function FactoryLine({
                     {runtime.state === "breakdown" ? "Ремонт" : "Поддръжка"}:
                     остават {formatCountdown(left)}
                   </title>
-                  <rect x="-50" y="-12" width="100" height="24" rx="12" />
-                  <circle cx="-35" r="6.5" className="repair-ring-track" />
+                  <rect x="-55" y="-12" width="110" height="24" rx="12" />
+                  <circle cx="-41" r="6.5" className="repair-ring-track" />
                   <circle
-                    cx="-35"
+                    cx="-41"
                     r="6.5"
                     className="repair-ring"
                     pathLength={1}
                     strokeDasharray={`${downProgress(left, downTotals[i])} 1`}
-                    transform="rotate(-90 -35 0)"
+                    transform="rotate(-90 -41 0)"
                   />
                   <text
-                    x="-22"
+                    x="-28"
                     y="4"
                     fontSize="10.5"
                     fontFamily="Inter, sans-serif"
@@ -350,14 +350,15 @@ export function FactoryLine({
               >
                 {m.name}
               </text>
-              <circle cx="-30" cy="97" r="2.5" fill={status.color} />
+              {/* Under the name, not beside it: a long state must not lie over the belt on the right. */}
               <text
-                x="-21"
                 y="101"
                 className="line-name"
                 fontSize="10"
+                textAnchor="middle"
                 fontFamily="Inter, sans-serif"
               >
+                <tspan fill={status.color}>● </tspan>
                 {status.label}
               </text>
               {!compact && (

@@ -105,3 +105,16 @@ test("a company factory with a different topology loads its own line (mocked Aut
     "Екструзия",
   );
 });
+
+test("an empty name is not saved over the real one", async ({ page }) => {
+  await mockOperator(page);
+  const changes: unknown[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "PATCH" && r.url().includes("/profiles")) changes.push(r.postDataJSON());
+  });
+  await page.getByLabel("Име", { exact: true }).fill("   ");
+  await page.getByRole("button", { name: "Запази профила", exact: true }).click();
+  await expect(page.getByText("Въведете име.", { exact: true })).toBeVisible();
+  expect(changes).toEqual([]);
+  await expect(page.locator(".user-card")).toContainText("Test operator");
+});

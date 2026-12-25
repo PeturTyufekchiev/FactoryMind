@@ -8,9 +8,10 @@ test("3D shares simulator state and camera controls work without resetting the r
   await mockOperator(page, "administrator");
   await page.goto("/#simulator");
   await page.getByRole("button", { name: "3D", exact: true }).click();
+  // The first picture is drawn without a graphics card here: slow on a busy computer.
   await expect(
     page.getByLabel("Интерактивна 3D фабрика", { exact: true }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 20000 });
   await page.getByLabel("Завъртане на 3D изгледа", { exact: true }).fill("60");
   await expect(page.locator(".scene3d-world")).toHaveAttribute(
     "style",
@@ -82,6 +83,23 @@ test("historical replay uses recorded events and advanced search runs in a worke
   await expect(
     page.getByRole("button", { name: "Пауза", exact: true }),
   ).toBeVisible();
+  // The line moves by itself, and an unplanned stop is drawn in a colour of its own.
+  const line = page.locator(".replay-timeline i").first();
+  const from = await line.evaluate((e) => parseFloat((e as HTMLElement).style.left));
+  await expect
+    .poll(() => line.evaluate((e) => parseFloat((e as HTMLElement).style.left)))
+    .toBeGreaterThan(from);
+  const stop = page.locator(".replay-timeline span.unplanned").first();
+  expect(await stop.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(
+    "rgba(0, 0, 0, 0)",
+  );
+  // At the end the history stops, and starts over with the next press.
+  await page.getByLabel("Скорост на възпроизвеждане").selectOption("60");
+  await page.getByLabel("Момент от историята").press("End");
+  const play = page.getByRole("button", { name: "Пусни историята", exact: true });
+  await expect(play).toBeEnabled();
+  await play.click();
+  await expect(page.getByRole("button", { name: "Пауза", exact: true })).toBeVisible();
   await page.goto("/#scenarios");
   for (const label of [
     "Инвестиционен бюджет",
@@ -95,6 +113,29 @@ test("historical replay uses recorded events and advanced search runs in a worke
   await expect(page.getByText(/79 варианта · 3 повторения/)).toBeVisible({
     timeout: 30000,
   });
+  // The best stands out, and the long list waits for a press.
+  const ranked = page.locator("section", { hasText: "Разширено търсене на подобрения" }).last().locator("tbody tr");
+  await expect(ranked).toHaveCount(10);
+  await expect(ranked.first()).toHaveClass("best");
+  await page.getByRole("button", { name: "Покажи всички", exact: true }).click();
+  await expect.poll(() => ranked.count()).toBeGreaterThan(10);
+  // The ranking says so when the settings are no longer the ones it was made for.
+  const older = page.getByText(/Класацията е за настройките преди последната промяна/);
+  await expect(older).toHaveCount(0);
+  // Ranked by lost time: a phone shows that number, and the best has less of it than the base.
+  await page.getByLabel("Цел на разширеното търсене").selectOption("downtime");
+  await page.getByRole("button", { name: "Сравни комбинациите", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.search-table[data-column="7"]')).toBeVisible({ timeout: 30000 });
+  await expect(ranked.first()).toHaveClass("best");
+  await expect(ranked.first().locator("td:visible")).toHaveCount(3);
+  const best = ranked.first().locator("td").nth(6);
+  await expect(best).toHaveText(/ -\d/);
+  // The aim chosen after the run does not change what the ranking shows.
+  await page.getByLabel("Цел на разширеното търсене").selectOption("output");
+  await expect(best).toBeVisible();
+  await page.getByRole("button", { name: "Зареди", exact: true }).last().click();
+  await expect(older).toBeVisible();
 });
 
 // A single file can only be activated when the factory already has its own set.
@@ -113,6 +154,39 @@ const lumosFiles = Object.fromEntries(
     }),
   ),
 );
+test("analysis answers what changed between two periods, and says when there is one", async ({
+  page,
+}) => {
+  await mockMaintenance(page, "administrator", lumosFiles);
+  await page.goto("/#analytics");
+  // The later shifts are all alike: none is singled out. The earlier ones have a weakest.
+  await expect(page.locator(".summary-verdict")).toBeVisible();
+  await expect(page.locator(".trend-low")).toHaveCount(0);
+  await page.getByLabel("Избор на набор").getByRole("button").first().click();
+  await expect(page.locator(".trend-low")).toHaveCount(1);
+  await expect(page.locator(".trend-low-note")).toContainText(/Най-слаба смяна.*69,9%/);
+  await expect(page.locator(".summary-verdict")).toContainText(/ефективност.*п\.п\./);
+  const table = page.locator("table.compare-table").first();
+  await expect(table.locator("th")).toHaveCount(4);
+  await expect(table.locator("tr").nth(5).locator("td").last()).toHaveText(/^[+-]\d/);
+  // On a phone the difference is still on the screen.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const box = (await table.locator("th").last().boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+});
+
+test("analysis with one period offers the shifts instead of an empty half", async ({
+  page,
+}) => {
+  const { beforeOee, beforeDowntime } = lumosFiles as Record<string, { name: string; text: string }>;
+  await mockMaintenance(page, "administrator", { beforeOee, beforeDowntime });
+  await page.goto("/#analytics");
+  await expect(page.getByText(/Още няма с какво да се сравни/)).toBeVisible();
+  await expect(page.locator("table.compare-table").first().locator("th")).toHaveCount(2);
+  await page.getByRole("button", { name: "Към смените", exact: true }).click();
+  await expect(page).toHaveURL(/#data/);
+});
+
 test("admin activates a validated CSV, archives the previous bundle and restores it", async ({
   page,
 }) => {
@@ -128,6 +202,7 @@ test("admin activates a validated CSV, archives the previous bundle and restores
       import.meta.url,
     ),
   );
+  await page.getByRole("button", { name: "CSV файлове: проверка, произход и история" }).click();
   await page
     .locator("input[type=file]")
     .first()
@@ -225,9 +300,11 @@ test("archived cloud import is factory-scoped and restored as a derived CSV for 
   );
   await page.goto("/#data");
   await expect(page.locator(".business-context")).toContainText("Lumos Auto");
+  await page.getByRole("button", { name: "CSV файлове: проверка, произход и история" }).click();
   await page
     .getByRole("button", { name: "Зареди от базата", exact: true })
     .click();
+  await expect(page.getByText("Последните импорти:")).toBeVisible();
   await page
     .getByRole("button", { name: "Зареди за активиране", exact: true })
     .click();
@@ -238,6 +315,8 @@ test("archived cloud import is factory-scoped and restored as a derived CSV for 
     }),
   ).toBeVisible();
   await expect(page.getByText(/Възстановеният CSV е производен/)).toBeVisible();
+  // What the press opened stands above the button: the page goes there.
+  await expect(page.getByRole("heading", { name: /^Преглед · restored-/ })).toBeInViewport();
 });
 test("factory summary downloads a standalone printable report with provenance", async ({
   page,
@@ -480,4 +559,21 @@ test("reduced motion disables click bursts; normal motion keeps the burst for ma
   await expect(page.locator(".interaction-ring")).toHaveCount(0, {
     timeout: 3000,
   });
+});
+
+test("methodology works out the results with the factory's own numbers", async ({ page }) => {
+  await mockOperator(page, "administrator");
+  await page.goto("/#methodology");
+  const ratio = page.locator(".ratio").filter({ hasText: "Качество" });
+  await expect(ratio).toBeVisible();
+  const [good, total] = (await ratio.locator("dd > span").allTextContents()).map((t) => Number(t.replace(/\D/g, "")));
+  const shown = Number((await ratio.locator("strong").textContent())!.replace("%", "").replace(",", "."));
+  expect((good / total) * 100).toBeCloseTo(shown, 0);
+  // The filled part of the line is that same share.
+  await expect
+    .poll(() => ratio.locator("i").evaluate((e) => new DOMMatrix(getComputedStyle(e, "::before").transform).a))
+    .toBeCloseTo(good / total, 3);
+  // What holds only for the demonstrations is not said about other factories.
+  await expect(page.locator("main")).not.toContainText("LED пример");
+  await expect(page.locator("main")).not.toContainText("четирите файла");
 });

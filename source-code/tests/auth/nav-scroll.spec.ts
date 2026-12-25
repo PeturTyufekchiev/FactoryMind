@@ -73,3 +73,21 @@ test("the top bar stays in sight while the page scrolls, and using it does not m
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => scrollY)).toBe(300);
 });
+
+test("the top bar stays inside the screen, also beside the open menu", async ({ page }) => {
+  await mockOperator(page, "administrator");
+  await page.goto("/#analytics");
+  await page.getByRole("button", { name: "Разгъни менюто" }).click();
+  for (const width of [390, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const name = document.querySelector(".breadcrumbs strong")!.getBoundingClientRect(),
+            actions = document.querySelector(".topbar-actions")!.getBoundingClientRect();
+          return actions.right <= innerWidth && actions.left - name.right >= 8;
+        }),
+      )
+      .toBe(true);
+  }
+});

@@ -106,6 +106,33 @@ test("a request is approved in one click and an invitation is ready to send", as
   await expect(text).toContainText("nov@example.invalid");
 });
 
+test("people on their way are not an empty team, and a request someone else answered leaves with the reason", async ({
+  page,
+}) => {
+  const circles = await openTeam(page);
+  await expect(circles).toHaveCount(4);
+  let letIn: () => void = () => {};
+  const held = new Promise<void>((open) => (letIn = open));
+  await page.route("**/rest/v1/rpc/list_business_members", async (r) => {
+    await held;
+    return r.fallback();
+  });
+  await page.reload();
+  await expect(page.locator(".team-waiting")).toHaveCount(3);
+  letIn();
+  await expect(page.locator(".team-waiting")).toHaveCount(0);
+  await expect(circles).toHaveCount(4);
+
+  await page.route("**/rest/v1/rpc/review_business_join_request", (r) =>
+    r.fulfill({ status: 400, json: { code: "P0001", message: "Pending request not found" } }),
+  );
+  await page.route("**/rest/v1/rpc/list_business_join_requests", (r) => r.fulfill({ json: [] }));
+  await page.getByRole("button", { name: "Одобри", exact: true }).click();
+  await expect(page.locator(".team-requests")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveText("Заявката вече е прегледана.");
+  await expect(page.getByRole("alert")).toBeInViewport();
+});
+
 test("a refused role change is explained inside the card", async ({ page }) => {
   const circles = await openTeam(page);
   await page.route("**/rest/v1/rpc/set_business_member_role", (r) =>
@@ -126,6 +153,16 @@ test("a refused role change is explained inside the card", async ({ page }) => {
   await expect(card.locator(".gh-info")).toContainText("0%");
   await page.keyboard.press("Escape");
   await expect(page.getByText("ролята на собственика")).toHaveCount(0);
+});
+
+test("adding someone who is already in the team says that nothing changed", async ({ page }) => {
+  const circles = await openTeam(page);
+  await page.route("**/rest/v1/rpc/add_business_member", (r) => r.fulfill({ json: "member_added" }));
+  await circles.last().click();
+  await page.getByLabel("Имейл на член").fill("maria@example.invalid");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/вече е в екипа и ролята му не е променена/)).toBeVisible();
+  await expect(circles).toHaveCount(4);
 });
 
 for (const width of [1440, 390])
@@ -158,3 +195,52 @@ for (const width of [1440, 390])
       animations: "disabled",
     });
   });
+
+test("the notice about a changed role is confirmed to the server, so it comes only once", async ({ page }) => {
+  let waiting = [
+    { id: "n-1", workspace_name: "Стъкло АД", old_role: "operator", new_role: "editor", changed_by_name: "Мария Петрова" },
+  ];
+  await mockOperator(page, "editor");
+  await page.route("**/rest/v1/rpc/my_role_notices", (r) => r.fulfill({ json: waiting }));
+  await page.route("**/rest/v1/rpc/acknowledge_role_notice", (r) => {
+    waiting = waiting.filter((n) => n.id !== r.request().postDataJSON().p_notice);
+    return r.fulfill({ status: 204, body: "" });
+  });
+  await page.reload();
+  const notice = page.getByRole("dialog", { name: "Имате нова роля" });
+  await notice.getByRole("button", { name: "Разбрах", exact: true }).click();
+  await expect(notice).toHaveCount(0);
+  await expect.poll(() => waiting.length).toBe(0);
+  await page.reload();
+  await expect(page.locator(".app-shell")).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(notice).toHaveCount(0);
+});
+
+test("quick search understands the words of the chosen language", async ({ page }) => {
+  await mockOperator(page, "administrator");
+  await page.evaluate(() => localStorage.setItem("factorymind.language", "en"));
+  await page.reload();
+  await expect(page.locator(".app-shell")).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("dialog", { name: "Quick search" });
+  for (const word of ["Settings", "Factory simulator", "Настройки"]) {
+    await search.getByRole("textbox").fill(word);
+    await expect(search.getByRole("option").first()).toBeVisible();
+  }
+});
+
+test("requests for access that do not load are told, and the refresh clears it", async ({ page }) => {
+  await openTeam(page);
+  let down = true;
+  await page.route("**/rest/v1/rpc/list_business_join_requests", (r) =>
+    down ? r.fulfill({ status: 500, json: { code: "XX000", message: "no" } }) : r.fallback(),
+  );
+  await page.reload();
+  const told = page.getByText("Екипът не се зареди.");
+  await expect(told).toBeVisible();
+  down = false;
+  await page.getByRole("button", { name: "Обнови екипа и заявките" }).click();
+  await expect(page.locator(".team-request")).toContainText("Елена Ганева");
+  await expect(told).toHaveCount(0);
+});

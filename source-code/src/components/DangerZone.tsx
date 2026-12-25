@@ -2,6 +2,7 @@ import { useState } from "react";
 import { supabase } from "../lib/auth";
 import type { Business } from "../lib/businesses";
 import { forgetDatasets } from "../lib/dataset-versions";
+import { Collapsible } from "./ManualEntry";
 import { HoldButton, Panel, Note } from "./ui";
 export function DangerZone({
   business,
@@ -85,13 +86,15 @@ export function DangerZone({
       setBusy(false);
     }
   }
-  return (
-    <Panel title="Изтриване на данни" className="danger-zone">
-      <p className="muted">
-        Необратими действия. Изтриването на фабрика премахва облачното ѝ
-        пространство, CSV, конфигурация, лого, членства, покани и свързаните
-        сценарии. Акаунтите на колегите остават.
-      </p>
+  const content = (
+    <>
+      {business && (
+        <p className="muted">
+          Необратими действия. Изтриването на фабрика премахва облачното ѝ
+          пространство, CSV, конфигурация, лого, членства, покани и свързаните
+          сценарии. Акаунтите на колегите остават.
+        </p>
+      )}
       <p className="micro muted">
         Изтриването на личния акаунт премахва профила, личните импорти и
         сценарии и всички фирмени пространства, които притежавате. Споделените
@@ -163,6 +166,16 @@ export function DangerZone({
           <Note tone="error">{error}</Note>
         </div>
       )}
+    </>
+  );
+  // Someone who has no factory yet came to start, not to delete.
+  return business ? (
+    <Panel title="Изтриване на данни" className="danger-zone">
+      {content}
     </Panel>
+  ) : (
+    <Collapsible title="Изтриване на профила" hint="Ако сте се отказали.">
+      {content}
+    </Collapsible>
   );
 }

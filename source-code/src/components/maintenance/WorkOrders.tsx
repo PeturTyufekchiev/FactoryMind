@@ -7,6 +7,7 @@ import {
   jobTypes,
   jobConflict,
   stockState,
+  waitingService,
   type WorkOrder,
   type Incident,
 } from "../../domain/maintenance";
@@ -55,6 +56,9 @@ export function WorkOrders({
       .toLowerCase()
       .includes(filter.toLowerCase()),
   );
+  const overdue = waitingService(data).overdue;
+  const late = (j: WorkOrder) =>
+    overdue.includes(j) && <span className="badge amber">Просрочена</span>;
   return (
     <>
       <Panel title="Сервизни задачи">
@@ -116,14 +120,19 @@ export function WorkOrders({
                         }}
                       >
                         #{j.number} · {j.title}
-                      </button>
+                      </button>{" "}
+                      {late(j)}
                     </td>
                     <td>
                       {data.assets.find((a) => a.id === j.asset_id)?.name}
                     </td>
                     <td>{statuses[j.status]}</td>
                     <td>{localDate(j.due_at)}</td>
-                    <td>{priorities[j.priority]}</td>
+                    <td>
+                      <span className={`badge priority-${j.priority}`}>
+                        {priorities[j.priority]}
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -151,7 +160,8 @@ export function WorkOrders({
                       <small>{localDate(j.due_at)}</small>
                       <span className={`badge priority-${j.priority}`}>
                         {priorities[j.priority]}
-                      </span>
+                      </span>{" "}
+                      {late(j)}
                     </button>
                   ))}
               </section>
@@ -201,13 +211,18 @@ export function WorkOrders({
                 {number(selectedJob.duration_hours)} ч.
               </small>
               {editable && (
-                <KnowledgeProposal job={selectedJob} mutate={mutate} />
+                <KnowledgeProposal
+                  key={selectedJob.id}
+                  job={selectedJob}
+                  mutate={mutate}
+                />
               )}
             </>
           ) : (
             editable &&
             selectedJob.status !== "cancelled" && (
               <RepairCompletion
+                key={selectedJob.id}
                 data={data}
                 job={selectedJob}
                 mutate={mutate}
@@ -238,7 +253,9 @@ export function JobForm({
   onCreated?: () => void;
 }) {
   const [chosen, setAsset] = useState(job?.asset_id ?? seed?.asset_id ?? ""),
-    [incident, setIncident] = useState(job?.incident_id ?? seed?.id ?? null),
+    [incident, setIncident] = useState(
+      (job ? job.incident_id : seed?.id) ?? null,
+    ),
     [title, setTitle] = useState(
       job?.title ??
         (seed ? `Проверка ${seed.code || seed.description.slice(0, 60)}` : ""),
@@ -257,7 +274,9 @@ export function JobForm({
     [notes, setNotes] = useState(job?.notes ?? ""),
     [repeat, setRepeat] = useState(job?.recurrence_days?.toString() ?? "");
   // The form may open before the machines have loaded.
-  const asset = chosen || (data.assets[0]?.id ?? "");
+  const asset =
+    chosen ||
+    ((data.assets.find((a) => a.active) ?? data.assets[0])?.id ?? "");
   /** Empty, not refilled from the incident or notice: pressing save again must not repeat the task. */
   function clear() {
     setAsset("");
@@ -289,6 +308,7 @@ export function JobForm({
       ? [{ id: userId, name: "Моят профил" }]
       : []),
   ];
+  // The server keeps the machine and the kind of a saved task, so they are not offered for change.
   return (
     <Panel title={job?.id ? "Редактиране на задача" : "Нова сервизна задача"}>
       <ActionForm
@@ -322,7 +342,9 @@ export function JobForm({
             label="Машина за сервиз"
             value={asset}
             onChange={setAsset}
-            options={data.assets.map((a) => ({ id: a.id, name: a.name }))}
+            options={data.assets
+              .filter((a) => !job?.id || a.id === job.asset_id)
+              .map((a) => ({ id: a.id, name: a.name }))}
           />
           <Input
             label="Заглавие на задачата"
@@ -335,7 +357,9 @@ export function JobForm({
             label="Вид дейност"
             value={type}
             onChange={setType}
-            options={options(jobTypes)}
+            options={options(jobTypes).filter(
+              (t) => !job?.id || t.id === job.type,
+            )}
           />
           <Input
             label="Описание на задачата"
@@ -414,7 +438,7 @@ function RepairCompletion({
     [confirmed, setConfirmed] = useState(false),
     [part, setPart] = useState(""),
     [qty, setQty] = useState(""),
-    [used, setUsed] = useState<Record<string, number>>({}),
+    [used, setUsed] = useState<Record<string, string>>({}),
     [reservationError, setReservationError] = useState("");
   const compatible = data.parts.filter(
     (p) =>
@@ -458,7 +482,7 @@ function RepairCompletion({
                 p_part: part,
                 p_quantity: Number(qty),
               });
-              setUsed({ ...used, [part]: Number(qty) });
+              setUsed({ ...used, [part]: qty });
               setReservationError("");
             } catch (e) {
               setReservationError((e as Error).message);
@@ -477,7 +501,9 @@ function RepairCompletion({
           if (!confirmed) throw Error("Потвърдете техническата проверка.");
           await mutate("complete_work_order", {
             p_job: job.id,
-            p_used: used,
+            p_used: Object.fromEntries(
+              Object.entries(used).map(([id, count]) => [id, Number(count)]),
+            ),
             p_hours: Number(hours),
             p_duration: Number(duration),
             p_cause: cause,
@@ -491,10 +517,8 @@ function RepairCompletion({
               key={p.id}
               label={`Реално използвани ${p.name}`}
               type="number"
-              value={used[p.id]?.toString() ?? ""}
-              onChange={(v) =>
-                setUsed({ ...used, [p.id]: v === "" ? 0 : Number(v) })
-              }
+              value={used[p.id] ?? ""}
+              onChange={(v) => setUsed({ ...used, [p.id]: v })}
             />
           ))}
           <Input

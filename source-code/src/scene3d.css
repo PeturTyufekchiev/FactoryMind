@@ -219,7 +219,7 @@
 }
 .scene3d-machine.selected .scene3d-top {
   outline: 4px solid var(--cyan);
-  box-shadow: 0 0 30px #22d3ee55;
+  box-shadow: 0 0 30px color-mix(in srgb, var(--cyan) 33%, transparent);
 }
 .scene3d-machine[data-visual="kiln"] .scene3d-front {
   background: linear-gradient(#613424, #9b421e);
@@ -271,12 +271,27 @@
   border-radius: 4px;
   overflow: hidden;
 }
+.replay-timeline span,
+.replay-legend i {
+  background: color-mix(in srgb, var(--cyan) 55%, var(--surface));
+}
+.replay-timeline span.unplanned,
+.replay-legend i.unplanned {
+  background: var(--bad);
+}
 .replay-timeline span {
   position: absolute;
-  height: 17px;
-  top: 5px;
+  top: 7px;
+  bottom: 7px;
   border-radius: 3px;
-  opacity: 0.7;
+  transition:
+    top 0.18s,
+    bottom 0.18s;
+}
+/* The stop under the moving line fills its row. */
+.replay-timeline span.now {
+  top: 2px;
+  bottom: 2px;
 }
 .replay-timeline i {
   position: absolute;
@@ -284,6 +299,28 @@
   bottom: 0;
   width: 2px;
   background: var(--text);
+}
+.replay-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.replay-legend i {
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+}
+.replay-legend span:not(:last-child) {
+  margin-right: 12px;
+}
+@media (max-width: 560px) {
+  /* The name goes above its row, so the row has the whole width. */
+  .replay-timeline > div {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
 }
 /* Schematic equipment silhouettes distinguish process stages without claiming CAD accuracy. */
 .scene3d-machine[data-visual="extruder"] .scene3d-top {
@@ -388,27 +425,27 @@ html[data-theme="dark"] .scene3d-viewport {
 }
 html[data-theme="dark"] .scene3d-floor {
   background:
-    radial-gradient(ellipse at 50% 50%, #22d3ee14, transparent 60%),
-    linear-gradient(90deg, #22d3ee1c 1px, transparent 1px),
-    linear-gradient(#22d3ee1c 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 60%),
+    linear-gradient(90deg, color-mix(in srgb, var(--cyan) 11%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--cyan) 11%, transparent) 1px, transparent 1px),
     #08131f;
   background-size: auto, 40px 40px, 40px 40px, auto;
-  border-color: #22d3ee33;
+  border-color: color-mix(in srgb, var(--cyan) 20%, transparent);
   box-shadow:
-    0 0 0 1px #22d3ee1a,
+    0 0 0 1px color-mix(in srgb, var(--cyan) 10%, transparent),
     0 35px 120px #000c;
 }
 html[data-theme="dark"] .scene3d-belt {
   background: repeating-linear-gradient(90deg, #1d3344 0 3px, #0b1824 3px 15px);
   border-color: #2c4a60;
-  box-shadow: 0 0 14px #22d3ee22;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cyan) 13%, transparent);
 }
 html[data-theme="dark"] .scene3d-belt.moving::after {
   content: "";
   position: absolute;
   inset: 40% 0 auto;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #22d3eecc, transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cyan) 80%, transparent), transparent);
   background-size: 40% 100%;
   background-repeat: no-repeat;
   animation: night-belt-light 1.6s linear infinite;
@@ -417,8 +454,8 @@ html[data-theme="dark"] .scene3d-belt > i {
   opacity: 1;
   box-shadow:
     0 0 8px #22d3ee,
-    -16px 0 14px -4px #22d3ee99,
-    -32px 0 18px -8px #22d3ee55;
+    -16px 0 14px -4px color-mix(in srgb, var(--cyan) 60%, transparent),
+    -32px 0 18px -8px color-mix(in srgb, var(--cyan) 33%, transparent);
 }
 html[data-theme="dark"] .scene3d-top > i {
   background: linear-gradient(#fcd34d, #f59e0b);

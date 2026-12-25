@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { optimizeScenarios, type OptimizationOptions } from "./optimization";
-import { defaultConfig } from "./simulation";
+import { defaultConfig, MAX_RATE, searchScenarios } from "./simulation";
 import { localMinute, replayEvents, activeEvents } from "./replay";
 import { escapeHtml, factoryReport } from "./report";
 import { clayFactory } from "./factories";
@@ -54,6 +54,15 @@ describe("paired multi-seed scenario search", () => {
       ),
     ).toThrow();
   });
+});
+it("searches a line that already runs near the fastest speed allowed", () => {
+  const fast = structuredClone(config);
+  fast.machines[0].rate = 9000;
+  const speeds = (configs: (typeof config)[]) => configs.map((c) => c.machines[0].rate);
+  const paired = optimizeScenarios(fast, options);
+  expect(Math.max(...speeds(paired.ranked.map((c) => c.config)))).toBe(MAX_RATE);
+  const single = searchScenarios(fast, { objective: "output", maxRateIncrease: 0.2, maxRepairReduction: 0.25, minGood: 0 });
+  expect(Math.max(...speeds(single.ranked.map((c) => c.config)))).toBe(MAX_RATE);
 });
 describe("historical replay", () => {
   const row = {

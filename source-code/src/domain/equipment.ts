@@ -27,3 +27,16 @@ export async function readManual(file: File) {
     size: bytes.length,
   };
 }
+const letters = (v: string) =>
+  v.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+const words = (v: string): string[] =>
+  v.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+/** "TX2i" is a SIPLACE TX2i and "Rehm" is Rehm Thermal Systems; "1" may be many machines, and a wrong source is worse than none. */
+export function sameName(typed: string, known: string) {
+  if (letters(typed).includes(letters(known))) return true;
+  const parts = words(typed);
+  return (
+    parts.some((w) => w.length > 3) &&
+    parts.every((w) => words(known).includes(w))
+  );
+}

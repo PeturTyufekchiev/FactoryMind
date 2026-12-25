@@ -3,6 +3,7 @@ import { liteMotionActive } from "../lib/lite-motion";
 import { playClickSound, type ClickSoundKind } from "../lib/click-sound";
 import { watchOpenedContent } from "../lib/section-reveal";
 import { pageZoom } from "../lib/page-zoom";
+import { pressSummary } from "../lib/unfold";
 
 const INTERACTIVE_SELECTOR =
   "button,a[href],summary,select,input[type=checkbox],input[type=radio],[role=button],[role=tab],[role=menuitem],[role=switch]";
@@ -101,11 +102,13 @@ export function InteractionMotion() {
     document.addEventListener("pointerdown", feedback, true);
     document.addEventListener("keydown", feedback, true);
     document.addEventListener("click", opened, true);
+    document.addEventListener("click", pressSummary);
     media.addEventListener("change", onPreference);
     return () => {
       document.removeEventListener("pointerdown", feedback, true);
       document.removeEventListener("keydown", feedback, true);
       document.removeEventListener("click", opened, true);
+      document.removeEventListener("click", pressSummary);
       media.removeEventListener("change", onPreference);
       animations.forEach((a) => a.cancel());
       particles.forEach((p) => p.remove());

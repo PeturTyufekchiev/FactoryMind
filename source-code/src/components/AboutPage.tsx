@@ -1,8 +1,5 @@
-import { useState } from "react";
 import {
   BookOpen,
-  Check,
-  Copy,
   Mail,
   ChartNoAxesCombined,
   Factory,
@@ -13,21 +10,12 @@ import {
   Wrench,
 } from "lucide-react";
 import { PageHeading } from "./HistoricalPages";
+import { CopyButton } from "./MemberDialog";
 
 /** Where people reach the FactoryMind owners. */
 export const CONTACT_EMAIL = "factorymind11@gmail.com";
 
 function ContactCard() {
-  const [copied, setCopied] = useState(false);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(CONTACT_EMAIL);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  }
   return (
     <section className="about-contact" aria-labelledby="about-contact-title">
       <span className="about-contact-icon" aria-hidden="true">
@@ -46,14 +34,7 @@ function ContactCard() {
           >
             <Mail size={15} /> {CONTACT_EMAIL}
           </a>
-          <button
-            type="button"
-            className="button subtle"
-            onClick={() => void copy()}
-          >
-            {copied ? <Check size={15} /> : <Copy size={15} />}{" "}
-            {copied ? "Копирано" : "Копирай имейла"}
-          </button>
+          <CopyButton text={CONTACT_EMAIL}>Копирай имейла</CopyButton>
         </div>
       </div>
     </section>
@@ -124,7 +105,7 @@ export function AboutPage() {
         </div>
       </section>
       <h2 className="about-heading">Какво правите с FactoryMind</h2>
-      <div className="about-grid">
+      <div className="about-cards">
         {pillars.map(({ icon: Icon, title, text }) => (
           <article key={title} className="about-card">
             <span className="about-card-icon" aria-hidden="true">
@@ -136,7 +117,7 @@ export function AboutPage() {
         ))}
       </div>
       <h2 className="about-heading">Нашите принципи</h2>
-      <div className="about-grid principles">
+      <div className="about-cards principles">
         {principles.map(({ icon: Icon, title, text }) => (
           <article key={title} className="about-card">
             <span className="about-card-icon" aria-hidden="true">

@@ -38,6 +38,11 @@ export interface FactoryProfile {
   baseline: SimConfig;
   assumptions: string;
 }
+/** Companies saved before 2026-12-25 carry the English wording. */
+export const licenseOf = ({ source }: FactoryProfile) =>
+  source.license.startsWith("User provided")
+    ? "Посочва се от собственика на данните"
+    : source.license;
 export const clayFactory: FactoryProfile = {
   schemaVersion: 1,
   id: "heavy-clay",
@@ -113,15 +118,15 @@ export function validateFactoryProfile(value: unknown): FactoryProfile {
     !/^[a-z][a-z0-9-]{1,60}$/.test(p.id)
   )
     throw Error("Невалидна версия или идентификатор на фабриката.");
-  for (const key of [
-    "name",
-    "lineName",
-    "sector",
-    "product",
-    "assumptions",
+  for (const [key, label] of [
+    ["name", "Име на фабриката"],
+    ["lineName", "Име на линията"],
+    ["sector", "Отрасъл"],
+    ["product", "Продукт"],
+    ["assumptions", "Допускания"],
   ] as const)
     if (typeof p[key] !== "string" || !p[key].trim() || p[key].length > 2000)
-      throw Error(`Липсва или е невалидно поле: ${key}.`);
+      throw Error(`Липсва или е невалидно поле: ${label}.`);
   if (
     p.sourceFactoryId !== undefined &&
     (typeof p.sourceFactoryId !== "string" ||
@@ -200,12 +205,19 @@ export function validateFactoryProfile(value: unknown): FactoryProfile {
     )
   )
     throw Error("Невалиден режим на оборудването.");
-  if (
-    p.baseline.machines.some(
-      (m) => m.equipmentMode === "exact" && !m.model?.trim(),
-    )
-  )
-    throw Error("За точна машина въведете модел или изберете базов вариант.");
+  const unnamed = p.baseline.machines.findIndex(
+    (m) =>
+      typeof m.name !== "string" || !m.name.trim() || m.name.length > 60,
+  );
+  if (unnamed >= 0)
+    throw Error(`Машина ${unnamed + 1} няма име или то е над 60 знака.`);
+  const unknown = p.baseline.machines.find(
+    (m) => m.equipmentMode === "exact" && !m.model?.trim(),
+  );
+  if (unknown)
+    throw Error(
+      `Въведете точния модел на „${unknown.name}“ или изберете базова машина.`,
+    );
   if (
     p.baseline.machines.some((m) =>
       [m.model, m.manufacturer].some(
@@ -215,16 +227,9 @@ export function validateFactoryProfile(value: unknown): FactoryProfile {
   )
     throw Error("Моделът и производителят трябва да са текст до 100 символа.");
   if (
-    p.baseline.machines.some(
-      (m) =>
-        typeof m.name !== "string" ||
-        !m.name.trim() ||
-        m.name.length > 60 ||
-        !m.visual ||
-        !visuals.includes(m.visual),
-    )
+    p.baseline.machines.some((m) => !m.visual || !visuals.includes(m.visual))
   )
-    throw Error("Невалидно име или тип на машина.");
+    throw Error("Невалиден тип на машина.");
   if (p.baseline.factoryId && p.baseline.factoryId !== p.id)
     throw Error("Симулацията принадлежи на друга фабрика.");
   return structuredClone({

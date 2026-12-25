@@ -1,8 +1,11 @@
 import { Collapsible } from "./ManualEntry";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { RefreshCw } from "lucide-react";
 import type { FactoryProfile } from "../domain/factories";
+import { uiText } from "../i18n/translate";
 import { supabase } from "../lib/auth";
 import type { Business } from "../lib/businesses";
+import { useDraft } from "../lib/draft";
 import { Field, Note, Panel } from "./ui";
 
 export type About = NonNullable<FactoryProfile["about"]>;
@@ -137,9 +140,6 @@ export function FactoryAboutFields({
           <legend>
             Допълнително <span className="badge">по желание</span>
           </legend>
-          <p className="micro muted">
-            Може да ги попълните и по-късно от „Настройки → За фабриката“.
-          </p>
           <div className="about-grid">{later.map(field)}</div>
         </fieldset>
       )}
@@ -177,15 +177,24 @@ type Proposal = {
 };
 export function FactoryAbout({
   business,
-  onReload,
+  person,
+  onSync,
 }: {
   business: Business;
-  onReload: () => Promise<void>;
+  person?: string;
+  /** Brings in the saved profile without closing the other open forms. */
+  onSync: () => Promise<void>;
 }) {
-  const [draft, setDraft] = useState(() =>
-    detailsFromProfile(business.profile),
+  const current = useMemo(
+    () => detailsFromProfile(business.profile),
+    [business.profile],
   );
-  const [rows, setRows] = useState<Proposal[]>([]),
+  // What an editor sends waits for approval, so only an administrator's own work is kept for later.
+  const [draft, setDraft] = useDraft(
+    current,
+    business.role === "administrator" ? `about:${person}:${business.id}` : "",
+  );
+  const [rows, setRows] = useState<Proposal[]>(),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
@@ -227,8 +236,12 @@ export function FactoryAbout({
       if (result.data === "pending") {
         setMessage("Предложението чака одобрение от администратор.");
         await load();
-      } else await onReload();
+      } else {
+        await onSync();
+        setMessage("Профилът на фабриката е запазен.");
+      }
     } catch (e) {
+      if ((e as { code?: string }).code === "40001") await onSync();
       setError((e as Error).message);
     } finally {
       setBusy(false);
@@ -246,8 +259,8 @@ export function FactoryAbout({
         p_approve: approve,
       });
       if (result.error) throw result.error;
-      if (approve) await onReload();
-      else await load();
+      if (approve) await onSync();
+      await load();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -269,16 +282,27 @@ export function FactoryAbout({
             </button>
           </form>
           <div className="factory-about-proposals">
-            <h3>{admin ? "Предложения за одобрение" : "Моите предложения"}</h3>
-            <button
-              type="button"
-              className="button subtle"
-              onClick={() => void load()}
-            >
-              Обнови предложенията
-            </button>
-            {rows.map((row) => (
-              <details key={row.id}>
+            <header>
+              <h3>{admin ? "Предложения от екипа" : "Моите предложения"}</h3>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Обнови предложенията"
+                title={uiText("Обнови предложенията")}
+                onClick={() => void load()}
+              >
+                <RefreshCw size={17} />
+              </button>
+            </header>
+            {rows && !rows.length && (
+              <p className="muted">
+                {admin
+                  ? "Няма предложения. Промените на редакторите чакат тук вашето одобрение."
+                  : "Още не сте изпращали предложение."}
+              </p>
+            )}
+            {rows?.map((row) => (
+              <details key={row.id} open={admin && row.status === "pending"}>
                 <summary>
                   {row.status === "pending"
                     ? "Чака одобрение"
@@ -288,12 +312,23 @@ export function FactoryAbout({
                   · {row.proposed.product}
                 </summary>
                 <dl>
-                  {(Object.keys(examples) as Key[]).map((key) => (
-                    <div key={key}>
-                      <dt>{examples[key][0]}</dt>
-                      <dd>{value(row.proposed, key) || "—"}</dd>
-                    </div>
-                  ))}
+                  {(Object.keys(examples) as Key[])
+                    .filter(
+                      (key) =>
+                        row.status !== "pending" ||
+                        value(row.proposed, key) !== value(current, key),
+                    )
+                    .map((key) => (
+                      <div key={key}>
+                        <dt>{examples[key][0]}</dt>
+                        {row.status === "pending" && value(current, key) && (
+                          <dd>
+                            <del>{value(current, key)}</del>
+                          </dd>
+                        )}
+                        <dd>{value(row.proposed, key) || "—"}</dd>
+                      </div>
+                    ))}
                 </dl>
                 {admin && row.status === "pending" && (
                   <div className="action-row">

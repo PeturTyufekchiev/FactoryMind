@@ -3,6 +3,8 @@ import { Monitor, Trash2, Users } from "lucide-react";
 import { validateConfig, type SimConfig } from "../domain/simulation";
 import { useFactory } from "../lib/factory-context";
 import { confirmTranslated, uiLocale } from "../i18n/translate";
+import { plainMessage } from "../lib/server-messages";
+import { Note } from "./ui";
 import {
   belongsToLibrary,
   canDeleteScenario,
@@ -52,7 +54,9 @@ export function MyScenarios({
   const [items, setItems] = useState<LibraryScenario[]>([]);
   const [authors, setAuthors] = useState(new Map<string, string>());
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  // An empty list proves nothing when it did not load.
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(cloud);
 
   async function load() {
     if (!cloud) return;
@@ -67,10 +71,14 @@ export function MyScenarios({
           belongsToLibrary(s, factory.id, workspace?.id ?? null, me),
         ),
       );
+      setFailed(false);
       if (workspace) setAuthors(await fetchAuthorNames(workspace.id));
     } catch (e) {
       setItems([]);
-      setError(`Сценариите не се заредиха: ${(e as Error).message}`);
+      setFailed(true);
+      setError(
+        `Сценариите не се заредиха: ${plainMessage((e as Error).message)}`,
+      );
     } finally {
       setBusy(false);
     }
@@ -91,13 +99,21 @@ export function MyScenarios({
   }
 
   async function run(action: () => Promise<void>) {
-    setError("");
+    let refused = "";
     try {
       await action();
-      await load();
     } catch (e) {
-      setError((e as Error).message);
+      refused = plainMessage((e as Error).message);
     }
+    await load();
+    if (refused) setError(refused);
+  }
+  function share(id: string, shared: boolean, workspaceId: string) {
+    // The box answers at once; the list that comes back has the last word.
+    setItems((all) =>
+      all.map((s) => (s.id === id ? { ...s, shared, workspaceId } : s)),
+    );
+    void run(() => setScenarioShared(id, shared, workspaceId));
   }
 
   const mine = items.filter((s) => s.ownerId === userId);
@@ -118,11 +134,11 @@ export function MyScenarios({
         )}
       </div>
       {error && (
-        <p role="status" className="micro">
-          {error}
-        </p>
+        <div role="alert">
+          <Note tone="error">{error}</Note>
+        </div>
       )}
-      {!mine.length && !browserItems.length && !busy && (
+      {!mine.length && !browserItems.length && !busy && !failed && (
         <p className="micro muted">
           Още нямате запазени сценарии за тази фабрика.
         </p>
@@ -138,11 +154,7 @@ export function MyScenarios({
               <input
                 type="checkbox"
                 checked={s.shared && s.workspaceId === workspace.id}
-                onChange={(e) =>
-                  void run(() =>
-                    setScenarioShared(s.id, e.target.checked, workspace.id),
-                  )
-                }
+                onChange={(e) => share(s.id, e.target.checked, workspace.id)}
               />{" "}
               Сподели с екипа на фабриката
             </label>
@@ -174,7 +186,14 @@ export function MyScenarios({
           <button
             aria-label={`Изтрий ${s.name}`}
             className="icon-button"
-            onClick={() => onDeleteBrowserItem(s.id)}
+            onClick={() => {
+              if (
+                confirmTranslated(
+                  "Да изтрия ли този сценарий? Това не може да се върне.",
+                )
+              )
+                onDeleteBrowserItem(s.id);
+            }}
           >
             <Trash2 size={14} />
           </button>
@@ -185,7 +204,7 @@ export function MyScenarios({
           <h4 className="scenario-library-subhead">
             <Users size={14} /> Споделени от екипа
           </h4>
-          {!team.length && !busy && (
+          {!team.length && !busy && !failed && (
             <p className="micro muted">
               Колегите още не са споделили сценарии.
             </p>

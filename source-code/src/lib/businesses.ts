@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 import { supabase, can, type Role } from "./auth";
 import type { ManualShift } from "../domain/manual-entry";
+import { sameJson } from "./draft";
 import {
   validateFactoryProfile,
   type FactoryProfile,
@@ -94,16 +95,6 @@ function readRow(r: Row, role: Role): Business {
     validateBusinessProfileData(profile, parseBusinessFiles(files));
   return { id: r.id, profile, files, role, storage: "cloud", revision: r.revision };
 }
-/** Equal content whatever the key order: the database returns its own. */
-const sameJson = (a: unknown, b: unknown) => {
-  const text = (v: unknown) =>
-    JSON.stringify(v, (_, x) =>
-      x && typeof x === "object" && !Array.isArray(x)
-        ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : 1)))
-        : x,
-    );
-  return text(a) === text(b);
-};
 const conflict = (error: { code?: string } | null) => error?.code === "40001";
 export function useBusinesses(userId: string | undefined) {
   const request = useRef(0);
@@ -200,7 +191,8 @@ export function useBusinesses(userId: string | undefined) {
         (l) => !cloud.some((c) => c.profile.id === l.profile.id),
       ),
     ]);
-    setStatus("cloud");
+    // A company that cannot be read is not the same as having none.
+    setStatus(invalid.length && !cloud.length ? "error" : "cloud");
   }, [userId]);
   useEffect(() => {
     setItems([]);
@@ -255,8 +247,17 @@ export function useBusinesses(userId: string | undefined) {
         "id",
         cloud.map((b) => b.id),
       );
+    if (!data || generation !== request.current) return;
+    // Deleted, stopped, or the person was taken out of the team while it was open.
+    const lost = cloud.filter((b) => !data.some((r) => r.id === b.id));
+    if (lost.length) {
+      setItems((previous) => previous.filter((i) => !lost.some((b) => b.id === i.id)));
+      setError(
+        `Вече нямате достъп до „${lost.map((b) => b.profile.name).join("“, „")}“. Обърнете се към администратора.`,
+      );
+    }
     const changed = cloud.filter((b) =>
-      data?.some((r) => r.id === b.id && r.revision > b.revision),
+      data.some((r) => r.id === b.id && r.revision > b.revision),
     );
     for (const b of changed) {
       const { data: row } = await supabase
@@ -437,17 +438,21 @@ export function useBusinesses(userId: string | undefined) {
       revision: number;
       files: BusinessFiles;
     };
+    // Only our own row moved the revision by one. Anything else holds a change
+    // that is not here yet: the revision stays behind, so sync() fetches it.
+    const ours = saved.added && saved.revision === b.revision + 1;
     setItems((previous) =>
       previous.map((item) =>
-        item.id === b.id
+        item.id === b.id && item.revision < saved.revision
           ? {
               ...item,
               files: item.files && { ...item.files, ...saved.files },
-              revision: saved.revision,
+              revision: ours ? saved.revision : item.revision,
             }
           : item,
       ),
     );
+    if (!ours) void sync();
     return saved.added;
   }
   return {
@@ -461,5 +466,6 @@ export function useBusinesses(userId: string | undefined) {
     activateFiles,
     addShift,
     reload,
+    sync,
   };
 }

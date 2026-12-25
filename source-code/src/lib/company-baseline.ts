@@ -9,6 +9,7 @@ import {
 import type { FactoryProfile } from "../domain/factories";
 import type { SimConfig } from "../domain/simulation";
 import { supabase } from "./auth";
+import { plainMessage } from "./server-messages";
 import type { Business } from "./businesses";
 
 export type BaselineSource = "lab" | "settings" | "proposal";
@@ -41,30 +42,24 @@ export interface CompanyBaseline {
   isSet: boolean;
   history: BaselineChange[];
   proposals: BaselineProposal[];
+  /** The history or the proposals did not load, so an empty list proves nothing. */
+  failed: boolean;
   save: (next: SimConfig, source: "lab" | "settings") => Promise<void>;
   propose: (next: SimConfig, note: string) => Promise<void>;
   review: (proposalId: string, approve: boolean) => Promise<void>;
+  /** Colleagues propose and save while the app is open. */
+  refresh: () => Promise<void>;
 }
 
 interface Companies {
   save: (b: Business, profile: FactoryProfile) => Promise<void>;
-  reload: () => Promise<void>;
+  sync: () => Promise<void>;
 }
 
 type Row = Record<string, unknown>;
 
 const localKey = (workspaceId: string) =>
   `factorymind.companyBaseline.set.${workspaceId}`;
-
-function rpcError(error: { code?: string; message: string }) {
-  return Error(
-    error.code === "40001"
-      ? "Фабриката е променена междувременно. Презаредете и опитайте пак."
-      : error.code === "42501"
-        ? "Нямате права за това действие."
-        : error.message,
-  );
-}
 
 /**
  * The active company's baseline: its change history, editors' proposals and
@@ -79,6 +74,7 @@ export function useCompanyBaseline(
   const [history, setHistory] = useState<BaselineChange[]>([]);
   const [proposals, setProposals] = useState<BaselineProposal[]>([]);
   const [localSet, setLocalSet] = useState(false);
+  const [failed, setFailed] = useState(false);
   const cloud = business?.storage === "cloud" && !!supabase;
   const workspaceId = business?.id ?? null;
   const role = business?.role ?? null;
@@ -92,6 +88,7 @@ export function useCompanyBaseline(
     const changes = await supabase.rpc("list_company_baseline_history", {
       p_workspace: workspaceId,
     });
+    setFailed(!!changes.error);
     if (!changes.error)
       setHistory(
         ((changes.data ?? []) as Row[]).map((row) => ({
@@ -110,7 +107,8 @@ export function useCompanyBaseline(
     const pending = await supabase.rpc("list_company_baseline_proposals", {
       p_workspace: workspaceId,
     });
-    if (!pending.error)
+    if (pending.error) setFailed(true);
+    else
       setProposals(
         ((pending.data ?? []) as Row[]).map((row) => ({
           id: String(row.id),
@@ -132,6 +130,11 @@ export function useCompanyBaseline(
   if (!business) return null;
   const b = business;
 
+  /** After a conflict the newer numbers are brought in, so the next press works. */
+  async function refused(error: { code?: string; message: string }) {
+    if (error.code === "40001") await companies.sync();
+    return Error(plainMessage(error.message));
+  }
   async function save(next: SimConfig, source: "lab" | "settings") {
     if (b.role !== "administrator")
       throw Error("Само администратор на фирмата може да променя базата.");
@@ -142,8 +145,8 @@ export function useCompanyBaseline(
         p_revision: b.revision,
         p_source: source,
       });
-      if (error) throw rpcError(error);
-      await companies.reload();
+      if (error) throw await refused(error);
+      await companies.sync();
     } else {
       await companies.save(b, { ...b.profile, baseline: next });
       localStorage.setItem(localKey(b.id), "1");
@@ -160,7 +163,7 @@ export function useCompanyBaseline(
       p_revision: b.revision,
       p_note: note.trim(),
     });
-    if (error) throw rpcError(error);
+    if (error) throw await refused(error);
   }
 
   async function review(proposalId: string, approve: boolean) {
@@ -170,8 +173,8 @@ export function useCompanyBaseline(
       p_proposal: proposalId,
       p_approve: approve,
     });
-    if (error) throw rpcError(error);
-    if (approve) await companies.reload();
+    if (error) throw await refused(error);
+    if (approve) await companies.sync();
     await load();
   }
 
@@ -179,12 +182,15 @@ export function useCompanyBaseline(
     workspaceId: b.id,
     canSave: b.role === "administrator",
     canPropose: b.role === "editor" && cloud,
-    isSet: cloud ? history.length > 0 : localSet,
+    // Not loaded is not "never set": nobody is asked to set it again because of a lost connection.
+    isSet: cloud ? failed || history.length > 0 : localSet,
     history,
     proposals,
+    failed,
     save,
     propose,
     review,
+    refresh: load,
   };
 }
 

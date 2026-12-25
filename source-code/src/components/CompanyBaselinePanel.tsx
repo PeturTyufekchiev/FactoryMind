@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { uiLocale } from "../i18n/translate";
+import { useEffect, useState } from "react";
 import {
   Anchor,
   ArrowRight,
@@ -19,7 +20,8 @@ import type {
   BaselineSource,
   CompanyBaseline,
 } from "../lib/company-baseline";
-import { Field, Note, Numeric, Panel } from "./ui";
+import { useDraft } from "../lib/draft";
+import { Field, Note, Numeric, Panel, inPercent } from "./ui";
 
 const SOURCE_LABEL: Record<BaselineSource, string> = {
   lab: "от Scenario Lab",
@@ -31,7 +33,7 @@ function when(iso: string) {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleString("bg-BG", { dateStyle: "medium", timeStyle: "short" });
+    : date.toLocaleString(uiLocale(), { dateStyle: "medium", timeStyle: "short" });
 }
 
 /** Save for administrators, a proposal with a note for editors. */
@@ -224,7 +226,7 @@ export function BaselineReminder({
   );
 }
 
-const MACHINE_FIELDS = [
+export const MACHINE_FIELDS = [
   ["rate", "Капацитет · бр./мин.", 0, 1],
   ["buffer", "Буфер · бр.", 1, 1],
   ["mtbfMinutes", "Среден интервал между откази · мин.", 0, 1],
@@ -237,20 +239,20 @@ const MACHINE_FIELDS = [
  */
 export function CompanyBaselineForm({
   company,
+  person,
   baseline,
 }: {
   company: CompanyBaseline;
+  person?: string;
   baseline: SimConfig;
 }) {
-  const [draft, setDraft] = useState(() => structuredClone(baseline));
-  const [source, setSource] = useState(baseline);
+  // A save elsewhere (Scenario Lab, another admin) brings the new numbers in.
+  const [draft, setDraft] = useDraft(
+    baseline,
+    company.canSave ? `baseline:${person}:${company.workspaceId}` : "",
+  );
   const [note, setNote] = useState("");
   const action = useBaselineAction(company, "settings");
-  // A save elsewhere (Scenario Lab, another admin) brings the new numbers in.
-  if (source !== baseline) {
-    setSource(baseline);
-    setDraft(structuredClone(baseline));
-  }
   const readOnly = !company.canSave && !company.canPropose;
   const differs = changesBaseline(baseline, draft);
 
@@ -294,7 +296,7 @@ export function CompanyBaselineForm({
         <Field label="Брак · %">
           <Numeric
             label="Процент брак"
-            value={draft.scrapRate * 100}
+            value={inPercent(draft.scrapRate)}
             onChange={(v) => setDraft({ ...draft, scrapRate: v / 100 })}
             max={100}
             step={0.1}
@@ -330,13 +332,13 @@ export function CompanyBaselineForm({
                   </span>
                   {m.name}
                 </td>
-                {MACHINE_FIELDS.map(([key, , min, step]) => (
+                {MACHINE_FIELDS.map(([key, name, min, step]) => (
                   <td key={key}>
                     {key === "buffer" && i === draft.machines.length - 1 ? (
                       <span className="muted">Изход на линията</span>
                     ) : (
                       <Numeric
-                        label={`${m.name} · ${key}`}
+                        label={`${m.name} · ${name}`}
                         value={m[key]}
                         min={min}
                         step={step}
@@ -376,7 +378,7 @@ export function CompanyBaselineForm({
             type="button"
             className="button subtle"
             disabled={action.busy || !differs}
-            onClick={() => setDraft(structuredClone(baseline))}
+            onClick={() => setDraft(baseline)}
           >
             <X size={15} /> Отмени промените
           </button>
@@ -392,6 +394,20 @@ export function CompanyBaselineForm({
 export function BaselineProposals({ company }: { company: CompanyBaseline }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  useEffect(() => void company.refresh(), []);
+  if (company.failed)
+    return (
+      <Note tone="error">
+        Историята и предложенията за базата не се заредиха.{" "}
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => void company.refresh()}
+        >
+          Опитай отново
+        </button>
+      </Note>
+    );
   if (!company.canSave || !company.proposals.length) return null;
 
   async function decide(id: string, approve: boolean) {

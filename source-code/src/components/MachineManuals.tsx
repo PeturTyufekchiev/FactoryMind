@@ -1,11 +1,21 @@
-import { FieldExample } from "./FieldExample";
 import { collapse, pulseConfirm } from "../lib/motion";
 import { confirmTranslated } from "../i18n/translate";
 import { extractPdfPages } from "../lib/pdf";
+import { plainMessage } from "../lib/server-messages";
 import { useEffect, useRef, useState } from "react";
 import { Upload, Download } from "lucide-react";
 import { supabase } from "../lib/auth";
 import { readManual } from "../domain/equipment";
+const categories: [string, string][] = [
+  ["operating", "Експлоатация"],
+  ["service", "Сервиз"],
+  ["electrical", "Електрическа схема"],
+  ["specification", "Спецификации"],
+  ["parts", "Каталог части"],
+  ["warranty", "Гаранция"],
+  ["safety", "Безопасност"],
+  ["report", "Сервизен протокол"],
+];
 interface Manual {
   id: string;
   title: string;
@@ -34,7 +44,8 @@ export function MachineManuals({
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
-    [category, setCategory] = useState("operating"),
+    // Empty until chosen: refreshing a document must not move it to another category.
+    [category, setCategory] = useState(""),
     [version, setVersion] = useState(""),
     [docDate, setDocDate] = useState(""),
     [search, setSearch] = useState(""),
@@ -77,6 +88,7 @@ export function MachineManuals({
     if (!workspace || !supabase) return;
     setBusy(true);
     setError("");
+    setMessage("");
     try {
       const parsed = await readManual(file);
       const { data: id, error } = await supabase.rpc("save_machine_manual", {
@@ -96,7 +108,7 @@ export function MachineManuals({
       }
       const metadata = await supabase.rpc("describe_machine_manual", {
         p_id: id,
-        p_category: category,
+        p_category: category || "operating",
         p_version: version,
         p_date: docDate || null,
         p_pages: pages,
@@ -104,12 +116,18 @@ export function MachineManuals({
       await load();
       if (metadata.error)
         setError("PDF е качен, но метаданните не са записани.");
+      else {
+        // They describe this document, not the next one.
+        setCategory("");
+        setVersion("");
+        setDocDate("");
+      }
       pulseConfirm();
       setMessage(
         "Ръководството е запазено за екипа. Качването не доказва, че документът съответства на машината.",
       );
     } catch (issue) {
-      setError((issue as Error).message);
+      setError(plainMessage((issue as Error).message));
     } finally {
       setBusy(false);
     }
@@ -118,6 +136,7 @@ export function MachineManuals({
     if (!supabase) return;
     setBusy(true);
     setError("");
+    setMessage("");
     try {
       const result = await supabase
         .from("machine_manuals")
@@ -133,7 +152,7 @@ export function MachineManuals({
       );
       const resultMeta = await supabase.rpc("describe_machine_manual", {
         p_id: item.id,
-        p_category: category,
+        p_category: category || item.category || "operating",
         p_version: version || item.version || "",
         p_date: docDate || item.document_date || null,
         p_pages: pages,
@@ -146,7 +165,7 @@ export function MachineManuals({
           : "Няма извлечен текст. Сканиран PDF изисква OCR, който не е включен.",
       );
     } catch (issue) {
-      setError((issue as Error).message);
+      setError(plainMessage((issue as Error).message));
     } finally {
       setBusy(false);
     }
@@ -175,9 +194,14 @@ export function MachineManuals({
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (issue) {
-      setError((issue as Error).message);
+      setError(plainMessage((issue as Error).message));
     }
   }
+  const found = items.filter((item) =>
+    (item.title + " " + (item.pages ?? []).map((p) => p.text).join(" "))
+      .toLowerCase()
+      .includes(search.toLowerCase()),
+  );
   return (
     <div className="machine-manuals">
       <strong>Ръководства от вашия екип</strong>
@@ -198,28 +222,27 @@ export function MachineManuals({
               производителя.
             </small>
           )}
-          <input
-            aria-label={`Търсене в документация ${machine}`}
-            placeholder="Например: сервизен интервал или код за грешка"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {items
-            .filter((item) =>
-              (
-                item.title +
-                " " +
-                (item.pages ?? []).map((p) => p.text).join(" ")
-              )
-                .toLowerCase()
-                .includes(search.toLowerCase()),
-            )
+          {items.length > 0 && (
+            <input
+              className="manual-search"
+              aria-label={`Търсене в документация ${machine}`}
+              placeholder="Сервизен интервал или код за грешка"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          )}
+          {items.length > 0 && !found.length && (
+            <p className="muted">Няма съвпадение в документите.</p>
+          )}
+          {found
             .map((item) => (
               <div className="manual-row" key={item.id}>
                 <span>
                   <b>{item.title}</b>
                   <small>
-                    {item.category ?? "operating"} ·{" "}
+                    {categories.find(([id]) => id === item.category)?.[1] ??
+                      "Експлоатация"}{" "}
+                    ·{" "}
                     {item.version || "Без версия"} ·{" "}
                     {item.document_date || "Без дата"}
                   </small>
@@ -302,7 +325,7 @@ export function MachineManuals({
                         "remove_machine_manual",
                         { p_id: item.id },
                       );
-                      if (error) setError(error.message);
+                      if (error) setError(plainMessage(error.message));
                       else {
                         await collapse(row);
                         await load();
@@ -320,19 +343,10 @@ export function MachineManuals({
               <label>
                 Категория
                 <select
-                  value={category}
+                  value={category || "operating"}
                   onChange={(e) => setCategory(e.target.value)}
                 >
-                  {[
-                    ["operating", "Експлоатация"],
-                    ["service", "Сервиз"],
-                    ["electrical", "Електрическа схема"],
-                    ["specification", "Спецификации"],
-                    ["parts", "Каталог части"],
-                    ["warranty", "Гаранция"],
-                    ["safety", "Безопасност"],
-                    ["report", "Сервизен протокол"],
-                  ].map(([id, label]) => (
+                  {categories.map(([id, label]) => (
                     <option key={id} value={id}>
                       {label}
                     </option>
@@ -343,15 +357,10 @@ export function MachineManuals({
                 Версия
                 <input
                   aria-label="Версия"
-                  placeholder="1.0"
-                  aria-describedby={`manual-version-example-${machine}`}
+                  placeholder="напр. 1.0"
                   value={version}
                   maxLength={100}
                   onChange={(e) => setVersion(e.target.value)}
-                />
-                <FieldExample
-                  id={`manual-version-example-${machine}`}
-                  example={{ sample: "1.0" }}
                 />
               </label>
               <label>
@@ -359,13 +368,8 @@ export function MachineManuals({
                 <input
                   aria-label="Дата"
                   type="date"
-                  aria-describedby={`manual-date-example-${machine}`}
                   value={docDate}
                   onChange={(e) => setDocDate(e.target.value)}
-                />
-                <FieldExample
-                  id={`manual-date-example-${machine}`}
-                  example={{ sample: "2026-12-01" }}
                 />
               </label>
             </div>

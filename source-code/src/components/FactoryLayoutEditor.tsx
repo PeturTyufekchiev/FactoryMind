@@ -1,6 +1,6 @@
 import { MachinePicker } from "./MachineCatalog";
 import { Disclosure } from "./Disclosure";
-import { uiText } from "../i18n/translate";
+import { confirmTranslated, uiText } from "../i18n/translate";
 import { GridLayoutEditor } from "./GridLayoutEditor";
 import { alphabetical } from "../lib/choice-order";
 import { useContext } from "react";
@@ -10,8 +10,16 @@ import { MachineManuals } from "./MachineManuals";
 import { GenericEquipmentNotice } from "./GenericEquipmentNotice";
 import { equipmentMode } from "../domain/equipment";
 import { MachineResources } from "./MachineResources";
-import { useState, useEffect, useRef } from "react";
-import { collapse, flip, pulseConfirm } from "../lib/motion";
+import { Collapsible } from "./ManualEntry";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { flushSync } from "react-dom";
+import { useDraft } from "../lib/draft";
+import {
+  collapse,
+  flip,
+  prefersReducedMotion,
+  pulseConfirm,
+} from "../lib/motion";
 import {
   ArrowUp,
   ArrowDown,
@@ -37,15 +45,18 @@ import { createSimulation, type MachineConfig } from "../domain/simulation";
 import { FactoryContext } from "../lib/factory-context";
 import { can, type Role } from "../lib/auth";
 import { FactoryLine } from "./FactoryLine";
-import { Field, Note, Panel, Numeric, download } from "./ui";
+import { Field, Note, Panel, Numeric, download, number } from "./ui";
 export function FactoryLayoutEditor({
   profile,
   role,
+  person = "",
   onSave,
   onReset,
   cloud = false,
   workspace,
 }: {
+  /** Whose unsaved line this is, when they leave the page and come back. */
+  person?: string;
   workspace?: string;
   profile: FactoryProfile;
   role: Role | null;
@@ -54,40 +65,46 @@ export function FactoryLayoutEditor({
   onReset: () => void | Promise<void>;
 }) {
   useContext(LocaleContext);
-  const [draft, setDraft] = useState(() => settingsFromProfile(profile)),
-    [selected, setSelected] = useState(0),
+  const saved = useMemo(() => settingsFromProfile(profile), [profile]);
+  const editable = can(role, "layout");
+  const [draft, setDraft, changed] = useDraft(
+      saved,
+      editable ? `line:${person}:${workspace ?? profile.id}` : "",
+    ),
+    [chosen, setSelected] = useState(0),
     [message, setMessage] = useState(""),
     [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
     [dragged, setDragged] = useState<number | null>(null),
     [over, setOver] = useState<number | null>(null),
     [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const root = useRef<HTMLDivElement>(null),
+    leaving = useRef(new Set<string>());
+  const [beltsOpen, setBeltsOpen] = useState(false);
   const listRef = useRef<HTMLOListElement>(null),
     stackRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    setDraft(settingsFromProfile(profile));
-    setSelected(0);
-  }, [profile]);
+  // A newer line from a colleague may be shorter.
+  const selected = Math.min(chosen, draft.machines.length - 1);
   const [opened, setOpened] = useState<Record<string, boolean>>(() => ({
     [profile.baseline.machines[0].id]: true,
   }));
+  // What was saved is said for a while; then the bar goes back to its place.
   useEffect(() => {
-    const id = draft.machines[selected]?.id;
-    if (id)
-      setOpened((previous) =>
-        previous[id] ? previous : { ...previous, [id]: true },
-      );
-  }, [selected, draft.machines.length]);
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(""), 6000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
   function selectMachine(i: number) {
     setSelected(i);
     setOpened((previous) => ({ ...previous, [draft.machines[i].id]: true }));
   }
-  const editable = can(role, "layout");
   const [genericNotice, setGenericNotice] = useState(false);
-  function update(next: LayoutSettings) {
-    if (next.layout === "grid") {
+  function update(change: (now: LayoutSettings) => LayoutSettings) {
+    setDraft((now) => {
+      const next = change(now);
+      if (next.layout !== "grid") return next;
       try {
-        next = {
+        return {
           ...next,
           machines: syncGridTransport(
             next.machines,
@@ -96,16 +113,16 @@ export function FactoryLayoutEditor({
         };
       } catch {
         /* Keep invalid fields visible until validation. */
+        return next;
       }
-    }
-    setDraft(next);
+    });
     setMessage("");
     setError("");
   }
   function reorder(from: number, to: number) {
     const next = moveMachine(draft.machines, from, to);
     flip(listRef.current, () => {
-      update({ ...draft, machines: next });
+      update((now) => ({ ...now, machines: next }));
       setSelected(to);
     });
   }
@@ -127,23 +144,69 @@ export function FactoryLayoutEditor({
     const moving = draft.machines[dragged].id;
     const next = moveMachines(draft.machines, block, to);
     flip(listRef.current, () => {
-      update({ ...draft, machines: next });
+      update((now) => ({ ...now, machines: next }));
       setSelected(Math.max(0, next.findIndex((m) => m.id === moving)));
     });
   }
-  function patch(index: number, patch: Partial<MachineConfig>) {
-    update({
-      ...draft,
-      machines: draft.machines.map((m, i) =>
-        i === index ? { ...m, ...patch } : m,
-      ),
-    });
+  function patch(id: string, patch: Partial<MachineConfig>) {
+    update((now) => ({
+      ...now,
+      machines: now.machines.map((m) => (m.id === id ? { ...m, ...patch } : m)),
+    }));
   }
-  let valid: FactoryProfile | null = null;
+  /** The row folds first; a second one may be on its way meanwhile, so each leaves by its id. */
+  async function remove(id: string, row: Element | null) {
+    if (
+      leaving.current.has(id) ||
+      draft.machines.length - leaving.current.size <= 2
+    )
+      return;
+    leaving.current.add(id);
+    await collapse(row);
+    leaving.current.delete(id);
+    const at = draft.machines.findIndex((m) => m.id === id);
+    setSelected((now) => (at < now ? now - 1 : now));
+    update((now) => ({
+      ...now,
+      machines: normalizeBuffers(now.machines.filter((m) => m.id !== id)),
+    }));
+  }
+  let valid: FactoryProfile | null = null,
+    problem = "";
   try {
     valid = applyLayout(profile, draft);
-  } catch {
+  } catch (e) {
     /* Invalid form values stay in the editor, never enter the engine. */
+    problem = (e as Error).message;
+  }
+  /** Opens the part with the first wrong field and puts the cursor there. */
+  function showWrongField() {
+    const field = [
+      ...root.current!.querySelectorAll<HTMLInputElement>("input:enabled"),
+    ].find(
+      ({ type, value, required, validity }) =>
+        validity.badInput ||
+        validity.rangeUnderflow ||
+        validity.rangeOverflow ||
+        ((required || type === "number") && !value.trim()),
+    );
+    if (!field) return;
+    const id = field.closest<HTMLElement>("[data-flip]")?.dataset.flip;
+    flushSync(() => {
+      if (id) setOpened((previous) => ({ ...previous, [id]: true }));
+      if (field.closest(".line-belts")) setBeltsOpen(true);
+    });
+    field.focus({ preventScroll: true });
+    // Once the part has unfolded: before that the field is not at its place yet.
+    const still = prefersReducedMotion();
+    window.setTimeout(
+      () =>
+        field.scrollIntoView({
+          block: "center",
+          behavior: still ? "auto" : "smooth",
+        }),
+      still ? 0 : 340,
+    );
   }
   const preview = valid ?? profile;
   async function save() {
@@ -158,17 +221,18 @@ export function FactoryLayoutEditor({
       setError("");
     } catch (e) {
       setError((e as Error).message);
+      if (!valid) showWrongField();
     } finally {
       setSaving(false);
     }
   }
+  const belts = draft.machines.slice(0, -1);
+  const running = belts.filter((m) => m.transport?.lengthMeters).length;
   return (
-    <>
-      <>
-        {genericNotice && (
-          <GenericEquipmentNotice onAccept={() => setGenericNotice(false)} />
-        )}
-      </>
+    <div ref={root}>
+      {genericNotice && (
+        <GenericEquipmentNotice onAccept={() => setGenericNotice(false)} />
+      )}
       <Panel
         id="factory-layout"
         title="Подредба на фабриката"
@@ -200,7 +264,9 @@ export function FactoryLayoutEditor({
                 key={option.id}
                 className={`layout-choice ${draft.layout === option.id ? "selected" : ""}`}
                 aria-pressed={draft.layout === option.id}
-                onClick={() => update({ ...draft, layout: option.id })}
+                onClick={() =>
+                  update((now) => ({ ...now, layout: option.id }))
+                }
               >
                 <svg viewBox="0 0 100 46" aria-hidden="true">
                   <path
@@ -269,30 +335,36 @@ export function FactoryLayoutEditor({
               <input
                 aria-label="Име на линията"
                 readOnly={cloud && role === "editor"}
+                required
                 maxLength={100}
                 value={draft.lineName}
-                onChange={(e) => update({ ...draft, lineName: e.target.value })}
+                onChange={({ target }) =>
+                  update((now) => ({ ...now, lineName: target.value }))
+                }
               />
             </Field>
             <Field label="Продукт">
               <input
                 aria-label="Продукт на линията"
                 readOnly={cloud && role === "editor"}
+                required
                 maxLength={60}
                 value={draft.product}
-                onChange={(e) => update({ ...draft, product: e.target.value })}
+                onChange={({ target }) =>
+                  update((now) => ({ ...now, product: target.value }))
+                }
               />
             </Field>
             <Field label="Изображение на продукта">
               <select
                 aria-label="Изображение на продукта"
                 value={draft.productVisual}
-                onChange={(e) =>
-                  update({
-                    ...draft,
-                    productVisual: e.target
-                      .value as LayoutSettings["productVisual"],
-                  })
+                onChange={({ target }) =>
+                  update((now) => ({
+                    ...now,
+                    productVisual:
+                      target.value as LayoutSettings["productVisual"],
+                  }))
                 }
               >
                 {alphabetical(
@@ -316,7 +388,7 @@ export function FactoryLayoutEditor({
             value={draft}
             selected={selected}
             onSelect={selectMachine}
-            onChange={update}
+            onChange={(next) => update(() => next)}
             editable={editable}
           />
         )}
@@ -337,8 +409,7 @@ export function FactoryLayoutEditor({
         </FactoryContext.Provider>
         {!valid && (
           <Note tone="warning">
-            Има невалидни полета. Прегледът показва последната запазена линия;
-            поправете полетата преди запис.
+            {problem} Дотогава прегледът показва последната запазена линия.
           </Note>
         )}
         <div className="layout-editor-heading">
@@ -442,7 +513,14 @@ export function FactoryLayoutEditor({
                   {String(i + 1).padStart(2, "0")}
                 </button>
                 <Disclosure
-                  title={`${String(i + 1).padStart(2, "0")} · ${m.name}`}
+                  title={
+                    <>
+                      <span className="row-number">
+                        {String(i + 1).padStart(2, "0")} ·{" "}
+                      </span>
+                      {m.name}
+                    </>
+                  }
                   open={!!opened[m.id]}
                   onToggle={() =>
                     setOpened((previous) => ({
@@ -456,9 +534,10 @@ export function FactoryLayoutEditor({
                       <input
                         aria-label={`Име на машина ${i + 1}`}
                         value={m.name}
+                        required
                         disabled={!editable}
                         maxLength={60}
-                        onChange={(e) => patch(i, { name: e.target.value })}
+                        onChange={(e) => patch(m.id, { name: e.target.value })}
                       />
                     </Field>
                     {/* Not a <Field>: its label would click the button again when the catalog closes. */}
@@ -469,7 +548,7 @@ export function FactoryLayoutEditor({
                         machineName={m.name}
                         disabled={!editable}
                         value={m.visual ?? "generic"}
-                        onChange={(visual) => patch(i, { visual })}
+                        onChange={(visual) => patch(m.id, { visual })}
                       />
                     </div>
                     <Field label="Буфер след машината · бр.">
@@ -482,9 +561,7 @@ export function FactoryLayoutEditor({
                           value={m.buffer}
                           min={1}
                           max={100000}
-                          onChange={(buffer) => {
-                            if (editable) patch(i, { buffer });
-                          }}
+                          onChange={(buffer) => patch(m.id, { buffer })}
                         />
                       )}
                     </Field>
@@ -497,7 +574,7 @@ export function FactoryLayoutEditor({
                         disabled={!editable}
                         value={equipmentMode(m)}
                         onChange={(e) => {
-                          patch(i, {
+                          patch(m.id, {
                             equipmentMode: e.target.value as "generic" | "exact",
                           });
                           if (e.target.value === "generic")
@@ -515,19 +592,32 @@ export function FactoryLayoutEditor({
                         maxLength={100}
                         value={m.manufacturer ?? ""}
                         onChange={(e) =>
-                          patch(i, { manufacturer: e.target.value })
+                          patch(m.id, { manufacturer: e.target.value })
                         }
                       />
                     </Field>
                     <Field label="Точен модел">
                       <input
                         aria-label={`Модел на машина ${i + 1}`}
+                        required={equipmentMode(m) === "exact"}
                         disabled={!editable}
                         maxLength={100}
                         value={m.model ?? ""}
-                        onChange={(e) => patch(i, { model: e.target.value })}
+                        onChange={(e) => patch(m.id, { model: e.target.value })}
                       />
                     </Field>
+                  </div>
+                  {/* An exact model does not start in the simulator without its manual. */}
+                  <Collapsible
+                    key={equipmentMode(m)}
+                    startOpen={equipmentMode(m) === "exact"}
+                    title="Ръководства и документи"
+                    hint={
+                      equipmentMode(m) === "exact"
+                        ? "За точен модел симулаторът иска качено ръководство."
+                        : "Качени от екипа и къде да търсите още."
+                    }
+                  >
                     <MachineManuals
                       workspace={workspace}
                       machine={m.id}
@@ -543,7 +633,7 @@ export function FactoryLayoutEditor({
                       manufacturer={m.manufacturer ?? ""}
                       model={m.model ?? ""}
                     />
-                  </div>
+                  </Collapsible>
                 </Disclosure>
                 <div className="machine-order-actions">
                   <button
@@ -566,16 +656,9 @@ export function FactoryLayoutEditor({
                     className="icon-button"
                     disabled={!editable || draft.machines.length <= 2}
                     aria-label={`Премахни ${m.name}`}
-                    onClick={async (e) => {
-                      await collapse(e.currentTarget.closest("li"));
-                      update({
-                        ...draft,
-                        machines: normalizeBuffers(
-                          draft.machines.filter((_, j) => i !== j),
-                        ),
-                      });
-                      setSelected(0);
-                    }}
+                    onClick={(e) =>
+                      void remove(m.id, e.currentTarget.closest("li"))
+                    }
                   >
                     <Trash2 size={15} />
                   </button>
@@ -585,22 +668,23 @@ export function FactoryLayoutEditor({
           })}
         </ol>
         {editable && draft.machines.length > 2 && (
-          <p className="micro muted">
+          <p className="micro muted several-hint">
             Shift или ⌘/Ctrl + клик върху номера избира няколко машини, които
             се местят заедно.
           </p>
         )}
         {editable && (
           <button
-            className="button subtle"
+            className="button subtle add-machine"
             disabled={draft.machines.length >= 20}
             onClick={() => {
-              update({
-                ...draft,
+              const id = `station-${crypto.randomUUID().slice(0, 8)}`;
+              update((now) => ({
+                ...now,
                 machines: normalizeBuffers([
-                  ...draft.machines,
+                  ...now.machines,
                   {
-                    id: `station-${crypto.randomUUID().slice(0, 8)}`,
+                    id,
                     name: "Нова машина",
                     visual: "generic",
                     rate: 10,
@@ -609,33 +693,55 @@ export function FactoryLayoutEditor({
                     repairMinutes: 5,
                   },
                 ]),
-              });
+              }));
               setSelected(draft.machines.length);
+              setOpened((previous) => ({ ...previous, [id]: true }));
             }}
           >
             <Plus size={15} /> Добави машина
           </button>
         )}
-        <Panel title="Ленти и транспорт между машините">
-          <Note>
-            Дължина 0 запазва досегашното предаване без транспортно закъснение.
-            При положителна дължина времето е дължина ÷ скорост, закръглено
-            нагоре до секунда. Буферът включва чакащите и пътуващите изделия.
-            Скоростта и разстоянията са ваши допускания. Лентите продължават да
-            пренасят вече подадените изделия при престой на машина.
-          </Note>
-          {draft.machines.slice(0, -1).map((m, i) => {
-            const t = m.transport ?? {
-              lengthMeters: 0,
-              speedMetersPerMinute: 30,
-              distanceMode: "manual" as const,
-            };
-            return (
-              <div className="transport-link-editor" key={m.id}>
-                <strong>
-                  {i + 1}. {m.name} → {draft.machines[i + 1].name}
-                </strong>
-                <div className="form-grid">
+        <div className="line-belts">
+          <Disclosure
+            title={
+              <>
+                Ленти и транспорт между машините{" "}
+                <small>
+                  {running ? `${running} от ${belts.length}` : "без ленти"}
+                </small>
+              </>
+            }
+            open={beltsOpen}
+            onToggle={() => setBeltsOpen((open) => !open)}
+          >
+            <p className="micro muted">
+              Дължина 0 предава изделието веднага. При лента времето е дължина ÷
+              скорост. Чакащите и пътуващите изделия са в буфера, а лентата
+              продължава и при спряла машина.
+            </p>
+            {belts.map((m, i) => {
+              const t = m.transport ?? {
+                lengthMeters: 0,
+                speedMetersPerMinute: 30,
+                distanceMode: "manual" as const,
+              };
+              return (
+                <div className="transport-link-editor" key={m.id}>
+                  <div>
+                    <strong>
+                      {i + 1}. {m.name} → {draft.machines[i + 1].name}
+                    </strong>
+                    <p className="micro muted">
+                      Транспортно време:{" "}
+                      {Number.isFinite(t.lengthMeters) &&
+                      t.speedMetersPerMinute > 0
+                        ? Math.ceil(
+                            (t.lengthMeters / t.speedMetersPerMinute) * 60,
+                          )
+                        : "—"}{" "}
+                      сек. · капацитет: {number(m.buffer)} бр.
+                    </p>
+                  </div>
                   {draft.layout === "grid" && (
                     <Field label="Определяне на дължината">
                       <select
@@ -643,7 +749,7 @@ export function FactoryLayoutEditor({
                         disabled={!editable}
                         value={t.distanceMode ?? "grid"}
                         onChange={(e) =>
-                          patch(i, {
+                          patch(m.id, {
                             transport: {
                               ...t,
                               distanceMode: e.target.value as "grid" | "manual",
@@ -656,7 +762,7 @@ export function FactoryLayoutEditor({
                       </select>
                     </Field>
                   )}
-                  <Field label="Дължина на лентата · м">
+                  <Field label="Дължина · м">
                     <Numeric
                       label={`Дължина на лента ${i + 1}`}
                       value={t.lengthMeters}
@@ -668,11 +774,11 @@ export function FactoryLayoutEditor({
                       max={1000}
                       step={0.1}
                       onChange={(v) =>
-                        patch(i, { transport: { ...t, lengthMeters: v } })
+                        patch(m.id, { transport: { ...t, lengthMeters: v } })
                       }
                     />
                   </Field>
-                  <Field label="Скорост на лентата · м/мин.">
+                  <Field label="Скорост · м/мин.">
                     <Numeric
                       label={`Скорост на лента ${i + 1}`}
                       value={t.speedMetersPerMinute}
@@ -681,24 +787,17 @@ export function FactoryLayoutEditor({
                       max={600}
                       step={1}
                       onChange={(v) =>
-                        patch(i, {
+                        patch(m.id, {
                           transport: { ...t, speedMetersPerMinute: v },
                         })
                       }
                     />
                   </Field>
                 </div>
-                <p className="micro muted">
-                  Транспортно време:{" "}
-                  {Number.isFinite(t.lengthMeters) && t.speedMetersPerMinute > 0
-                    ? Math.ceil((t.lengthMeters / t.speedMetersPerMinute) * 60)
-                    : "—"}{" "}
-                  сек. · капацитет: {m.buffer} бр.
-                </p>
-              </div>
-            );
-          })}
-        </Panel>
+              );
+            })}
+          </Disclosure>
+        </div>
         <p className="micro muted">
           Редът променя и потока в симулацията. Буферът е след съответната
           машина; последният е изход. При преместване на изходна машина навътре
@@ -706,79 +805,103 @@ export function FactoryLayoutEditor({
           без случайни откази. Настройте капацитетите и ремонтите в Scenario
           Lab.
         </p>
-        <div className="layout-save-bar">
-          <span className="micro muted">
-            {cloud
-              ? "Запазва се за екипа на тази фабрика в облака."
-              : "Запазва се за този профил в този браузър."}
-          </span>
-          <div className="button-group">
+        <div className="layout-foot">
+          <button
+            className="text-button"
+            disabled={!valid}
+            onClick={() => {
+              if (valid)
+                download(
+                  `factory.${profile.id}.json`,
+                  JSON.stringify(valid, null, 2),
+                );
+            }}
+          >
+            Изтегли конфигурацията с тази подредба · JSON
+          </button>
+          {editable && (
             <button
-              className="button subtle"
-              onClick={() => {
-                setDraft(settingsFromProfile(profile));
-                setSelected(0);
-                setError("");
-                setMessage("Незаписаните промени са отменени.");
+              className="text-button"
+              disabled={saving}
+              onClick={async () => {
+                if (
+                  cloud &&
+                  !confirmTranslated(
+                    "Да върна ли линията такава, каквато беше в началото? Сегашната подредба на екипа ще се замени.",
+                  )
+                )
+                  return;
+                setSaving(true);
+                setDraft(saved);
+                try {
+                  await onReset();
+                  setSelected(0);
+                  setMessage("Възстановена е първоначалната подредба.");
+                  setError("");
+                } catch (e) {
+                  setDraft(draft);
+                  setMessage("");
+                  setError((e as Error).message);
+                } finally {
+                  setSaving(false);
+                }
               }}
             >
-              Отмени промените
+              <RotateCcw size={14} /> Възстанови подредбата
             </button>
-            {editable && (
-              <>
-                <button
-                  className="button subtle"
-                  disabled={saving}
-                  onClick={async () => {
-                    setSaving(true);
-                    try {
-                      await onReset();
-                      setMessage("Възстановена е първоначалната подредба.");
-                      setError("");
-                    } catch (e) {
-                      setError((e as Error).message);
-                    } finally {
-                      setSaving(false);
-                    }
-                  }}
-                >
-                  <RotateCcw size={15} /> Възстанови подредбата
-                </button>
-                <button
-                  className="button primary"
-                  disabled={saving}
-                  onClick={() => void save()}
-                >
-                  <Save size={15} /> Запази подредбата
-                </button>
-              </>
-            )}
-          </div>
+          )}
         </div>
-        {message && (
-          <div role="status">
-            <Note>{message}</Note>
+        {editable && (
+          <div
+            className={`layout-save ${changed || message || error ? "asks" : ""}`}
+          >
+            <div className="layout-save-body">
+              {message && (
+                <div role="status">
+                  <Note>{message}</Note>
+                </div>
+              )}
+              {error && (
+                <div role="alert">
+                  <Note tone="error">{error}</Note>
+                </div>
+              )}
+              <div className="layout-save-bar">
+                <span className={changed ? "unsaved" : "micro muted"}>
+                  {changed
+                    ? "Имате незапазени промени"
+                    : cloud
+                      ? "Запазва се за екипа на тази фабрика в облака."
+                      : "Запазва се за този профил в този браузър."}
+                </span>
+                <div className="button-group">
+                  {changed && (
+                    <button
+                      className="button subtle"
+                      disabled={saving}
+                      onClick={() => {
+                        setDraft(saved);
+                        setSelected(0);
+                        setError("");
+                        setMessage("Незаписаните промени са отменени.");
+                      }}
+                    >
+                      Отмени промените
+                    </button>
+                  )}
+                  <button
+                    className="button primary"
+                    disabled={saving}
+                    onClick={() => void save()}
+                  >
+                    <Save size={15} /> Запази подредбата
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         )}
-        {error && (
-          <div role="alert">
-            <Note tone="error">{error}</Note>
-          </div>
-        )}
-        <button
-          className="text-button"
-          disabled={!valid}
-          onClick={() => {
-            if (valid)
-              download(
-                `factory.${profile.id}.json`,
-                JSON.stringify(valid, null, 2),
-              );
-          }}
-        >
-          Изтегли конфигурацията с тази подредба · JSON
-        </button>
       </Panel>
-    </>
+    </div>
   );
 }

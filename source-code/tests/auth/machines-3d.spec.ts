@@ -55,7 +55,7 @@ test("the 3D view shows the models and still selects machines", async ({ page })
   await page.getByRole("button", { name: "3D", exact: true }).click();
   // Several test browsers drawing at once without a graphics card can take seconds.
   await expect(page.locator(".scene3d-world.with-models")).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator(".scene3d-models canvas")).toHaveCount(1);
+  await expect(page.locator(".scene3d-models canvas")).toHaveCount(1, { timeout: 20_000 });
   const machine = page.locator(".scene3d-machine").nth(3);
   await machine.click();
   await expect(machine).toHaveAttribute("aria-pressed", "true");

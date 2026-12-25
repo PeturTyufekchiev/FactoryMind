@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
-import { mockOperator } from "./fixtures";
+import { mockOperator, workspaceIds } from "./fixtures";
+import { clayFactory } from "../../src/domain/factories";
 import { mockMaintenance } from "./maintenance-fixture";
 
 test("ready Heavy Clay scenario validates, compares, writes config and result under RLS owner and reloads into its list", async ({
@@ -122,4 +123,35 @@ test("machine passport shows manufacturer search links beside protected PDF uplo
     page.getByRole("button", { name: "Преглед PDF", exact: true }),
   ).toHaveCount(0);
   await expect(page.getByLabel(/Ръководство за/)).toBeEnabled();
+});
+
+test("an operator sees by name who shared a scenario", async ({ page }) => {
+  await mockOperator(page, "operator");
+  const colleague = "00000000-0000-4000-a000-000000000077";
+  await page.route("**/rest/v1/simulation_scenarios*", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "00000000-0000-4000-e000-000000000041",
+          name: "Две преси",
+          configuration: { ...clayFactory.baseline, factoryId: "heavy-clay" },
+          owner_id: colleague,
+          shared: true,
+          workspace_id: workspaceIds["heavy-clay"],
+          created_at: "2026-11-26T09:00:00Z",
+        },
+      ],
+    }),
+  );
+  // As on the server: the full member list is for administrators, the names are for every member.
+  await page.route("**/rest/v1/rpc/list_business_members", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.route("**/rest/v1/rpc/maintenance_team", (route) =>
+    route.fulfill({ json: [{ user_id: colleague, display_name: "Мария Иванова" }] }),
+  );
+  await page.goto("/#scenarios");
+  await expect(
+    page.locator(".scenario-row").filter({ hasText: "Две преси" }),
+  ).toContainText("Мария Иванова");
 });

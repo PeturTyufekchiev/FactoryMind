@@ -33,9 +33,9 @@ export function DataGuide({ folded = false }: { folded?: boolean }) {
   const guide = (
     <>
       <p className="muted">
-        За всеки период качвате два файла: смените с ефективността (OEE) и престоите. Периодът
-        „Преди“ е основата; „След“ е по желание и служи за сравнение след
-        подобрение.
+        Файлът със смените за период „Преди“ е задължителен. Престоите са по
+        желание, но без тях няма причини за спиранията. Периодът „След“ служи
+        за сравнение след подобрение.
       </p>
       <div className="guide-flow" aria-label="Преди и след подобрение">
         <PeriodBox title="Преди" hint="Основен период" />
@@ -46,7 +46,7 @@ export function DataGuide({ folded = false }: { folded?: boolean }) {
         </div>
         <PeriodBox title="След" hint="Сравнителен период · по желание" />
       </div>
-      <div className="segmented" role="tablist" aria-label="Вид файл">
+      <div className="segmented guide-kinds" role="tablist" aria-label="Вид файл">
         <button
           role="tab"
           aria-selected={kind === "oee"}
@@ -86,6 +86,7 @@ export function DataGuide({ folded = false }: { folded?: boolean }) {
                 </td>
                 <td>{column.meaning}</td>
                 <td>
+                  <span className="guide-example">Пример:</span>{" "}
                   <code>{column.example}</code>
                 </td>
               </tr>

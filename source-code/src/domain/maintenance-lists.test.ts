@@ -113,6 +113,21 @@ it("rings for everyone when a breakdown happens, not when an old one is written 
   ]);
 });
 
+it("does not call a finished service overdue, and still reminds of the next one", async () => {
+  const titles = async (data: object) => {
+    await db.query("delete from maintenance_notifications");
+    await db.query("update asset_passports set data=$2::jsonb where id=$1", [asset, JSON.stringify(data)]);
+    await db.query("select refresh_maintenance_alerts($1)", [company]);
+    const { rows } = await db.query<{ title: string }>("select title from maintenance_notifications where category='service' and asset_id=$1", [asset]);
+    return rows.map((r) => r.title.split("профилактика ")[1]);
+  };
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  expect(await titles({ nextService: day(-5) })).toEqual([day(-5)]);
+  expect(await titles({ nextService: day(-5), lastServiceDate: day(-2) })).toEqual([]);
+  expect(await titles({ nextService: day(-5), lastServiceDate: day(-2), serviceDays: 9 })).toEqual([day(7)]);
+  expect(await titles({ nextService: day(3), lastServiceDate: day(-2), serviceDays: 9 })).toEqual([day(3)]);
+});
+
 it("covers every action the page can send", () => {
   const folder = "src/components/maintenance/";
   const sent = readdirSync(folder).flatMap((file) =>
@@ -130,4 +145,40 @@ it("finds the company of every row in one way only, as the server's join syntax 
       : await one("select count(*)::int from pg_attribute where attrelid=$1::regclass and attname='workspace_id'", [table]);
     expect([table, ways]).toEqual([table, 1]);
   }
+});
+
+it("keeps a stopped company as it was when its owner applies again", async () => {
+  const owner = "00000000-0000-4000-a000-000000000009",
+    as = (sub: string) => db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify({ sub })]),
+    apply = (profile: object) => one<string>("select create_owned_workspace($1::jsonb)", [JSON.stringify(profile)]),
+    application = async () => (await db.query<{ status: string; note: string }>("select status,note from my_workspace_application()")).rows[0],
+    id = `firm-${owner.replaceAll("-", "")}`,
+    profile = JSON.parse(readFileSync("src/generated/factory.lumos-led.json", "utf8"));
+  const working = { ...profile, id, source: { ...profile.source, kind: "user" }, baseline: { ...profile.baseline, factoryId: id } },
+    starter = { ...working, name: "Начало", baseline: { ...working.baseline, machines: working.baseline.machines.slice(0, 2) } };
+  await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'owner@example.invalid',now())", [owner]);
+  await db.query("insert into platform_owners(user_id) values($1)", [boss]);
+  await as(owner);
+  const firm = await apply(starter);
+  const count = () => one<number>("select count(*)::int from asset_passports where workspace_id=$1 and active", [firm]);
+
+  // Refused before it was ever used: what is sent next replaces it.
+  await as(boss);
+  await db.query("select review_workspace($1,false,'Кое производство?')", [firm]);
+  await as(owner);
+  expect(await application()).toEqual({ status: "rejected", note: "Кое производство?" });
+  await apply(working);
+  expect(await count()).toBe(working.baseline.machines.length);
+
+  // Used and then stopped: the machines, their history and the settings stay.
+  await as(boss);
+  await db.query("select review_workspace($1,true)", [firm]);
+  await db.query("select platform_suspend_workspace($1,'Неплатен период')", [firm]);
+  await as(owner);
+  expect(await application()).toEqual({ status: "suspended", note: "Неплатен период" });
+  await apply(starter);
+  expect(await count()).toBe(working.baseline.machines.length);
+  expect(await one("select profile->>'name' from business_workspaces where id=$1", [firm])).toBe(working.name);
+  expect(await application()).toEqual({ status: "pending", note: null });
+  await as(boss);
 });

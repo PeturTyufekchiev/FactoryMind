@@ -31,6 +31,20 @@ test("verified data, dataset switching and empty date filters", async ({
       ),
     )
     .toBeLessThanOrEqual(1);
+  // The three losses close the ring exactly where the good part ends, the biggest one first.
+  const arcs = await page.locator(".pulse-loss").evaluateAll((all) =>
+    all.map((arc) => ({
+      size: parseFloat(arc.getAttribute("stroke-dasharray")!),
+      start: -parseFloat(arc.getAttribute("stroke-dashoffset")!),
+    })),
+  );
+  const ring = 2 * Math.PI * 52,
+    end = arcs[2].start + arcs[2].size;
+  expect(arcs).toHaveLength(3);
+  expect(arcs[0].size).toBeGreaterThanOrEqual(arcs[1].size);
+  expect(arcs[1].size).toBeGreaterThanOrEqual(arcs[2].size);
+  expect(arcs[0].start / ring).toBeCloseTo(0.643, 1);
+  expect(Math.abs(end - ring)).toBeLessThan(0.1);
   // The chart and the filters wait behind one button.
   await expect(page.locator(".recharts-area-curve")).toHaveCount(0);
   await page.getByRole("button", { name: "Виж подробно", exact: true }).click();
@@ -88,6 +102,17 @@ test("scenario comparison, invalid values and local persistence", async ({
   await expect(
     page.getByRole("heading", { name: "Базов срещу алтернативен сценарий" }),
   ).toBeVisible();
+  await expect(page.getByText("Без промяна в годната продукция")).toBeVisible();
+  // The ranking comes into view, its best row is marked and its values can be tried.
+  await page.getByRole("button", { name: /^Оцени \d+ варианта$/ }).click();
+  await expect(page.getByRole("heading", { name: /^Класация/ })).toBeInViewport();
+  await expect(page.locator("tr.best .success-text").first()).toHaveText(/^\+\d/);
+  await page.locator("tr.best").getByRole("button", { name: "Зареди" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Параметри на експеримента" }),
+  ).toBeInViewport();
+  await page.getByRole("button", { name: "Сравни сценария" }).click();
+  await expect(page.getByText("Повече годна продукция")).toBeInViewport();
   await page.getByLabel("Планирано време", { exact: true }).fill("0");
   await page.getByRole("button", { name: "Сравни сценария" }).click();
   await expect(
@@ -102,9 +127,18 @@ test("scenario comparison, invalid values and local persistence", async ({
   ).toBeVisible();
   await page.reload();
   await navigate(page, "Scenario Lab");
-  await expect(
-    page.locator(".scenario-row-name").filter({ hasText: "Моят сценарий" }),
-  ).toBeVisible();
+  const kept = page
+    .locator(".scenario-row-name")
+    .filter({ hasText: "Моят сценарий" });
+  await expect(kept).toBeVisible();
+  // One press does not throw it away: the question can be refused.
+  const bin = page.getByRole("button", { name: "Изтрий Моят сценарий" });
+  page.once("dialog", (d) => void d.dismiss());
+  await bin.click();
+  await expect(kept).toBeVisible();
+  page.once("dialog", (d) => void d.accept());
+  await bin.click();
+  await expect(kept).toHaveCount(0);
 });
 test("admin functions are unavailable in reference mode and layout fits viewport", async ({
   page,

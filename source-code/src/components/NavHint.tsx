@@ -6,6 +6,7 @@ import {
   type PointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { cssBox, pageZoom } from "../lib/page-zoom";
 
 /** How long the pointer must rest on a collapsed menu icon before its hint unfolds. */
 const HOLD_MS = 450;
@@ -51,11 +52,11 @@ export function useNavHint(enabled: boolean) {
   }, [tip]);
   const show = (el: Element, name: string, hint: string, active: boolean) => {
     window.clearTimeout(timer.current);
-    const r = el.getBoundingClientRect();
+    const r = cssBox(el);
     // Keep the card on screen for the icons at the very top and bottom.
     const top = Math.min(
       Math.max(r.top + r.height / 2, 44),
-      window.innerHeight - 44,
+      window.innerHeight / pageZoom() - 44,
     );
     open.current = true;
     setTip({ name, hint, active, top, left: r.right + 14, leaving: false });
@@ -98,8 +99,9 @@ export function useNavHint(enabled: boolean) {
       <div
         role="tooltip"
         className={`nav-hint${tip.leaving ? " leaving" : ""}`}
-        // Positioned with transform only, so gliding between icons never triggers layout.
-        style={{ transform: `translate(${tip.left}px, ${tip.top}px)` }}
+        // Moved without layout. `translate` comes before `scale`, so the card unfolds
+        // in its place; inside `transform` the unfolding would shrink the distance too.
+        style={{ translate: `${tip.left}px calc(${tip.top}px - 50%)` }}
       >
         <div className="nav-hint-body" key={tip.name}>
           <strong>

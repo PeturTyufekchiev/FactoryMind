@@ -9,10 +9,13 @@ import {
   unknownLocation,
   type LossKind,
 } from "../domain/analytics";
-import { locationLabel } from "./HistoricalPages";
+import { useFactory } from "../lib/factory-context";
+import { stopPlace } from "./HistoricalPages";
 import { number, percent } from "./ui";
 
 const RING = 2 * Math.PI * 52;
+/** The air between two parts of the ring. */
+const GAP = 2;
 const LABELS: Record<LossKind, string> = {
   stops: "Престой",
   speed: "Бавна работа",
@@ -34,10 +37,21 @@ export function FactoryPulse({
   canAddStops: boolean;
   onNavigate: (page: string) => void;
 }) {
+  const factory = useFactory();
   const m = metrics(shifts);
   const oee = m.meanOee;
   const parts = losses(shifts);
   const worst = parts[0]?.share >= 0.005 ? parts[0].kind : null;
+  // On the ring the losses share exactly what is missing to the full circle.
+  const lost = parts.reduce((sum, part) => sum + part.share, 0),
+    missing = 1 - Math.min(1, Math.max(0, oee ?? 0));
+  let from = 1 - missing;
+  const arcs = parts.map((part) => {
+    const size = lost ? (part.share / lost) * missing : 0,
+      start = from;
+    from += size;
+    return { kind: part.kind, start, size };
+  });
   const { causes, locations } = diagnostics(stops);
   const cause = causes[0];
   const machine = locations.find((l) => l.name !== unknownLocation);
@@ -52,16 +66,17 @@ export function FactoryPulse({
     stops: {
       text: (
         <>
-          Линията е стояла {number(m.unplannedStops / 3600, 1)} ч.{" "}
+          {/* The full stop is its own piece: English writes "h" and "min" without one. */}
+          Линията е стояла {number(m.unplannedStops / 3600, 1)} ч{". "}
           {cause && (
             <>
-              Главна причина: {cause.name}, {number(cause.minutes)} мин.{" "}
+              Главна причина: {cause.name}, {number(cause.minutes)} мин{". "}
             </>
           )}
           {machine ? (
             <>
-              Най-дълго е спирало: {locationLabel(machine.name)},{" "}
-              {number(machine.minutes)} мин. Започнете оттам.
+              Най-дълго е спирало: {stopPlace(factory, machine.name)},{" "}
+              {number(machine.minutes)} мин{". "}Започнете оттам.
             </>
           ) : (
             !cause &&
@@ -106,6 +121,21 @@ export function FactoryPulse({
             }
             transform="rotate(-90 60 60)"
           />
+          {worst &&
+            arcs.map((arc, rank) => (
+              <circle
+                key={arc.kind}
+                cx="60"
+                cy="60"
+                r="52"
+                className="pulse-loss"
+                data-rank={rank}
+                style={{ "--rank": rank } as CSSProperties}
+                strokeDasharray={`${Math.max(0, arc.size * RING - GAP)} ${RING}`}
+                strokeDashoffset={-(arc.start * RING + GAP)}
+                transform="rotate(-90 60 60)"
+              />
+            ))}
         </svg>
         <div>
           <strong>{oee === null ? "—" : percent(oee)}</strong>
@@ -140,7 +170,11 @@ export function FactoryPulse({
         <div className="pulse-parts">
           <small>Загуби от планираното време</small>
           {parts.map((part, index) => (
-            <div key={part.kind} className={part.kind === worst ? "worst" : ""}>
+            <div
+              key={part.kind}
+              className={part.kind === worst ? "worst" : ""}
+              data-rank={worst ? index : undefined}
+            >
               <span>{LABELS[part.kind]}</span>
               <i>
                 <b

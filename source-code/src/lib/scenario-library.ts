@@ -93,9 +93,9 @@ export async function fetchScenarioLibrary(): Promise<LibraryScenario[]> {
   }));
 }
 
-/** Names of the workspace members, for the "shared by" line. */
+/** Names of the workspace members, for the "shared by" line. `list_business_members` answers only administrators. */
 export async function fetchAuthorNames(workspaceId: string) {
-  const { data, error } = await client().rpc("list_business_members", {
+  const { data, error } = await client().rpc("maintenance_team", {
     p_workspace: workspaceId,
   });
   if (error) return new Map<string, string>();

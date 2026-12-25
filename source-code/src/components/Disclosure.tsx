@@ -6,7 +6,7 @@ export function Disclosure({
   onToggle,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   open: boolean;
   onToggle: () => void;
   children: ReactNode;

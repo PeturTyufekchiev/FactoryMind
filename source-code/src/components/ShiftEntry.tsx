@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CalendarX2, ChevronDown } from "lucide-react";
 import type { OpenBusiness } from "../lib/businesses";
-import { confirmTranslated } from "../i18n/translate";
+import { confirmTranslated, uiLocale } from "../i18n/translate";
 import {
   evaluateShift,
   nameOf,
@@ -16,6 +16,7 @@ import { Collapsible, Field, NumberInput } from "./ManualEntry";
 import { SpokenNumbers } from "./SpokenNumbers";
 import { locationLabel, PageHeading } from "./HistoricalPages";
 import { Note, Panel, percent } from "./ui";
+import { Unfold } from "./Unfold";
 
 const day = (iso: string) => iso.split("-").reverse().join(".");
 
@@ -33,6 +34,7 @@ export function MissingShifts({
   return (
     <section className="missing-shifts" aria-label="Невъведени смени">
       <strong>
+        <CalendarX2 size={20} aria-hidden="true" />
         {shifts.length === 1
           ? "Една смяна не е въведена"
           : `${shifts.length} смени не са въведени`}
@@ -112,8 +114,10 @@ export function ShiftEntry({
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
   // After a save, here or by a colleague, an untouched form offers the next shift.
+  const offered = useRef(shift);
   useEffect(() => {
-    if (shift.total === null && scrap === null) setShift(openingShift(saved));
+    if (shift === offered.current && scrap === null)
+      setShift((offered.current = openingShift(saved)));
   }, [saved, round]);
   useEffect(() => {
     if (wanted) setShift((s) => ({ ...s, ...wanted }));
@@ -165,10 +169,12 @@ export function ShiftEntry({
       }
       setMessage(
         added
-          ? `Записано: ${title} · ${shift.total!.toLocaleString("bg-BG")} бр. · ефективност ${percent(r.values.oee)}`
+          ? `Записано: ${title} · ${shift.total!.toLocaleString(uiLocale())} бр. · ефективност ${percent(r.values.oee)}`
           : "Тази смяна вече е записана със същите числа. Нищо не е добавено.",
       );
-      setShift({ ...shift, total: null, unplannedStopMinutes: null });
+      setShift(
+        (offered.current = { ...shift, total: null, unplannedStopMinutes: null }),
+      );
       setScrap(null);
       setStop({ reason: "", machine: "" });
       setRound(round + 1);
@@ -202,13 +208,13 @@ export function ShiftEntry({
               <strong>{title}</strong>
               {shift.plannedMinutes !== null && shift.speed !== null && (
                 <small>
-                  {`${shift.plannedMinutes} мин. · ${shift.speed.toLocaleString("bg-BG")} бр./мин.`}
+                  {`${shift.plannedMinutes} мин. · ${shift.speed.toLocaleString(uiLocale())} бр./мин.`}
                 </small>
               )}
             </span>
             Промени <ChevronDown size={14} />
           </button>
-          {details && (
+          <Unfold open={details}>
             <div className="entry-grid">
               <Field
                 label="Дата"
@@ -263,7 +269,7 @@ export function ShiftEntry({
                 />
               </Field>
             </div>
-          )}
+          </Unfold>
           {/* The number fields keep their own text; a new key shows what was heard. */}
           <div className="entry-grid shift-numbers" key={heard}>
             <Field

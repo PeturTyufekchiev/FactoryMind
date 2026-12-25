@@ -237,6 +237,10 @@ export const paletteVariables = [
   "--theme-button",
   "--green",
   "--amber",
+  "--good",
+  "--warn",
+  "--warn-fill",
+  "--bad",
 ] as const;
 export function validHex(value: unknown): value is string {
   return typeof value === "string" && /^#[a-f\d]{6}$/i.test(value);
@@ -278,6 +282,14 @@ export function paletteError(p: Palette) {
     return "Акцентът трябва да има контраст поне 4.5:1 спрямо фона, картите и менюто.";
   return "";
 }
+/**
+ * What good, warning and bad look like on a dark and on a light ground; the same as in motion.css.
+ * A palette of one's own may be dark under the light theme, so its colours decide and not the theme.
+ */
+const stateColors = {
+  dark: { "--good": "#4fd08b", "--warn": "#f5b84b", "--warn-fill": "#f5b84b", "--bad": "#ff8f86" },
+  light: { "--good": "#14693f", "--warn": "#7d5000", "--warn-fill": "#bf7600", "--bad": "#a8231b" },
+};
 export function paletteTokens(p: Palette) {
   const button =
     contrast(p.accent, "#101010") >= contrast(p.accent, "#ffffff")
@@ -298,6 +310,7 @@ export function paletteTokens(p: Palette) {
     "--theme-button": button,
     "--green": p.accent,
     "--amber": p.text,
+    ...stateColors[luminance(p.text) < luminance(p.background) ? "light" : "dark"],
   };
 }
 export function readCustomPalette(owner?: string, workspace?: string): Palette {

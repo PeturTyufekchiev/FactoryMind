@@ -79,6 +79,7 @@ for (const mobile of [false, true])
         .getByRole("button", { name: /Настрой подредбата на линията/ })
         .click();
       await expect(page.locator("#factory-layout")).toBeFocused();
+      page.once("dialog", (question) => question.accept());
       await page
         .locator("#factory-layout")
         .getByRole("button", { name: "Възстанови подредбата", exact: true })

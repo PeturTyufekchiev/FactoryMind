@@ -18,6 +18,10 @@ test("appearance persists and machine models survive a saved layout", async ({
     .getByLabel("Производител на машина 1", { exact: true })
     .fill("Тестов производител");
   await page.getByLabel("Модел на машина 1", { exact: true }).fill("TEST-100");
+  await page
+    .getByRole("button", { name: /^Ръководства и документи/ })
+    .first()
+    .click();
   await expect(
     page
       .locator(".machine-resources")

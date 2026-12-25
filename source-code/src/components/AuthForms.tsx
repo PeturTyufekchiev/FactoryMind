@@ -1,20 +1,19 @@
+import { useMedia } from "../lib/use-media";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-} from "react";
-import type { User } from "@supabase/supabase-js";
+  isAuthRetryableFetchError,
+  type AuthError,
+  type User,
+} from "@supabase/supabase-js";
 import { Factory, LockKeyhole, LoaderCircle } from "lucide-react";
 import { showOnyx } from "../domain/appearance";
 import { prefersReducedMotion } from "../lib/motion";
 import { rateLimitSnapshot } from "../lib/auth-rate-limit";
 import { SignupRateLimit, useSignupRateLimit } from "./SignupRateLimit";
 import { Field, Note, Panel } from "./ui";
-import { supabase } from "../lib/auth";
+import { checkPassword, supabase } from "../lib/auth";
 import { LegalLink } from "./Legal";
-import { PasswordResetRequest } from "./SecurityForms";
+import { NO_CONNECTION, PasswordResetRequest } from "./SecurityForms";
 import { LEAKED_PASSWORD_MESSAGE, isPasswordLeaked } from "../lib/pwned-password";
 import {
   MIN_PASSWORD_LENGTH,
@@ -23,6 +22,9 @@ import {
 } from "../domain/password";
 import { LEGAL_PAGES, TERMS_VERSION } from "../domain/terms";
 import { PasswordChecklist, PasswordInput } from "./PasswordFields";
+
+export const FACTORY_CODE =
+  "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
 export function Brand() {
   return (
@@ -38,10 +40,11 @@ export function Brand() {
   );
 }
 function authFailure(
-  code: string | undefined,
+  error: AuthError,
   action: "login" | "signup" | "password",
-  detail?: string,
+  code = error.code,
 ) {
+  if (isAuthRetryableFetchError(error)) return NO_CONNECTION;
   if (code === "weak_password") return WEAK_PASSWORD_MESSAGE;
   if (code === "same_password")
     return "Новата парола трябва да е различна от текущата.";
@@ -57,7 +60,7 @@ function authFailure(
     action === "signup" &&
     (code === "user_already_exists" ||
       code === "email_exists" ||
-      /user already registered|already exists/i.test(detail ?? ""))
+      /user already registered|already exists/i.test(error.message))
   )
     return "Този имейл вече има профил. Изберете „Вход“ и използвайте съществуващата парола.";
   if (action === "login")
@@ -68,11 +71,6 @@ function authFailure(
 }
 /** From this width the line stands on its own panel, whose colour is baked into the wide film. */
 const WIDE = "(min-width: 901px)";
-const onWideChange = (changed: () => void) => {
-  const media = window.matchMedia(WIDE);
-  media.addEventListener("change", changed);
-  return () => media.removeEventListener("change", changed);
-};
 export function Login({
   error,
   user,
@@ -83,10 +81,7 @@ export function Login({
   onLogout: () => void;
 }) {
   const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
-  const wide = useSyncExternalStore(
-    onWideChange,
-    () => window.matchMedia(WIDE).matches,
-  );
+  const wide = useMedia(WIDE);
   const film = `/machines/login-line-run${wide ? "" : "-small"}.mp4`;
   const [email, setEmail] = useState(""),
     [name, setName] = useState(""),
@@ -166,14 +161,14 @@ export function Login({
         if (error) {
           setError(
             authFailure(
+              error,
+              "signup",
               error.code ??
                 (error.status === 429
                   ? rateLimitSnapshot()?.kind === "email"
                     ? "over_email_send_rate_limit"
                     : "over_request_rate_limit"
                   : undefined),
-              "signup",
-              error.message,
             ),
           );
           return;
@@ -182,11 +177,15 @@ export function Login({
         // With a session the app opens by itself, on the page for the role.
         if (data.session) return;
         if (data.user && !data.user.email_confirmed_at) {
+          switchMode("login");
           setUnconfirmed(email.trim());
           setMessage(
             "Изпратихме писмо за потвърждение. Отворете линка в него, после влезте с имейла и паролата си.",
           );
-        } else setMessage("Профилът е създаден. Влезте с имейла и паролата си.");
+        } else {
+          switchMode("login");
+          setMessage("Профилът е създаден. Влезте с имейла и паролата си.");
+        }
       } else {
         // Existing short passwords must remain usable so their owner can sign in and replace them.
         const { error } = await supabase.auth.signInWithPassword({
@@ -195,11 +194,11 @@ export function Login({
         });
         if (error) {
           if (error.code === "email_not_confirmed") setUnconfirmed(email.trim());
-          setError(authFailure(error.code, "login"));
+          setError(authFailure(error, "login"));
         }
       }
     } catch {
-      setError("Няма връзка със сървъра. Опитайте отново.");
+      setError(NO_CONNECTION);
     } finally {
       setBusy(false);
     }
@@ -208,17 +207,18 @@ export function Login({
     if (!supabase || !unconfirmed || busy) return;
     setBusy(true);
     setError("");
+    setMessage("");
     try {
       const { error } = await supabase.auth.resend({
         type: "signup",
         email: unconfirmed,
         options: { emailRedirectTo: window.location.origin },
       });
-      if (error) setError(authFailure(error.code, "signup", error.message));
+      if (error) setError(authFailure(error, "signup"));
       else
         setMessage("Изпратихме ново писмо. Проверете и папката за спам.");
     } catch {
-      setError("Няма връзка със сървъра. Опитайте отново.");
+      setError(NO_CONNECTION);
     } finally {
       setBusy(false);
     }
@@ -345,8 +345,9 @@ export function Login({
                         <input
                           value={workspaceCode}
                           required
-                          pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-                          onChange={(e) => setWorkspaceCode(e.target.value)}
+                          pattern={FACTORY_CODE}
+                          title="Кодът има 36 знака с тиретата. Копирайте го целия от писмото или от „Екип“."
+                          onChange={(e) => setWorkspaceCode(e.target.value.trim())}
                         />
                       </Field>
                     )}
@@ -481,13 +482,12 @@ export function PasswordChangeForm() {
         return;
       }
       // Reauthenticate even when Supabase's optional current-password setting is disabled.
-      const { error: reauthError } = await supabase.auth.signInWithPassword({
-        email: user.email,
-        password: current,
-      });
-      if (reauthError) {
+      const wrong = await checkPassword(user.email, current);
+      if (wrong) {
         setError(
-          "Текущата парола е неправилна или входът е временно недостъпен.",
+          isAuthRetryableFetchError(wrong)
+            ? NO_CONNECTION
+            : "Текущата парола е неправилна или входът е временно недостъпен.",
         );
         return;
       }
@@ -500,7 +500,7 @@ export function PasswordChangeForm() {
         current_password: current,
       });
       if (error) {
-        setError(authFailure(error.code, "password"));
+        setError(authFailure(error, "password"));
         return;
       }
       setCurrent("");
@@ -510,7 +510,7 @@ export function PasswordChangeForm() {
         "Паролата е сменена успешно. При следващ вход използвайте новата парола.",
       );
     } catch {
-      setError("Няма връзка със сървъра. Опитайте отново.");
+      setError(NO_CONNECTION);
     } finally {
       setBusy(false);
     }

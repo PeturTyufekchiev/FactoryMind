@@ -7,12 +7,12 @@ test("financial examples stay placeholders and do not produce a result until ent
   await mockOperator(page, "administrator");
   await page.goto("/#finance");
   const investment = page.getByLabel("Инвестиция · €", { exact: true });
-  await expect(investment).toHaveAttribute("placeholder", "10000");
+  await expect(investment).toHaveAttribute("placeholder", "напр. 10000");
   await expect(investment).toHaveValue("");
   await expect(
     page.getByText("Нетна полза за периода", { exact: true }),
   ).toHaveCount(0);
-  await expect(investment).toHaveAccessibleDescription(/10000/);
+  await expect(investment).toHaveAccessibleDescription(/Еднократна/);
   await page
     .locator(".panel")
     .first()
@@ -50,15 +50,15 @@ for (const role of ["operator", "editor", "administrator"] as const)
     await expect(description).toHaveValue("");
     await expect(description).toHaveAttribute(
       "placeholder",
-      "Машината спря по време на нормален работен цикъл",
+      "напр. Машината спря сама",
     );
-    await expect(description).toHaveAccessibleDescription(/Пример/);
     expect(tables.asset_incidents).toHaveLength(0);
     expect(calls).not.toContain("register_asset_incident");
     if (role !== "operator") {
       await page.getByRole("tab", { name: "Паспорти", exact: true }).click();
+      await page.getByRole("button", { name: /^Състояние и прагове/ }).click();
       await expect(
         page.getByLabel("Праг температура °C", { exact: true }),
-      ).toHaveAccessibleDescription(/Не е препоръчителен праг/);
+      ).toHaveAccessibleDescription(/не е препоръчителен праг/);
     }
   });

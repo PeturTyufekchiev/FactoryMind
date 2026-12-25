@@ -33,10 +33,12 @@ import {
   type BusinessFiles,
   type FileSlot,
 } from "../domain/onboarding";
+import { csvText } from "../domain/data";
 import {
   layoutOptions,
   moveMachine,
   normalizeBuffers,
+  settingsFromProfile,
 } from "../domain/layout";
 import {
   validateFactoryProfile,
@@ -102,7 +104,8 @@ export function BusinessWizard({
   useEffect(() => {
     root.current?.querySelector(".wizard-body")?.scrollTo({ top: 0 });
   }, [step]);
-  const lastValid = useRef<FactoryProfile | null>(null);
+  const lastValid = useRef<FactoryProfile | null>(null),
+    proposed = useRef("");
   if (profile) {
     try {
       validateFactoryProfile(profile);
@@ -155,12 +158,11 @@ export function BusinessWizard({
         throw Error(
           "Изберете CSV, а не Excel файл. Експортирайте Excel като CSV UTF-8.",
         );
-      const text = await file.text();
+      const text = await csvText(file);
       setFiles((previous) => ({
         ...previous,
         [slot]: { name: file.name, text },
       }));
-      setProfile(null);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -180,15 +182,29 @@ export function BusinessWizard({
               : files;
         parseBusinessFiles(selectedFiles);
         setFiles(selectedFiles);
-        setProfile(
-          buildBusinessProfile({
+        const built = buildBusinessProfile({
             id,
             name,
             product,
             templateId,
             files: mode === "upload" ? selectedFiles : undefined,
           }),
+          machines = JSON.stringify(built.baseline.machines);
+        // The same machines as last time: what was named and ordered stays.
+        setProfile(
+          profile && machines === proposed.current
+            ? {
+                ...built,
+                layout: profile.layout,
+                productVisual: profile.productVisual,
+                baseline: {
+                  ...built.baseline,
+                  machines: profile.baseline.machines,
+                },
+              }
+            : built,
         );
+        proposed.current = machines;
       }
       if (step === 3) {
         if (!profile) throw Error("Първо проверете файловете.");
@@ -197,7 +213,10 @@ export function BusinessWizard({
       if (step === 4) {
         if (!profile || !confirmed)
           throw Error("Потвърдете, че сте проверили данните и допусканията.");
-        await onCreate(profile, files);
+        await onCreate(
+          { ...profile, initialLayout: settingsFromProfile(profile) },
+          files,
+        );
         return;
       }
       setDir("forward");
@@ -262,7 +281,7 @@ export function BusinessWizard({
           <span className="wizard-symbol">
             <Factory size={25} />
           </span>
-          <span className="eyebrow">FACTORYMIND SETUP</span>
+          <span className="eyebrow">Нова фабрика</span>
           <h2 id="wizard-title">
             Вашата фабрика.
             <br />
@@ -429,7 +448,7 @@ export function BusinessWizard({
                     <FileSpreadsheet size={30} />
                     <h4>{template.profile.name}</h4>
                     <p>{template.profile.source.attribution}</p>
-                    <span className="badge amber">
+                    <span className="badge">
                       {template.profile.source.label}
                     </span>
                     <p className="micro">
@@ -467,10 +486,7 @@ export function BusinessWizard({
                         type="button"
                         className={entry === "manual" ? "selected" : ""}
                         aria-pressed={entry === "manual"}
-                        onClick={() => {
-                          setEntry("manual");
-                          setProfile(null);
-                        }}
+                        onClick={() => setEntry("manual")}
                       >
                         <PenLine size={20} />
                         <strong>Попълни тук</strong>
@@ -484,10 +500,7 @@ export function BusinessWizard({
                         type="button"
                         className={entry === "file" ? "selected" : ""}
                         aria-pressed={entry === "file"}
-                        onClick={() => {
-                          setEntry("file");
-                          setProfile(null);
-                        }}
+                        onClick={() => setEntry("file")}
                       >
                         <UploadCloud size={20} />
                         <strong>Качи CSV</strong>
@@ -498,20 +511,14 @@ export function BusinessWizard({
                       <PeriodEntry
                         periods={manualPeriods}
                         product={product}
-                        onChange={(p) => {
-                          setManualPeriods(p);
-                          setProfile(null);
-                        }}
+                        onChange={setManualPeriods}
                       />
                     ) : (
                     <>
                     <button
                       type="button"
                       className="entry-switch"
-                      onClick={() => {
-                        setEntry("manual");
-                        setProfile(null);
-                      }}
+                      onClick={() => setEntry("manual")}
                     >
                       <PenLine size={14} /> Нямаш файл? Попълни данните
                       направо тук →

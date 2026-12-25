@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { KeyRound, LogOut, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
-import type { User } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type User } from "@supabase/supabase-js";
 import { supabase } from "../lib/auth";
+import { confirmTranslated } from "../i18n/translate";
 import {
   LEAKED_PASSWORD_MESSAGE,
   isPasswordLeaked,
@@ -12,7 +13,7 @@ import { unlock } from "../lib/achievements";
 import { PasswordChecklist, PasswordInput } from "./PasswordFields";
 
 const CODE_PATTERN = /^\d{6}$/;
-const NO_CONNECTION = "Няма връзка със сървъра. Опитайте отново.";
+export const NO_CONNECTION = "Няма връзка със сървъра. Опитайте отново.";
 
 function cleanCode(value: string) {
   return value.replace(/\D/g, "").slice(0, 6);
@@ -44,6 +45,7 @@ export function PasswordResetRequest({
       // The same answer whether or not the address has a profile.
       if (error && error.status === 429)
         setError("Твърде много заявки. Изчакайте малко и опитайте отново.");
+      else if (isAuthRetryableFetchError(error)) setError(NO_CONNECTION);
       else setSent(true);
     } catch {
       setError(NO_CONNECTION);
@@ -76,7 +78,11 @@ export function PasswordResetRequest({
               onChange={(e) => setEmail(e.target.value)}
             />
           </Field>
-          {error && <Note tone="error">{error}</Note>}
+          {error && (
+            <div role="alert">
+              <Note tone="error">{error}</Note>
+            </div>
+          )}
           <button className="button primary full" disabled={busy}>
             <KeyRound size={15} /> Изпрати линк
           </button>
@@ -113,7 +119,9 @@ export function PasswordRecovery({ onDone }: { onDone: () => void }) {
         setError(
           error.code === "same_password"
             ? "Новата парола трябва да е различна от старата."
-            : "Паролата не беше сменена. Отворете линка от писмото отново.",
+            : isAuthRetryableFetchError(error)
+              ? NO_CONNECTION
+              : "Паролата не беше сменена. Отворете линка от писмото отново.",
         );
       else onDone();
     } catch {
@@ -136,6 +144,7 @@ export function PasswordRecovery({ onDone }: { onDone: () => void }) {
         <form noValidate onSubmit={submit} className="security-form">
           <Field label="Нова парола">
             <PasswordInput
+              aria-label="Нова парола"
               autoComplete="new-password"
               minLength={MIN_PASSWORD_LENGTH}
               aria-describedby="recovery-password-hint"
@@ -154,7 +163,11 @@ export function PasswordRecovery({ onDone }: { onDone: () => void }) {
               onChange={(e) => setConfirmation(e.target.value)}
             />
           </Field>
-          {error && <Note tone="error">{error}</Note>}
+          {error && (
+            <div role="alert">
+              <Note tone="error">{error}</Note>
+            </div>
+          )}
           <button className="button primary full" disabled={busy}>
             Запази новата парола
           </button>
@@ -213,7 +226,11 @@ export function MfaChallenge({ onLogout }: { onLogout: () => void }) {
       const { data, error: listError } = await supabase.auth.mfa.listFactors();
       const factor = data?.totp[0];
       if (listError || !factor) {
-        setError("Не открихме приложение за кодове към профила.");
+        setError(
+          isAuthRetryableFetchError(listError)
+            ? NO_CONNECTION
+            : "Не открихме приложение за кодове към профила.",
+        );
         return;
       }
       const { error } = await supabase.auth.mfa.challengeAndVerify({
@@ -222,7 +239,11 @@ export function MfaChallenge({ onLogout }: { onLogout: () => void }) {
       });
       if (error) {
         setCode("");
-        setError("Кодът не е верен или е изтекъл. Въведете новия код.");
+        setError(
+          isAuthRetryableFetchError(error)
+            ? NO_CONNECTION
+            : "Кодът не е верен или е изтекъл. Въведете новия код.",
+        );
       }
     } catch {
       setError(NO_CONNECTION);
@@ -253,7 +274,11 @@ export function MfaChallenge({ onLogout }: { onLogout: () => void }) {
             value={code}
             onChange={(e) => setCode(cleanCode(e.target.value))}
           />
-          {error && <Note tone="error">{error}</Note>}
+          {error && (
+            <div role="alert">
+              <Note tone="error">{error}</Note>
+            </div>
+          )}
           <button className="button primary full" disabled={busy}>
             <ShieldCheck size={15} /> Потвърди
           </button>
@@ -288,8 +313,9 @@ export function TwoFactorSettings({ compact = false }: { compact?: boolean }) {
   async function refresh() {
     if (!supabase) return;
     const { data, error } = await supabase.auth.mfa.listFactors();
+    // Not "off": nobody should read that from a failed answer.
     if (error) setError("Състоянието на двуфакторния вход не се зареди.");
-    setFactorId(data?.totp[0]?.id ?? null);
+    else setFactorId(data.totp[0]?.id ?? null);
   }
   useEffect(() => {
     void refresh();
@@ -341,7 +367,12 @@ export function TwoFactorSettings({ compact = false }: { compact?: boolean }) {
         factorId: enrollment.factorId,
         code,
       });
-      if (error) throw Error("Кодът не е верен. Въведете новия код от приложението.");
+      if (error)
+        throw Error(
+          isAuthRetryableFetchError(error)
+            ? NO_CONNECTION
+            : "Кодът не е верен. Въведете новия код от приложението.",
+        );
       setEnrollment(null);
       unlock("two-factor");
       setMessage("Двуфакторният вход е включен. При следващ вход ще искаме код.");
@@ -364,7 +395,17 @@ export function TwoFactorSettings({ compact = false }: { compact?: boolean }) {
   const body = (
     <div className="two-factor">
       {factorId === undefined ? (
-        <p className="muted">Проверка…</p>
+        error ? (
+          <button
+            className="button subtle"
+            disabled={busy}
+            onClick={() => void run(refresh)}
+          >
+            Провери пак
+          </button>
+        ) : (
+          <p className="muted">Проверка…</p>
+        )
       ) : factorId ? (
         <div className="two-factor-on">
           <span className="security-badge on">
@@ -377,7 +418,14 @@ export function TwoFactorSettings({ compact = false }: { compact?: boolean }) {
           <button
             className="button ghost-danger"
             disabled={busy}
-            onClick={() => void turnOff()}
+            onClick={() => {
+              if (
+                confirmTranslated(
+                  "Да изключа ли двуфакторния вход? После за вход ще стига само паролата.",
+                )
+              )
+                void turnOff();
+            }}
           >
             <Trash2 size={15} /> Изключи
           </button>
@@ -416,7 +464,10 @@ export function TwoFactorSettings({ compact = false }: { compact?: boolean }) {
               type="button"
               className="button subtle"
               disabled={busy}
-              onClick={() => setEnrollment(null)}
+              onClick={() => {
+                setEnrollment(null);
+                setError("");
+              }}
             >
               Отказ
             </button>
@@ -439,7 +490,11 @@ export function TwoFactorSettings({ compact = false }: { compact?: boolean }) {
           </button>
         </div>
       )}
-      {error && <Note tone="error">{error}</Note>}
+      {error && (
+        <div role="alert">
+          <Note tone="error">{error}</Note>
+        </div>
+      )}
       {message && (
         <div role="status">
           <Note>{message}</Note>

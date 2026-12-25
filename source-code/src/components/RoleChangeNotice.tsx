@@ -43,7 +43,8 @@ export function RoleChangeNotice({ userId }: { userId: string | null }) {
 
   const close = useCallback((id: string) => {
     setNotices((all) => all.filter((n) => n.id !== id));
-    void supabase?.rpc("acknowledge_role_notice", { p_notice: id });
+    // Sent only by "then": without it the notice came back at every sign-in.
+    void supabase?.rpc("acknowledge_role_notice", { p_notice: id }).then();
   }, []);
 
   const notice = notices[0];

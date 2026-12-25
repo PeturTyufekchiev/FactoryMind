@@ -28,7 +28,7 @@ function invitation(business: Business, email: string) {
   return [
     `${uiText("Покана за FactoryMind")}: ${business.profile.name}`,
     `1. ${uiText("Отворете")} ${window.location.origin}`,
-    `2. ${uiText("Натиснете „Създай акаунт“ и изберете „Кандидатствам към фирма“.")}`,
+    `2. ${uiText("Натиснете „Създай акаунт“ и изберете „Кандидатствам към фирма“.")} ${uiText("Ако вече имате акаунт, само влезте.")}`,
     `3. ${uiText("Въведете кода на фабриката")}: ${business.id}`,
     `4. ${uiText("Регистрирайте се с този имейл")}: ${email}`,
   ].join("\n");
@@ -49,11 +49,8 @@ export function BusinessTeam({
     const result = await supabase.rpc("list_business_join_requests", {
       p_workspace: business.id,
     });
-    if (result.error) {
-      setRequests([]);
-      return;
-    }
-    setRequests(result.data ?? []);
+    if (result.error) setError("Екипът не се зареди.");
+    else setRequests(result.data ?? []);
   }
   async function change(
     action: "role" | "approve" | "decline",
@@ -84,6 +81,8 @@ export function BusinessTeam({
       return true;
     } catch (e) {
       const text = (e as { message: string }).message;
+      // Someone else may have dealt with it: what is on the screen is then old.
+      await Promise.all([load(), loadRequests()]);
       setError(refusals[text] ?? text);
       return false;
     } finally {
@@ -100,7 +99,8 @@ export function BusinessTeam({
     [pending, setPending] = useState<{ email: string; role: Role }[]>([]),
     [message, setMessage] = useState(""),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [loaded, setLoaded] = useState(false);
   async function load() {
     if (!supabase || business.storage !== "cloud") return;
     const [m, p] = await Promise.all([
@@ -115,6 +115,8 @@ export function BusinessTeam({
       setMembers(m.data ?? []);
       setPending(p.data ?? []);
     }
+    setLoaded(true);
+    return m.data?.length as number | undefined;
   }
   async function loadPhotos() {
     if (!supabase || business.storage !== "cloud") return;
@@ -167,9 +169,15 @@ export function BusinessTeam({
       });
       if (error) throw Error(error.message);
       const added = data !== "pending_registration";
-      if (added) setMessage("Потребителят е добавен към фабриката.");
-      else setInvite({ email, role });
-      await load();
+      if (!added) setInvite({ email, role });
+      const people = await load();
+      // The server leaves the role of someone who is already in as it is.
+      if (added)
+        setMessage(
+          people === members.length
+            ? "Този човек вече е в екипа и ролята му не е променена. Сменете я от неговия кръг."
+            : "Потребителят е добавен към фабриката.",
+        );
       return added;
     } catch (e) {
       setError((e as Error).message);
@@ -193,15 +201,27 @@ export function BusinessTeam({
             className="icon-button"
             aria-label="Обнови екипа и заявките"
             title={uiText("Обнови екипа и заявките")}
-            onClick={() =>
-              void Promise.all([load(), loadRequests(), loadPhotos()])
-            }
+            onClick={() => {
+              clear();
+              void Promise.all([load(), loadRequests(), loadPhotos()]);
+            }}
           >
             <RefreshCw size={17} />
           </button>
         )
       }
     >
+      {/* Above the people: under them the answer to a press was off the screen. */}
+      {!opened && !invite && error && (
+        <div role="alert" className="team-answer">
+          <Note tone="error">{error}</Note>
+        </div>
+      )}
+      {!opened && !invite && message && (
+        <div role="status" className="team-answer">
+          <Note>{message}</Note>
+        </div>
+      )}
       {business.storage === "local" ? (
         <Note tone="warning">
           Тази фабрика е записана локално. Екип и отделни потребителски сесии
@@ -241,7 +261,16 @@ export function BusinessTeam({
               ))}
             </section>
           )}
-          <ul className="team-circles">
+          <ul className="team-circles" aria-busy={!loaded}>
+            {!loaded &&
+              [0, 1, 2].map((i) => (
+                <li key={i} aria-hidden="true">
+                  <span className="team-circle team-waiting">
+                    <AccessRing large />
+                    <i />
+                  </span>
+                </li>
+              ))}
             {people.map((m) => (
               <li key={m.user_id}>
                 <button
@@ -336,12 +365,6 @@ export function BusinessTeam({
             setInvite(undefined);
           }}
         />
-      )}
-      {!opened && !invite && error && <Note tone="error">{error}</Note>}
-      {!opened && !invite && message && (
-        <div role="status">
-          <Note>{message}</Note>
-        </div>
       )}
     </Panel>
   );

@@ -48,6 +48,10 @@ describe("role aware workspace and learning", () => {
       );
       for (const lesson of lessons)
         expect(canViewPage(role, lesson.page)).toBe(true);
+      expect(lessons.map((l) => l.id)).toContain("shifts");
+      // The lessons of a chapter stand together, or its heading would come twice.
+      const chapters = lessons.map((l) => l.chapter);
+      expect(chapters.filter((c, i) => c !== chapters[i - 1])).toEqual([...new Set(chapters)]);
     }
     expect(trainingLessons("operator").some((l) => l.id === "layout")).toBe(
       false,

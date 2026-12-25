@@ -5,20 +5,68 @@
   padding: 18px;
   margin: 18px 0;
 }
-.grid-layout-editor > .field {
-  max-width: 220px;
+.grid-work {
+  display: grid;
+  grid-template-columns: minmax(0, 916px) minmax(170px, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin-top: 18px;
+}
+.grid-side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+}
+.grid-side > * {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.grid-side > .field:nth-of-type(2),
+.grid-side > .field:nth-of-type(3) {
+  grid-column: auto;
+}
+.grid-side .note {
+  margin: 0;
 }
 .grid-board-scroll {
   overflow: auto;
+  width: fit-content;
   max-width: 100%;
-  margin: 18px 0;
+  display: grid;
+  grid-template: 26px 592px / 26px 888px;
   border: 1px solid var(--border);
   border-radius: 10px;
 }
+/* The numbers the two fields speak about, along the edges and not in every cell. */
+.grid-columns,
+.grid-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.grid-columns {
+  grid-area: 1 / 2;
+  grid-template-columns: repeat(12, 1fr);
+}
+.grid-rows {
+  grid-area: 2 / 1;
+  grid-template-rows: repeat(8, 1fr);
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface2);
+}
+.grid-columns li,
+.grid-rows li {
+  display: grid;
+  place-items: center;
+}
 .grid-board {
+  grid-area: 2 / 2;
   position: relative;
-  width: 888px;
-  height: 592px;
   display: grid;
   grid-template-columns: repeat(12, 74px);
   grid-template-rows: repeat(8, 74px);
@@ -45,14 +93,11 @@
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  padding: 3px;
+  padding: 3px 0;
   min-width: 0;
 }
-.grid-cell small {
-  opacity: 0.35;
-  font-size: 11px;
-}
 .grid-cell.occupied {
+  margin-inline: 2px;
   background: var(--surface);
   border: 1px solid var(--cyan);
   cursor: grab;
@@ -61,14 +106,19 @@
 .grid-cell.selected {
   background: var(--surface3);
   outline: 2px solid var(--cyan);
-  outline-offset: -4px;
+  outline-offset: 1px;
 }
 .grid-cell span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: center;
   font-size: 11px;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 .grid-cell b {
   color: var(--cyan);
@@ -78,23 +128,43 @@
   background: color-mix(in srgb, var(--cyan) 12%, transparent);
   border-color: var(--cyan);
 }
+.line-belts {
+  margin: 0 0 18px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface2);
+}
+.line-belts small {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
 .transport-link-editor {
-  border-bottom: 1px solid var(--border);
-  padding: 18px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
 }
-.transport-link-editor > strong {
-  display: block;
+.transport-link-editor > div:first-child {
+  flex: 1 1 260px;
+  align-self: center;
+}
+.transport-link-editor strong {
   font-size: 13px;
-  margin-bottom: 16px;
-}
-.transport-link-editor .form-grid {
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 }
 .transport-link-editor .field {
-  margin-bottom: 5px;
+  flex: 0 1 150px;
+  margin: 0;
+}
+.transport-link-editor .field:has(select) {
+  flex-basis: 210px;
 }
 .transport-link-editor p {
-  margin: 10px 0 0;
+  margin: 4px 0 0;
 }
 .factory-viewport.layout-grid svg {
   min-width: 800px;
@@ -117,14 +187,35 @@
   border: 3px solid var(--machine-color);
   border-radius: 50%;
 }
+/* By the room the editor has, not by the screen: the side menu takes some of it. */
+.grid-layout-editor {
+  container-type: inline-size;
+}
+@container (max-width: 1107px) {
+  .grid-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (min-width: 640px) and (max-width: 1107px) {
+  .grid-side {
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+  }
+  .grid-side > .field {
+    grid-column: auto;
+  }
+  .grid-side > [role="alert"] {
+    order: 1;
+  }
+}
 @media (max-width: 600px) {
   .grid-layout-editor {
     padding: 12px;
   }
-  .grid-layout-editor .form-grid {
-    grid-template-columns: 1fr;
+  .transport-link-editor > div:first-child,
+  .transport-link-editor .field:has(select) {
+    flex-basis: 100%;
   }
-  .transport-link-editor .form-grid {
-    grid-template-columns: 1fr;
+  .transport-link-editor .field {
+    flex: 1 1 110px;
   }
 }

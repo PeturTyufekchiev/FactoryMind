@@ -82,6 +82,10 @@ test("signup accepts a password that meets every rule and shows confirmation ins
   await expect(page.getByRole("status")).toContainText(
     "Изпратихме писмо за потвърждение",
   );
+  // What comes next is there: the form for signing in, and the letter once more.
+  await expect(page.getByRole("button", { name: "Влез в FactoryMind", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Имейл", { exact: true })).toHaveValue("test@example.invalid");
+  await expect(page.getByRole("button", { name: /отново|ново писмо/i })).toBeVisible();
   expect(received).toMatchObject({
     password: "Abcdef1!",
     data: { display_name: "Test operator" },

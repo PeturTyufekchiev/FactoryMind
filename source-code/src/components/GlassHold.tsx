@@ -9,6 +9,7 @@ import {
 } from "react";
 import { confirmTranslated } from "../i18n/translate";
 import { prefersReducedMotion } from "../lib/motion";
+import { pageZoom } from "../lib/page-zoom";
 import "../glass-hold.css";
 
 const HOLD_MS = 2500,
@@ -152,9 +153,10 @@ export function GlassHold({
   };
   /** The light on the glass, and later the ring, come from where the finger is. */
   function follow(e: PointerEvent<HTMLButtonElement>) {
-    const box = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--px", `${e.clientX - box.left}px`);
-    e.currentTarget.style.setProperty("--py", `${e.clientY - box.top}px`);
+    const box = e.currentTarget.getBoundingClientRect(),
+      zoom = pageZoom();
+    e.currentTarget.style.setProperty("--px", `${(e.clientX - box.left) / zoom}px`);
+    e.currentTarget.style.setProperty("--py", `${(e.clientY - box.top) / zoom}px`);
   }
   const isHoldKey = (e: KeyboardEvent) => e.key === " " || e.key === "Enter";
   const text = phase === "saving" ? "Записване…" : phase === "done" ? doneLabel : label;

@@ -277,6 +277,26 @@
 .failure-summary .summary-observations {
   margin: 0;
 }
+/* The same red lamp as in the service page: a breakdown looks alike everywhere. */
+.failure-summary {
+  --state: var(--bad);
+  border-color: color-mix(in srgb, var(--state) 55%, var(--border));
+  background:
+    radial-gradient(
+      240px 200px at 52px 76px,
+      color-mix(in srgb, var(--state) 20%, transparent),
+      transparent
+    ),
+    var(--surface);
+}
+.failure-summary .signal-tower {
+  flex: none;
+  width: 46px;
+}
+.failure-summary .summary-header > div {
+  flex: 1;
+  align-self: center;
+}
 .failure-summary footer {
   gap: 10px;
   flex-wrap: wrap;
@@ -511,6 +531,15 @@
   opacity: 0.4;
   transition: height 0.3s;
 }
+.sound-toggle:not(.on) .sound-waves {
+  visibility: hidden;
+}
+.sound-waves i:nth-child(2) {
+  height: 9px;
+}
+.sound-waves i:nth-child(3) {
+  height: 6px;
+}
 .sound-toggle.on .sound-waves i {
   opacity: 1;
 }
@@ -588,9 +617,9 @@
   flex-wrap: wrap;
   margin-bottom: 16px;
   padding: 12px 16px;
-  border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
   border-radius: 14px;
-  background: color-mix(in srgb, var(--amber) 9%, transparent);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
   font-size: 14px;
 }
 /* "Моите сценарии": own scenarios and those shared by the team. */
@@ -659,6 +688,68 @@
   align-items: center;
   gap: 4px;
   white-space: nowrap;
+}
+.experiment-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.experiment-name {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.experiment-name strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.experiment-row small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.experiment-result {
+  display: grid;
+  gap: 2px;
+  min-width: 92px;
+  text-align: right;
+}
+.experiment-result b {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.experiment-result s {
+  color: var(--muted);
+  font-weight: 400;
+}
+@media (max-width: 600px) {
+  /* The name has the first line to itself; what is done with it goes under. */
+  .scenario-row {
+    flex-wrap: wrap;
+  }
+  .scenario-row > :is(.scenario-row-name, .experiment-name) {
+    flex: 1 0 calc(100% - 60px);
+  }
+  .scenario-row-name strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .scenario-row > .icon-button {
+    order: 1;
+  }
+  .scenario-row > .scenario-share {
+    order: 2;
+    flex-basis: 100%;
+  }
+  .scenario-row > .experiment-result {
+    order: 2;
+    flex: 1 0 28%;
+    min-width: 0;
+    text-align: left;
+  }
 }
 /* 2D production line: floor, belts and labels take the user's theme colours.
    Machine bodies and status colours stay fixed so their meaning never changes. */
@@ -783,28 +874,94 @@
     grid-template-columns: 1fr;
   }
 }
-/* Waiting screen for a company that is not approved yet. */
-.approval-wait {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  margin: 8px 0 18px;
+/* Waiting screen for a company that is not approved yet: where it is on its way. */
+.approval-path {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
 }
-.approval-wait p {
-  margin: 0 0 8px;
+.approval-path li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding-right: 16px;
+  color: var(--muted);
 }
-.approval-wait-icon {
-  flex: none;
+.approval-path li > span {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 14%, transparent);
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+}
+/* The way to the next step. */
+.approval-path li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 32px;
+  right: 0;
+  height: 1px;
+  background: var(--border);
+}
+.approval-path strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.approval-path small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.approval-path :is(.done, .now) strong {
+  color: var(--text);
+}
+.approval-path .done > span {
+  border-color: transparent;
+  color: var(--bg);
+  background: var(--good);
+}
+.approval-path .done:not(:last-child)::after {
+  background: var(--good);
+}
+.approval-path .now > span {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+@media (max-width: 640px) {
+  .approval-path {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .approval-path li {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 2px 14px;
+    padding: 0 0 22px;
+  }
+  .approval-path li:last-child {
+    padding-bottom: 0;
+  }
+  .approval-path li > span {
+    grid-row: span 2;
+    margin: 0;
+  }
+  .approval-path li:not(:last-child)::after {
+    top: 32px;
+    bottom: 0;
+    left: 16px;
+    right: auto;
+    width: 1px;
+    height: auto;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .approval-wait-icon svg {
+  .approval-path .now svg {
     animation: approval-tick 2.4s ease-in-out infinite;
   }
 }
@@ -846,13 +1003,13 @@
   background: var(--surface2);
 }
 .company-card.pending {
-  border-left-color: var(--amber);
+  border-left-color: var(--warn);
 }
 .company-card.approved {
   border-left-color: var(--green, var(--cyan));
 }
 .company-card.rejected {
-  border-left-color: #fb7185;
+  border-left-color: var(--bad);
 }
 .company-card header {
   display: flex;
@@ -887,16 +1044,16 @@
   background: color-mix(in srgb, var(--muted) 15%, transparent);
 }
 .company-status.pending {
-  color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 14%, transparent);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
 }
 .company-status.approved {
   color: var(--green, var(--cyan));
   background: color-mix(in srgb, var(--green, var(--cyan)) 14%, transparent);
 }
 .company-status.rejected {
-  color: #fb7185;
-  background: #fb718520;
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 13%, transparent);
 }
 .company-card > p {
   margin: 12px 0 0;
@@ -1021,6 +1178,9 @@
   font-size: 13px;
   white-space: nowrap;
 }
+.guide-example {
+  display: none;
+}
 .guide-rules {
   margin: 14px 0;
   padding-left: 18px;
@@ -1033,9 +1193,50 @@
     grid-template-columns: 1fr;
   }
   .guide-arrow {
-    justify-content: center;
-    transform: rotate(90deg);
+    flex-direction: column;
   }
+  .guide-arrow span {
+    width: 2px;
+    height: 18px;
+    background: var(--cyan);
+    animation: none;
+  }
+  .guide-arrow svg:last-child {
+    rotate: 90deg;
+  }
+  /* The meaning is the point: it stands under the name instead of outside the screen. */
+  .guide-table thead {
+    display: none;
+  }
+  .guide-kinds {
+    display: flex;
+  }
+  .guide-kinds button {
+    flex: 1;
+    padding-inline: 8px;
+  }
+  .guide-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .guide-table td {
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+    white-space: normal;
+  }
+  .guide-table .guide-example {
+    display: inline;
+  }
+  .guide-table code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+.guide-table td:last-child {
+  color: var(--muted);
 }
 .table-scroll {
   overflow-x: auto;
@@ -1110,7 +1311,6 @@
   border: 0;
   box-shadow: none;
   color: var(--text);
-  color-scheme: light dark;
   font-variant-numeric: tabular-nums;
 }
 .filterbar .date-filters input:focus {
@@ -1156,17 +1356,6 @@
   }
   .filter-extra .export-button {
     display: inline-flex;
-  }
-}
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
-  .filter-extra.open {
-    animation: filter-open 0.28s cubic-bezier(0.2, 0.75, 0.2, 1);
-  }
-}
-@keyframes filter-open {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
   }
 }
 /* Simulator: "pause on failure" as a compact switch in the command bar. */
@@ -1473,7 +1662,7 @@
   border-radius: 99px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--cyan);
+  color: var(--text);
   background: color-mix(in srgb, var(--cyan) 12%, transparent);
 }
 .console-hero h1 {
@@ -1504,15 +1693,16 @@
   background: var(--surface);
 }
 .console-stat.amber {
-  --tone: var(--amber);
+  --tone: var(--warn);
 }
 .console-stat.green {
-  --tone: var(--green, #34d399);
+  --tone: var(--good);
 }
 .console-stat.red {
-  --tone: #fb7185;
+  --tone: var(--bad);
 }
 .console-stat-icon {
+  flex: none;
   display: grid;
   place-items: center;
   width: 40px;
@@ -1573,7 +1763,7 @@
 .console-tabs button.active {
   color: var(--text);
   background: var(--surface);
-  box-shadow: 0 1px 4px #0002;
+  box-shadow: 0 0 0 1px var(--border);
 }
 .console-tabs button.active span {
   color: var(--bg);
@@ -1658,11 +1848,11 @@
 .button.ghost-danger {
   border: 1px solid transparent;
   background: transparent;
-  color: #fb7185;
+  color: var(--bad);
 }
 .button.ghost-danger:hover {
-  border-color: #fb718566;
-  background: #fb718514;
+  border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+  background: color-mix(in srgb, var(--bad) 8%, transparent);
 }
 .company-confirm {
   margin-top: 16px;
@@ -1672,8 +1862,8 @@
   background: var(--surface);
 }
 .company-confirm.danger-zone {
-  border-color: #fb718566;
-  background: #fb71850d;
+  border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+  background: color-mix(in srgb, var(--bad) 5%, transparent);
 }
 .company-confirm p {
   margin: 0 0 10px;
@@ -1698,6 +1888,33 @@
 @media (max-width: 640px) {
   .console-account-text {
     display: none;
+  }
+  .console-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .console-stat {
+    gap: 10px;
+    padding: 12px;
+  }
+  .console-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .console-tabs button {
+    justify-content: center;
+    min-height: 40px;
+  }
+  .company-card header {
+    flex-wrap: wrap;
+  }
+  /* Under the name, which needs the whole width. */
+  .company-card .company-status {
+    margin-left: 54px;
+  }
+  .company-card header > div {
+    flex-basis: calc(100% - 60px);
   }
   .console-hero {
     padding: 22px;
@@ -1781,13 +1998,13 @@
   padding: 10px 4px;
 }
 .console-timeline li.amber {
-  --tone: var(--amber);
+  --tone: var(--warn);
 }
 .console-timeline li.green {
-  --tone: var(--green, #34d399);
+  --tone: var(--good);
 }
 .console-timeline li.red {
-  --tone: #fb7185;
+  --tone: var(--bad);
 }
 .console-timeline-dot {
   position: relative;
@@ -1821,28 +2038,6 @@
     grid-column: 2;
     text-align: left;
   }
-}
-/* Expanded blocks open with a soft fade instead of appearing at once. */
-details[open] > :not(summary) {
-  animation: section-open 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-@keyframes section-open {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  details[open] > :not(summary) {
-    animation: none;
-  }
-}
-html.lite-motion details[open] > :not(summary) {
-  animation: none;
 }
 /* Password recovery, sign-in code and two-factor setup. */
 .security-screen {
@@ -1927,8 +2122,8 @@ html.lite-motion details[open] > :not(summary) {
   background: color-mix(in srgb, var(--muted) 14%, transparent);
 }
 .security-badge.on {
-  color: var(--green, #34d399);
-  background: color-mix(in srgb, var(--green, #34d399) 14%, transparent);
+  color: var(--good);
+  background: color-mix(in srgb, var(--good) 14%, transparent);
 }
 .two-factor {
   display: grid;
@@ -2024,7 +2219,7 @@ html.lite-motion details[open] > :not(summary) {
   margin: 0 0 14px;
   font-size: 16px;
 }
-.about-grid {
+.about-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 14px;
@@ -2060,7 +2255,7 @@ html.lite-motion details[open] > :not(summary) {
   color: var(--cyan);
   background: color-mix(in srgb, var(--cyan) 13%, transparent);
 }
-.about-grid.principles .about-card-icon {
+.about-cards.principles .about-card-icon {
   color: var(--amber);
   background: color-mix(in srgb, var(--amber) 14%, transparent);
 }
@@ -2078,6 +2273,12 @@ html.lite-motion details[open] > :not(summary) {
   .about-hero {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .about-footer {
+    flex-wrap: wrap;
+  }
+  .about-footer > p:first-of-type {
+    flex: 1 1 calc(100% - 40px);
   }
 }
 /* A machine that breaks down shakes and throws sparks (2D and 3D). */
@@ -2248,16 +2449,39 @@ html.lite-motion .scene3d-sparks {
   font-size: 12px;
 }
 .pulse-ring-track,
-.pulse-ring-value {
+.pulse-ring-value,
+.pulse-loss {
   fill: none;
   stroke-width: 10;
+}
+/* What is missing to the full circle, in the colours of the bars beside it. */
+.pulse-loss {
+  stroke: var(--tone);
+  transition: stroke-width 0.25s var(--ease-premium);
+}
+.factory-pulse {
+  --tone-1: color-mix(in srgb, var(--muted) 62%, transparent);
+  --tone-2: color-mix(in srgb, var(--muted) 34%, transparent);
+}
+.factory-pulse [data-rank="0"] {
+  --tone: var(--warn-fill);
+}
+.factory-pulse [data-rank="1"] {
+  --tone: var(--tone-1);
+}
+.factory-pulse [data-rank="2"] {
+  --tone: var(--tone-2);
+}
+.pulse-ring:has(~ .pulse-parts [data-rank="0"]:hover) .pulse-loss[data-rank="0"],
+.pulse-ring:has(~ .pulse-parts [data-rank="1"]:hover) .pulse-loss[data-rank="1"],
+.pulse-ring:has(~ .pulse-parts [data-rank="2"]:hover) .pulse-loss[data-rank="2"] {
+  stroke-width: 16;
 }
 .pulse-ring-track {
   stroke: color-mix(in srgb, var(--cyan) 14%, transparent);
 }
 .pulse-ring-value {
   stroke: var(--cyan);
-  stroke-linecap: round;
   stroke-dashoffset: var(--pulse-offset);
   animation: pulse-fill 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -2294,17 +2518,28 @@ html.lite-motion .scene3d-sparks {
   color: var(--text);
   font-weight: 700;
 }
-.pulse-parts > div:not(.worst) b {
-  opacity: 0.45;
-}
 .pulse-parts b {
   display: block;
   width: var(--part);
   height: 100%;
   border-radius: inherit;
-  background: var(--cyan);
+  background: var(--tone, var(--cyan));
   transform-origin: left;
   animation: pulse-bar 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The good part sweeps first; what was lost then takes its place on the ring, the biggest first. */
+  .pulse-loss {
+    animation: pulse-loss 0.5s calc(0.95s + var(--rank) * 0.14s) var(--ease-premium) backwards;
+  }
+}
+html.lite-motion .pulse-loss {
+  animation: none;
+}
+@keyframes pulse-loss {
+  from {
+    stroke-width: 0;
+  }
 }
 @keyframes pulse-bar {
   from {
@@ -2321,14 +2556,14 @@ html.lite-motion .scene3d-sparks {
 }
 @media (max-width: 560px) {
   .factory-pulse {
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-columns: 104px minmax(0, 1fr);
     align-items: start;
     gap: 16px;
     padding: 18px;
   }
   .pulse-ring {
-    width: 96px;
-    height: 96px;
+    width: 104px;
+    height: 104px;
   }
   .pulse-ring strong {
     font-size: 20px;
@@ -2467,14 +2702,14 @@ html.lite-motion .empty-window {
   position: relative;
   height: 16px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--green, #34d399) 12%, transparent);
+  background: color-mix(in srgb, var(--good) 12%, transparent);
 }
 .stop-timeline-track i {
   position: absolute;
   top: 0;
   bottom: 0;
   border-radius: 4px;
-  background: #fb7185;
+  background: var(--bad);
   transform-origin: left;
   animation: pulse-bar 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -2515,7 +2750,7 @@ html.lite-motion .empty-window {
   margin-right: 5px;
   border-radius: 3px;
   vertical-align: -1px;
-  background: #fb7185;
+  background: var(--bad);
 }
 .stop-timeline-legend span.maintenance::before {
   background: #a78bfa;
@@ -2793,7 +3028,8 @@ html.lite-motion .command-palette::backdrop {
   margin-bottom: 14px;
 }
 .live-comparison-bar select {
-  height: 38px;
+  height: 40px;
+  padding-block: 0;
 }
 .live-clock {
   font: 600 18px Inter, sans-serif;
@@ -2813,12 +3049,12 @@ html.lite-motion .command-palette::backdrop {
   background: color-mix(in srgb, var(--muted) 14%, transparent);
 }
 .live-difference.up {
-  color: var(--green, #34d399);
-  background: color-mix(in srgb, var(--green, #34d399) 14%, transparent);
+  color: var(--good);
+  background: color-mix(in srgb, var(--good) 14%, transparent);
 }
 .live-difference.down {
-  color: #fb7185;
-  background: #fb71851a;
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
 }
 .live-comparison-lanes {
   display: grid;
@@ -2879,6 +3115,9 @@ html.lite-motion .command-palette::backdrop {
   border: 1px dashed var(--border);
   border-radius: 14px;
   text-align: center;
+}
+/* Only the picture is dimmed: how to earn it has to stay readable. */
+.achievement:not(.earned) .achievement-icon {
   opacity: 0.6;
 }
 .achievement strong {
@@ -2902,7 +3141,6 @@ html.lite-motion .command-palette::backdrop {
   border-style: solid;
   border-color: color-mix(in srgb, var(--amber) 45%, var(--border));
   background: color-mix(in srgb, var(--amber) 7%, var(--surface));
-  opacity: 1;
 }
 .achievement.earned .achievement-icon,
 .achievement-toast .achievement-icon {
@@ -3013,10 +3251,10 @@ html.lite-motion .achievement-toast {
   font-size: 13px;
 }
 .weekly-change.up {
-  color: var(--green, #34d399);
+  color: var(--good);
 }
 .weekly-change.down {
-  color: #fb7185;
+  color: var(--bad);
 }
 /* Presentation mode: the factory fills the screen with the key numbers. */
 .present-button {
@@ -3249,9 +3487,9 @@ html.lite-motion .achievement-toast.leaving {
   display: grid;
   gap: 8px;
   padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
   border-radius: 14px;
-  background: color-mix(in srgb, var(--amber) 8%, var(--surface));
+  background: color-mix(in srgb, var(--warn) 8%, var(--surface));
 }
 .baseline-reminder {
   display: flex;
@@ -3376,8 +3614,8 @@ html.lite-motion .achievement-toast.leaving {
   background: color-mix(in srgb, var(--green, #3ecf8e) 15%, transparent);
 }
 .role-notice.down .role-notice-icon {
-  color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 15%, transparent);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 15%, transparent);
 }
 .role-notice h2 { margin: 0 0 10px; font-size: 22px; }
 .role-notice h3 { margin: 18px 0 8px; font-size: 14px; color: var(--muted); }
@@ -3458,16 +3696,16 @@ html.lite-motion .achievement-toast.leaving {
   gap: 10px;
   margin: 14px 0 6px;
   padding: 11px 14px;
-  border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--border));
   border-radius: 12px;
-  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
   font-size: 14px;
   line-height: 1.5;
 }
 .base-machines-note svg {
   flex: none;
   margin-top: 2px;
-  color: var(--amber);
+  color: var(--warn);
 }
 
 /* Animations out of view wait; weak computers skip the blur behind panels. */

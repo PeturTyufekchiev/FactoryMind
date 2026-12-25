@@ -8,6 +8,7 @@ import {
 } from "react";
 import { CornerDownLeft, Search } from "lucide-react";
 import { unlock } from "../lib/achievements";
+import { uiText } from "../i18n/translate";
 
 export interface Command {
   id: string;
@@ -18,13 +19,15 @@ export interface Command {
   run: () => void;
 }
 
-/** Case-insensitive search across the label, group and hint of each command. */
+/** Case-insensitive search across the label, group and hint of each command, in Bulgarian and as shown. */
 export function filterCommands(commands: readonly Command[], query: string) {
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [...commands];
   return commands.filter((command) => {
-    const text =
-      `${command.label} ${command.group} ${command.hint ?? ""}`.toLocaleLowerCase();
+    const shown = [command.label, command.group, command.hint ?? ""];
+    const text = [...shown, ...shown.map((part) => uiText(part))]
+      .join(" ")
+      .toLocaleLowerCase();
     return words.every((word) => text.includes(word));
   });
 }

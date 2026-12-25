@@ -14,6 +14,9 @@ it.each<[string, number?, number?, number?, string?]>([
   ["пет хиляди сто деветнайсет", 5119, undefined, undefined],
   ["произведени осемстотин и единадесет", 811, undefined, undefined],
   ["престой 20 минути", undefined, undefined, 20],
+  ["произведени хиляда и половина престой два часа и половина", 1500, undefined, 150],
+  ["произведени 3000 престой час и двайсет минути", 3000, undefined, 80],
+  ["брак 12 от 4500 произведени", 4500, 12, undefined],
   ["добър ден", undefined, undefined, undefined],
 ])("%s", (speech, total, scrap, stop, reason) => {
   const heard = parseSpokenShift(speech);

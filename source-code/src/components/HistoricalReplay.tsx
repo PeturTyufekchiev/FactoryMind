@@ -1,8 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Downtime } from "../domain/data";
 import { activeEvents, replayEvents } from "../domain/replay";
+import { uiLocale } from "../i18n/translate";
+import { useFactory } from "../lib/factory-context";
+import { stopPlace } from "./HistoricalPages";
 import { Panel, Note, Empty } from "./ui";
+const dayLabel = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString(uiLocale(), {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
 export function HistoricalReplay({ stops }: { stops: Downtime[] }) {
+  const factory = useFactory(),
+    place = (location: string) => stopPlace(factory, location);
   const events = useMemo(() => replayEvents(stops), [stops]);
   const dates = [...new Set(events.map((e) => e.row.start.slice(0, 10)))];
   const [date, setDate] = useState(""),
@@ -21,19 +31,19 @@ export function HistoricalReplay({ stops }: { stops: Downtime[] }) {
   }, [selected, stops]);
   useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(
-      () =>
-        setCursor((v) => {
-          if (v + speed >= end - start) {
-            setPlaying(false);
-            return end - start;
-          }
-          return v + speed;
-        }),
-      1000,
-    );
-    return () => clearInterval(timer);
+    let last = performance.now(),
+      frame = requestAnimationFrame(function move(now) {
+        const minutes = ((now - last) / 1000) * speed;
+        last = now;
+        setCursor((v) => Math.min(v + minutes, end - start));
+        frame = requestAnimationFrame(move);
+      });
+    return () => cancelAnimationFrame(frame);
   }, [playing, speed, end, start]);
+  const over = cursor >= end - start;
+  useEffect(() => {
+    if (over) setPlaying(false);
+  }, [over]);
   const clock = (value: number) =>
     new Date(value * 60000).toISOString().slice(11, 16);
   return (
@@ -58,7 +68,9 @@ export function HistoricalReplay({ stops }: { stops: Downtime[] }) {
                 onChange={(e) => setDate(e.target.value)}
               >
                 {dates.map((d) => (
-                  <option key={d}>{d}</option>
+                  <option key={d} value={d}>
+                    {dayLabel(d)}
+                  </option>
                 ))}
               </select>
             </label>
@@ -78,8 +90,10 @@ export function HistoricalReplay({ stops }: { stops: Downtime[] }) {
             </label>
             <button
               className="button primary"
-              disabled={cursor >= end - start}
-              onClick={() => setPlaying(!playing)}
+              onClick={() => {
+                if (over) setCursor(0);
+                setPlaying(!playing);
+              }}
             >
               {playing ? "Пауза" : "Пусни историята"}
             </button>
@@ -93,7 +107,7 @@ export function HistoricalReplay({ stops }: { stops: Downtime[] }) {
               В началото
             </button>
             <strong>
-              {selected} · {clock(minute)}
+              {dayLabel(selected)} · {clock(minute)}
             </strong>
           </div>
           <input
@@ -103,7 +117,7 @@ export function HistoricalReplay({ stops }: { stops: Downtime[] }) {
             min="0"
             max={end - start}
             step="1"
-            value={Math.min(cursor, end - start)}
+            value={Math.round(Math.min(cursor, end - start))}
             onChange={(e) => {
               setCursor(Number(e.target.value));
               setPlaying(false);
@@ -112,7 +126,7 @@ export function HistoricalReplay({ stops }: { stops: Downtime[] }) {
           <div className="replay-timeline">
             {[...new Set(day.map((e) => e.row.location))].map((location) => (
               <div key={location}>
-                <strong>{location}</strong>
+                <strong>{place(location)}</strong>
                 <div>
                   {day
                     .filter((e) => e.row.location === location)
@@ -120,13 +134,10 @@ export function HistoricalReplay({ stops }: { stops: Downtime[] }) {
                       <span
                         title={`${e.row.start} – ${e.row.end}: ${e.row.cause}`}
                         key={e.row.sourceRow}
+                        className={`${e.row.type === "Unplanned" ? "unplanned" : ""} ${active.includes(e) ? "now" : ""}`}
                         style={{
                           left: `${((e.start - start) / (end - start)) * 100}%`,
                           width: `${Math.max(0.3, ((e.end - e.start) / (end - start)) * 100)}%`,
-                          background:
-                            e.row.type === "Unplanned"
-                              ? "var(--red)"
-                              : "var(--cyan)",
                         }}
                       />
                     ))}
@@ -139,11 +150,15 @@ export function HistoricalReplay({ stops }: { stops: Downtime[] }) {
               </div>
             ))}
           </div>
+          <p className="replay-legend">
+            <i className="unplanned" /> <span>Непланиран престой</span>
+            <i /> <span>Планиран престой</span>
+          </p>
           <h3>Записани събития в избрания момент</h3>
           {active.length ? (
             active.map((e) => (
               <p key={e.row.sourceRow}>
-                {e.row.location} · {e.row.cause} · {e.row.minutes} мин. · ред{" "}
+                {place(e.row.location)} · {e.row.cause} · {e.row.minutes} мин. · ред{" "}
                 {e.row.sourceRow}
               </p>
             ))

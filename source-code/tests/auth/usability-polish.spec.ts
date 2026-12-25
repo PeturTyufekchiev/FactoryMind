@@ -10,7 +10,7 @@ test("custom theme stays last and machine folders expand without losing draft ed
     "Собствена тема",
   );
   await openSettings(page, "line");
-  const folders = page.locator(".machine-folder-toggle");
+  const folders = page.locator(".machine-folder-row .machine-folder-toggle");
   await expect(folders).toHaveCount(6);
   await expect(folders.first()).toHaveAttribute("aria-expanded", "true");
   await expect(folders.nth(1)).toHaveAttribute("aria-expanded", "false");
@@ -127,6 +127,16 @@ for (const role of ["editor", "administrator"] as const)
       page.getByRole("button", { name: "Започни обучението", exact: true }),
     ).toBeVisible();
   });
+test("walking away from the welcome through the menu counts as skipping it", async ({ page }) => {
+  await mockOperator(page, "editor", "00000000-0000-4000-a000-000000000099", true, true);
+  await expect(page).toHaveURL(/#training$/);
+  await page.getByRole("button", { name: "Настройки", exact: true }).click();
+  const settings = page.getByRole("heading", { name: "Смяна на парола", exact: true });
+  await expect(settings).toBeVisible();
+  await page.reload();
+  await expect(settings).toBeVisible();
+  await expect(page).toHaveURL(/#settings$/);
+});
 test("new user can start training and the onboarding choice is sent only as personal metadata", async ({
   page,
 }) => {

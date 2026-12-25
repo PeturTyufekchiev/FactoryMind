@@ -11,6 +11,7 @@ import {
   calendarDays,
   stepCalendar,
   popUps,
+  waitingService,
   type Asset,
   type ReplacementInput,
   type WorkOrder,
@@ -242,5 +243,49 @@ describe("what pops up", () => {
   it("keeps every breakdown, and only three of the rest", () => {
     const many = ["1", "2", "3", "4", "5"].map((id) => notice(id, "task"));
     expect(ids(popUps([notice("0", "incident")], many, false))).toBe("0543");
+  });
+});
+
+describe("what waits in the workshop", () => {
+  const now = new Date("2026-12-25T10:00:00Z");
+  const incident = (id: string, occurred_at: string) => ({ id, occurred_at, asset_id: "a" }) as Incident;
+  const job = (more: Partial<WorkOrder>) => ({ id: "j", status: "planned", incident_id: null, due_at: null, ...more }) as WorkOrder;
+  const waiting = (more: object) =>
+    waitingService({ assets: [], incidents: [], jobs: [], parts: [], reservations: [], observations: [], ...more }, now);
+
+  it("a breakdown calls until its repair is finished", () => {
+    const incidents = [incident("i", "2026-11-01T08:00:00Z")];
+    expect(waiting({ incidents, jobs: [job({ incident_id: "i" })] }).breakdowns).toHaveLength(1);
+    expect(waiting({ incidents, jobs: [job({ incident_id: "i", status: "completed" })] }).breakdowns).toEqual([]);
+  });
+  it("one that nobody made a task for stops calling after two weeks", () => {
+    const incidents = [incident("new", "2026-12-20T08:00:00Z"), incident("old", "2026-12-01T08:00:00Z")];
+    expect(waiting({ incidents }).breakdowns.map((i) => i.id)).toEqual(["new"]);
+    // A cancelled task is no repair.
+    expect(waiting({ incidents, jobs: [job({ incident_id: "new", status: "cancelled" })] }).breakdowns).toHaveLength(1);
+  });
+  it("the longest overdue task is first, and finished ones are not late", () => {
+    const jobs = [
+      job({ id: "1", due_at: "2026-12-24T08:00:00Z" }),
+      job({ id: "2", due_at: "2026-12-20T08:00:00Z" }),
+      job({ id: "3", due_at: "2026-12-10T08:00:00Z", status: "completed" }),
+      job({ id: "4", due_at: "2026-12-28T08:00:00Z" }),
+    ];
+    const result = waiting({ jobs });
+    expect(result.overdue.map((j) => j.id)).toEqual(["2", "1"]);
+    expect(result.next?.id).toBe("4");
+    expect(result.open).toHaveLength(3);
+  });
+  it("counts the machines to check in the line only, and the parts under the minimum", () => {
+    const late = {
+      ...asset,
+      data: { nextService: "2026-12-01", hours: 1, serviceHours: 100, lastServiceHours: 0 },
+    };
+    const part = (quantity: number) => ({ id: `p${quantity}`, quantity, minimum: 2 }) as Part;
+    const result = waiting({ assets: [late, { ...late, id: "b", active: false }], parts: [part(0), part(9)] });
+    expect(result.checks.map((c) => c.asset.id)).toEqual(["a"]);
+    // The hours are fine; what is told is the late service.
+    expect(result.checks[0].cause).toBe("Просрочена въведена профилактика");
+    expect(result.stock.map((s) => s.part.id)).toEqual(["p0"]);
   });
 });

@@ -1,7 +1,7 @@
 import { fieldExample } from "../../domain/field-examples";
 import { celebrate, pulseConfirm } from "../../lib/motion";
-import { FieldExample } from "../FieldExample";
-import { uiText } from "../../i18n/translate";
+import { FieldHint, examplePlaceholder } from "../FieldExample";
+import { uiLocale } from "../../i18n/translate";
 import { useId } from "react";
 import { alphabetical } from "../../lib/choice-order";
 import { useContext } from "react";
@@ -59,6 +59,24 @@ export function ActionForm({
     </form>
   );
 }
+/**
+ * What was typed over the saved values. A refresh of the lists leaves it alone,
+ * and a save drops only what it sent: the rest was typed while it was saving.
+ */
+export function useTyped<T>() {
+  const [typed, setTyped] = useState<Record<string, T>>({});
+  return {
+    typed,
+    type: (change: Record<string, T>) =>
+      setTyped((before) => ({ ...before, ...change })),
+    drop: (sent: Record<string, T>) =>
+      setTyped((now) =>
+        Object.fromEntries(
+          Object.entries(now).filter(([key, value]) => sent[key] !== value),
+        ),
+      ),
+  };
+}
 export function Input({
   label,
   value,
@@ -76,13 +94,13 @@ export function Input({
 }) {
   useContext(LocaleContext);
   const id = useId(),
-    example = fieldExample(label, type);
+    example = fieldExample(label);
   return (
     <Field label={label}>
       <input
         aria-label={label}
-        aria-describedby={id}
-        placeholder={uiText(example.sample)}
+        aria-describedby={example?.hint && id}
+        placeholder={examplePlaceholder(example)}
         type={type}
         required={required}
         min={type === "number" ? 0 : undefined}
@@ -91,7 +109,7 @@ export function Input({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-      <FieldExample example={example} id={id} />
+      <FieldHint example={example} id={id} />
     </Field>
   );
 }
@@ -133,7 +151,10 @@ export function Select({
 export const options = (values: Record<string, string>) =>
   Object.entries(values).map(([id, name]) => ({ id, name }));
 export const localDate = (date?: string | null) =>
-  date ? new Date(date).toLocaleString("bg-BG") : "Не е въведена";
+  date ? new Date(date).toLocaleString(uiLocale(), {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }) : "Не е въведена";
 export const dateInput = (date?: string | null) =>
   date
     ? new Date(Date.parse(date) - new Date(date).getTimezoneOffset() * 60000)
@@ -143,5 +164,11 @@ export const dateInput = (date?: string | null) =>
 /** The day on the user's own clock; stored times are in UTC. */
 export const localDay = (date = new Date().toISOString()) =>
   dateInput(date).slice(0, 10);
+/** The database takes only a code like EUR; anything else would stop the repair later. */
+export function currencyCode(value: string) {
+  if (!/^[A-Z]{3}$/.test(value))
+    throw Error("Валутата се пише с три латински букви, например EUR.");
+  return value;
+}
 export const num = (value: string) =>
   value.trim() === "" ? null : Number(value);

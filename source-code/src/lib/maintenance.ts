@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./auth";
+import { uiLocale } from "../i18n/translate";
+import { plainMessage } from "./server-messages";
 import type {
   Asset,
   Incident,
@@ -48,7 +50,8 @@ export interface MaintenanceData {
   purchases: Purchase[];
   votes: { knowledge_id: string; user_id: string; helpful: boolean }[];
   members: { user_id: string; display_name: string; role: string }[];
-  scheduler: boolean;
+  /** null: the server did not say. */
+  scheduler: boolean | null;
 }
 const empty: MaintenanceData = {
   assets: [],
@@ -67,7 +70,29 @@ const empty: MaintenanceData = {
   purchases: [],
   votes: [],
   members: [],
-  scheduler: false,
+  scheduler: null,
+};
+const newest =
+  (column: string) =>
+  (a: Record<string, unknown>, b: Record<string, unknown>) =>
+    String(b[column] ?? "").localeCompare(String(a[column] ?? ""));
+const byName = (a: Record<string, unknown>, b: Record<string, unknown>) =>
+  String(a.name).localeCompare(String(b.name), uiLocale(), { numeric: true });
+/** The database gives the rows by their random ids, which only suits reading in parts. */
+const order: Partial<
+  Record<
+    MaintenanceList,
+    (a: Record<string, unknown>, b: Record<string, unknown>) => number
+  >
+> = {
+  assets: byName,
+  parts: byName,
+  jobs: (a, b) => Number(b.number) - Number(a.number),
+  incidents: newest("occurred_at"),
+  observations: newest("measured_at"),
+  movements: newest("created_at"),
+  purchases: newest("created_at"),
+  knowledge: newest("created_at"),
 };
 const everyList = Object.keys(maintenanceLists) as MaintenanceList[];
 /** One list of the open company, in parts of 500 rows. */
@@ -78,7 +103,7 @@ async function read(
 ) {
   const source: { table: string; key?: string[]; parent?: string } =
     maintenanceLists[list];
-  const rows: unknown[] = [];
+  const rows: Record<string, unknown>[] = [];
   for (let offset = 0; ; offset += 500) {
     let query = supabase!
       .from(source.table)
@@ -89,9 +114,10 @@ async function read(
       );
     for (const column of source.key ?? ["id"]) query = query.order(column);
     const { data, error } = await query.range(offset, offset + 499);
-    if (error) throw Error(error.message);
-    rows.push(...data);
-    if (data.length < 500 || !wanted()) return rows;
+    if (error) throw Error(plainMessage(error.message));
+    rows.push(...(data as unknown as Record<string, unknown>[]));
+    if (data.length < 500 || !wanted())
+      return order[list] ? rows.sort(order[list]) : rows;
   }
 }
 export function useMaintenance(workspace?: string, admin = false) {
@@ -101,6 +127,7 @@ export function useMaintenance(workspace?: string, admin = false) {
   }>({ data: empty });
   const [error, setError] = useState(""),
     [stale, setStale] = useState(false),
+    [loadedFor, setLoadedFor] = useState<string>(),
     [loading, setLoading] = useState(false);
   const generation = useRef(0);
   const sequence = useRef(0);
@@ -158,13 +185,14 @@ export function useMaintenance(workspace?: string, admin = false) {
           supabase.rpc("maintenance_scheduler_status"),
         ]).then(([members, scheduler]) => ({
           members: members.data ?? [],
-          scheduler: scheduler.data === true,
+          scheduler: scheduler.error ? null : scheduler.data === true,
         })),
       );
+      if (request === generation.current) setLoadedFor(workspace);
     } catch (e) {
       if (request !== generation.current) return;
+      // What is already on the page stays: "Обнови" without a connection must not empty it.
       setError((e as Error).message || "Сервизните данни не се заредиха.");
-      setState({ workspace, data: empty });
     }
     if (request === generation.current) setLoading(false);
   }, [workspace, load]);
@@ -193,7 +221,7 @@ export function useMaintenance(workspace?: string, admin = false) {
   async function mutate(name: string, payload: Record<string, unknown>) {
     if (!supabase || !workspace) throw Error("Изберете облачна фабрика.");
     const { data, error } = await supabase.rpc(name, payload);
-    if (error) throw Error(error.message);
+    if (error) throw Error(plainMessage(error.message));
     const lists = changedBy[name] ?? everyList;
     // It is saved. A form that got an error now would send the same thing again.
     await load(lists).catch(() => setStale(true));
@@ -206,6 +234,8 @@ export function useMaintenance(workspace?: string, admin = false) {
     error,
     stale,
     loading,
+    /** Until then an empty list means "not known", not "none". */
+    loaded: loadedFor === workspace,
     reload,
     mutate,
   };

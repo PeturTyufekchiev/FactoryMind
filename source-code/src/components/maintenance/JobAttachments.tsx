@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/auth";
+import { plainMessage } from "../../lib/server-messages";
 import { readManual } from "../../domain/equipment";
 import { readLogo } from "../../domain/branding";
 import type { Mutate } from "./AssetPassport";
@@ -24,7 +25,7 @@ export function JobAttachments({
       .from("maintenance_attachments")
       .select("id,title,mime,size_bytes")
       .eq("job_id", job);
-    if (error) setError(error.message);
+    if (error) setError(plainMessage(error.message));
     else setItems(data ?? []);
   }
   useEffect(() => {
@@ -75,6 +76,8 @@ export function JobAttachments({
             disabled={busy}
             onChange={async (e) => {
               const file = e.target.files?.[0];
+              // The same file can be picked again after an error.
+              e.target.value = "";
               if (!file) return;
               setBusy(true);
               setError("");

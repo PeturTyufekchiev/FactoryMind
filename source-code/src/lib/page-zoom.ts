@@ -9,3 +9,9 @@ export function pageZoom() {
   );
   return Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
 }
+/** Where an element is, in the CSS pixels that `left`, `height` or `transform` need. */
+export function cssBox(element: Element) {
+  const box = element.getBoundingClientRect(),
+    zoom = pageZoom();
+  return new DOMRect(box.x / zoom, box.y / zoom, box.width / zoom, box.height / zoom);
+}

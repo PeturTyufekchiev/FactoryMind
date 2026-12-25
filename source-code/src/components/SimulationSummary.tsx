@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   X,
   TrendingUp,
@@ -31,6 +37,79 @@ function printReport() {
 interface Analysis {
   base: SimState;
   summary: ReturnType<typeof summarizeSimulation>;
+}
+/** The answer in one line, before the numbers that prove it. */
+export function Verdict({
+  way,
+  title,
+  children,
+}: {
+  /** Above zero is good news, below is bad. */
+  way: number;
+  title: string;
+  children: ReactNode;
+}) {
+  const Icon = way > 0 ? TrendingUp : way < 0 ? TrendingDown : CheckCircle2;
+  return (
+    <div
+      className={`summary-verdict ${way >= 0 ? "success-text" : "warning-text"}`}
+    >
+      <Icon size={30} />
+      <div>
+        <strong>{title}</strong>
+        <span>{children}</span>
+      </div>
+    </div>
+  );
+}
+/** The difference with the base: its sign says which way, its colour whether that is good. */
+export function Delta({
+  value,
+  higher,
+  unit,
+}: {
+  value: number;
+  higher: boolean;
+  /** Without one the number stands beside another, and no change says nothing. */
+  unit?: string;
+}) {
+  const same = Math.abs(value) < 0.005;
+  if (same && !unit) return null;
+  return (
+    <span
+      className={
+        same ? "muted" : value > 0 === higher ? "success-text" : "warning-text"
+      }
+    >
+      {value > 0 && !same ? "+" : ""}
+      {number(value, 2)} {unit}
+    </span>
+  );
+}
+/** More or less good production than the base. */
+export function GoodVerdict({
+  delta,
+  share,
+}: {
+  delta: number;
+  share: number | null;
+}) {
+  return (
+    <Verdict
+      way={delta}
+      title={
+        delta > 0
+          ? "Повече годна продукция"
+          : delta < 0
+            ? "По-малко годна продукция"
+            : "Без промяна в годната продукция"
+      }
+    >
+      {delta > 0 ? "+" : ""}
+      {number(delta)} бр. · {percent(share)}{" "}
+      <small>спрямо базовия сценарий</small>
+    </Verdict>
+  );
 }
 export function SimulationSummary({
   config,
@@ -102,7 +181,7 @@ export function SimulationSummary({
       </div>
       <header className="summary-header">
         <div>
-          <span className="eyebrow">SIMULATION REPORT</span>
+          <span className="eyebrow">ОТЧЕТ ОТ СИМУЛАЦИЯ</span>
           <h2 id="simulation-summary-title">Анализ на завършената симулация</h2>
           <p>
             {number(state.seconds / 60, 1)} мин. · seed {config.seed}
@@ -126,31 +205,7 @@ export function SimulationSummary({
       {error && <Note tone="error">{error}</Note>}
       {s && analysis && (
         <>
-          <div
-            className={`summary-verdict ${s.deltaGood >= 0 ? "success-text" : "warning-text"}`}
-          >
-            {s.deltaGood > 0 ? (
-              <TrendingUp size={30} />
-            ) : s.deltaGood < 0 ? (
-              <TrendingDown size={30} />
-            ) : (
-              <CheckCircle2 size={30} />
-            )}
-            <div>
-              <strong>
-                {s.deltaGood > 0
-                  ? "Повече годна продукция"
-                  : s.deltaGood < 0
-                    ? "По-малко годна продукция"
-                    : "Без промяна в годната продукция"}
-              </strong>
-              <span>
-                {s.deltaGood > 0 ? "+" : ""}
-                {number(s.deltaGood)} бр. · {percent(s.deltaPercent)}{" "}
-                <small>спрямо базовия сценарий</small>
-              </span>
-            </div>
-          </div>
+          <GoodVerdict delta={s.deltaGood} share={s.deltaPercent} />
           <div className="kpi-grid">
             <Kpi label="Годни изделия" value={number(s.good)} unit="бр." />
             <Kpi label="Брак" value={number(s.scrap)} unit="бр." />
@@ -162,7 +217,7 @@ export function SimulationSummary({
             />
           </div>
           <div className="table-wrap">
-            <table>
+            <table className="compare-table">
               <thead>
                 <tr>
                   <th>Показател</th>

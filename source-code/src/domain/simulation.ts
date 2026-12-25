@@ -168,6 +168,8 @@ export const defaultConfig: SimConfig = {
     },
   ],
 };
+/** The most units a minute a station may have. */
+export const MAX_RATE = 10000;
 export function validateConfig(config: SimConfig) {
   if (
     !Number.isFinite(config.durationMinutes) ||
@@ -218,19 +220,20 @@ export function validateConfig(config: SimConfig) {
         t.speedMetersPerMinute < 1 ||
         t.speedMetersPerMinute > 600 ||
         (t.distanceMode !== undefined &&
-          !["grid", "manual"].includes(t.distanceMode)) ||
-        (i === config.machines.length - 1 && t.lengthMeters > 0)
+          !["grid", "manual"].includes(t.distanceMode))
       )
         throw Error(
-          "Невалидна лента: дължина 0–1000 м, скорост 1–600 м/мин. Последната машина няма изходна лента.",
+          `Невалидна лента след „${m.name}“. Дължината е 0–1000 м, скоростта 1–600 м/мин.`,
         );
+      if (i === config.machines.length - 1 && t.lengthMeters > 0)
+        throw Error("Последната машина няма изходна лента.");
     }
     if (
       ![m.rate, m.buffer, m.mtbfMinutes, m.repairMinutes].every(
         Number.isFinite,
       ) ||
       m.rate < 0 ||
-      m.rate > 10000 ||
+      m.rate > MAX_RATE ||
       m.mtbfMinutes < 0 ||
       m.repairMinutes < 0 ||
       m.repairMinutes > 1440 ||
@@ -499,7 +502,7 @@ export function searchScenarios(base: SimConfig, options: SearchOptions) {
     for (const lever of ["capacity", "repair"] as const) {
       const config = structuredClone(base);
       if (lever === "capacity")
-        config.machines[i].rate *= 1 + options.maxRateIncrease;
+        config.machines[i].rate = Math.min(MAX_RATE, machine.rate * (1 + options.maxRateIncrease));
       else config.machines[i].repairMinutes *= 1 - options.maxRepairReduction;
       candidates.push({
         name: `${machine.name} · ${lever === "capacity" ? "капацитет" : "ремонт"}`,

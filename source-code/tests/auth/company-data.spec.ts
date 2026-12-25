@@ -85,6 +85,38 @@ for (const role of ["operator", "administrator"] as const)
     expect(data.saved).toEqual([]);
   });
 
+test("a list of companies that does not load never looks like having no company", async ({ page }) => {
+  const { data, rows, start } = await open(page, "administrator", "/#overview");
+  let down = true;
+  await page.route("**/rest/v1/business_workspaces*", (r) =>
+    down ? r.fulfill({ status: 500, json: { code: "XX000", message: "no" } }) : r.fallback(),
+  );
+  await start();
+  await expect(page.getByText("Облачните фабрики не се заредиха. Опитайте отново.")).toBeVisible();
+  await expect(page.getByText("Профилът ви още няма достъп до фабрика.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Създай моята фирма" })).toHaveCount(0);
+  down = false;
+  await page.getByRole("button", { name: "Опитай отново", exact: true }).click();
+  await expect(page.locator(".business-context")).toContainText(rows[0].profile.name);
+  expect(data.seen).not.toContain("request_business_join");
+});
+
+test("a company that was lost while open leaves at once and says so", async ({ page }) => {
+  const { rows, start } = await open(page, "administrator", `/#overview?workspace=${id(1)}`);
+  await start();
+  const context = page.locator(".business-context");
+  await expect(context).toContainText("Стъкло АД");
+  const back = () => page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  rows.splice(0, 1);
+  await back();
+  await expect(page.getByText("Вече нямате достъп до „Стъкло АД“. Обърнете се към администратора.")).toBeVisible();
+  await expect(context).toContainText("Тухли АД");
+  rows.splice(0, 1);
+  await back();
+  await expect(page.getByText("Вече нямате достъп до „Тухли АД“. Обърнете се към администратора.")).toBeVisible();
+  await expect(context).toHaveCount(0);
+});
+
 test("only the open company's data is loaded, and a followed link does not undo a later choice", async ({ page }) => {
   const { data, start } = await open(page, "administrator", `/#analytics?workspace=${id(2)}`);
   await start();

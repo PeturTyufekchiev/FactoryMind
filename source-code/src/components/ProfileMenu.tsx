@@ -3,6 +3,7 @@ import { UserRound, Settings2, LogOut, LockKeyhole } from "lucide-react";
 import { BusinessAvatar } from "./BusinessAvatar";
 import type { BusinessLogo } from "../domain/branding";
 import { roleLabels, type Role } from "../lib/auth";
+import { usePop } from "../lib/motion";
 export function ProfileMenu({
   logo,
   name,
@@ -23,6 +24,7 @@ export function ProfileMenu({
     [error, setError] = useState("");
   const root = useRef<HTMLDivElement>(null),
     trigger = useRef<HTMLButtonElement>(null);
+  const { panel, shown } = usePop<HTMLDivElement>(open, trigger);
   useEffect(() => {
     if (!open) return;
     root.current
@@ -90,14 +92,19 @@ export function ProfileMenu({
       >
         <BusinessAvatar logo={logo} />
       </button>
-      {open && (
+      {shown && (
         <div
           className="profile-dropdown"
           id="profile-quick-menu"
+          ref={panel}
+          inert={!open}
           role="menu"
           aria-label="Бързи действия за профила"
         >
           <div className="profile-menu-summary">
+            <span className="profile-menu-avatar" aria-hidden="true">
+              <BusinessAvatar logo={logo} />
+            </span>
             <strong>{name || "Референтен режим"}</strong>
             {email && <small>{email}</small>}
             <span className="badge">

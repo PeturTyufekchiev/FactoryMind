@@ -19,6 +19,7 @@ import type { User } from "@supabase/supabase-js";
 import { Brand } from "./AuthForms";
 import { Note } from "./ui";
 import { TwoFactorSettings } from "./SecurityForms";
+import { Unfold } from "./Unfold";
 import { uiLocale } from "../i18n/translate";
 import {
   deleteCompany,
@@ -429,12 +430,12 @@ export function PlatformConsole({
         </div>
       </header>
 
-      {security && (
+      <Unfold open={security}>
         <section className="console-panel console-security-panel">
           <h2>Сигурност на профила</h2>
           <TwoFactorSettings compact />
         </section>
-      )}
+      </Unfold>
 
       <section className="console-hero">
         <span className="console-hero-badge">
@@ -443,7 +444,11 @@ export function PlatformConsole({
         <h1>
           {counts.pending
             ? `${counts.pending} ${counts.pending === 1 ? "фирма чака" : "фирми чакат"} вашето решение`
-            : "Всички заявки са прегледани"}
+            : loadedAt
+              ? "Всички заявки са прегледани"
+              : error
+                ? "Списъкът с фирми не се зареди"
+                : "Зареждане…"}
         </h1>
         <p>
           Одобрявайте нови фирми, спирайте достъпа или премахвайте фирми.
@@ -508,7 +513,7 @@ export function PlatformConsole({
             <Search size={15} aria-hidden="true" />
             <input
               type="search"
-              placeholder="Търси фирма или имейл"
+              placeholder="Фирма или имейл"
               aria-label="Търси фирма или имейл"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -545,7 +550,7 @@ export function PlatformConsole({
             </div>
           )
         )}
-        {!showHistory && !busy && !shown.length && (
+        {!showHistory && !busy && loadedAt && !shown.length && (
           <div className="console-empty">
             <Check size={22} />
             <p>

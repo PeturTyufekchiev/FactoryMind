@@ -26,8 +26,10 @@ import "./motion.css";
 import "./cookies.css";
 import { applyLiteMotion } from "./lib/lite-motion";
 import { pauseOffscreenAnimations } from "./lib/pause-offscreen";
+import { speakFieldMessages } from "./lib/field-messages";
 applyLiteMotion();
 pauseOffscreenAnimations();
+speakFieldMessages();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <LocaleProvider>

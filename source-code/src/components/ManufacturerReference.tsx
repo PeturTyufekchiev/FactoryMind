@@ -1,4 +1,5 @@
 import catalog from "../generated/machine-catalog.json";
+import { sameName } from "../domain/equipment";
 import { Note } from "./ui";
 export function ManufacturerReference({
   manufacturer,
@@ -7,14 +8,10 @@ export function ManufacturerReference({
   manufacturer: string;
   model: string;
 }) {
-  const normalize = (v: string) =>
-    v.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const reference = catalog.find(
     (r) =>
-      normalize(r.manufacturer) === normalize(manufacturer) &&
-      (normalize(r.model).includes(normalize(model)) ||
-        normalize(model).includes(normalize(r.model))) &&
-      model.trim(),
+      sameName(manufacturer, r.manufacturer) &&
+      sameName(model, r.model),
   );
   if (!reference) return null;
   return (

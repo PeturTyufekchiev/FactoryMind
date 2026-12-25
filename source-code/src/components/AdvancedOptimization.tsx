@@ -5,6 +5,17 @@ import type {
   optimizeScenarios,
 } from "../domain/optimization";
 import { Panel, Field, Note, number, DownloadButton } from "./ui";
+import { Delta } from "./SimulationSummary";
+/** What each aim is ranked by: its value, and its column in the table, which a phone keeps. */
+const aims = {
+  output: { value: "good", column: 3 },
+  scrap: { value: "scrap", column: 6 },
+  downtime: { value: "downtimeMinutes", column: 7 },
+} as const;
+/** The difference with the base, to one digit after the point as the number beside it. */
+const change = (value: number, base: number) => Math.round((value - base) * 10) / 10;
+/** Variants shown before "show all": the best are first. */
+const FIRST = 10;
 export function AdvancedOptimization({
   config,
   onLoad,
@@ -24,7 +35,8 @@ export function AdvancedOptimization({
     [objective, setObjective] = useState("output"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [result, setResult] = useState<ReturnType<typeof optimizeScenarios>>();
+    [result, setResult] = useState<ReturnType<typeof optimizeScenarios>>(),
+    [all, setAll] = useState(false);
   const worker = useRef<Worker | null>(null);
   useEffect(() => () => worker.current?.terminate(), []);
   const labels: Record<string, string> = {
@@ -36,9 +48,12 @@ export function AdvancedOptimization({
     repairCost: "Цена на една промяна на ремонт",
     minimumGood: "Минимум добра продукция във всяко повторение",
   };
+  // The aim of the shown ranking; the field above may already say another.
+  const aim = aims[result?.options.objective ?? "output"];
   function run() {
     worker.current?.terminate();
     setResult(undefined);
+    setAll(false);
     setError("");
     if (Object.values(options).some((v) => v.trim() === "")) {
       setError(
@@ -126,7 +141,13 @@ export function AdvancedOptimization({
       {error && <Note tone="error">{error}</Note>}
       {result && (
         <>
-          <p>
+          {JSON.stringify(result.configuration) !== JSON.stringify(config) && (
+            <Note tone="warning">
+              Класацията е за настройките преди последната промяна. Пуснете
+              сравнението отново за текущите.
+            </Note>
+          )}
+          <p className="search-count">
             {result.evaluated} варианта · {result.options.repetitions}{" "}
             повторения · {result.excludedByBudget} извън бюджета
           </p>
@@ -139,7 +160,7 @@ export function AdvancedOptimization({
             data={{ ...result, assumptions: true }}
           />
           <div className="table-wrap">
-            <table>
+            <table className="compare-table search-table" data-column={aim.column}>
               <thead>
                 <tr>
                   <th>Вариант</th>
@@ -153,17 +174,44 @@ export function AdvancedOptimization({
                 </tr>
               </thead>
               <tbody>
-                {result.ranked.map((candidate) => (
-                  <tr key={candidate.name}>
-                    <td>{candidate.name}</td>
+                {result.ranked.slice(0, all ? undefined : FIRST).map((candidate, i) => (
+                  <tr
+                    key={i}
+                    className={
+                      i === 0 && candidate[aim.value] !== result.baseline[aim.value]
+                        ? "best"
+                        : undefined
+                    }
+                  >
+                    <td>
+                      {i + 1}. {candidate.name}
+                    </td>
                     <td>{number(candidate.investment, 2)}</td>
-                    <td>{number(candidate.good, 1)}</td>
+                    <td>
+                      {number(candidate.good, 1)}{" "}
+                      <Delta
+                        value={change(candidate.good, result.baseline.good)}
+                        higher={true}
+                      />
+                    </td>
                     <td>
                       {candidate.minimumGood} – {candidate.maximumGood}
                     </td>
                     <td>{number(candidate.deviation, 2)}</td>
-                    <td>{number(candidate.scrap, 1)}</td>
-                    <td>{number(candidate.downtimeMinutes, 1)}</td>
+                    <td>
+                      {number(candidate.scrap, 1)}{" "}
+                      <Delta
+                        value={change(candidate.scrap, result.baseline.scrap)}
+                        higher={false}
+                      />
+                    </td>
+                    <td>
+                      {number(candidate.downtimeMinutes, 1)}{" "}
+                      <Delta
+                        value={change(candidate.downtimeMinutes, result.baseline.downtimeMinutes)}
+                        higher={false}
+                      />
+                    </td>
                     <td>
                       <button
                         className="button subtle"
@@ -177,6 +225,11 @@ export function AdvancedOptimization({
               </tbody>
             </table>
           </div>
+          {!all && result.ranked.length > FIRST && (
+            <button className="button subtle" onClick={() => setAll(true)}>
+              Покажи всички
+            </button>
+          )}
           {!result.ranked.length && (
             <p>Няма вариант, който изпълнява всички ограничения.</p>
           )}

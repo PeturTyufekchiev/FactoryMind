@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { prefersReducedMotion } from "../lib/motion";
+import { plainMessage } from "../lib/server-messages";
 import { afterSplash } from "../lib/splash";
 import { ArrowUpRight, ArrowDownRight, Info, Download } from "lucide-react";
 export const number = (n: number | null | undefined, digits = 0) =>
@@ -17,6 +18,9 @@ export const number = (n: number | null | undefined, digits = 0) =>
       }).format(n);
 export const percent = (n: number | null | undefined, digits = 1) =>
   n == null ? "—" : `${number(n * 100, digits)}%`;
+/** 0.07 is typed and shown as 7, not as 7.000000000000001. */
+export const inPercent = (share: number) =>
+  Number((share * 100).toPrecision(12));
 export function Panel({
   title,
   eyebrow,
@@ -237,7 +241,11 @@ export function Note({
   return (
     <div className={`note ${tone}`}>
       <Info size={16} />
-      <div>{children}</div>
+      <div>
+        {tone === "error" && typeof children === "string"
+          ? plainMessage(children)
+          : children}
+      </div>
     </div>
   );
 }
@@ -303,6 +311,10 @@ export function Numeric({
   placeholder?: string;
   describedBy?: string;
 }) {
+  // A number on its way ("0." or "1" of "12") may be refused by the form: it stays in the field until it is whole.
+  const [typed, setTyped] = useState<{ text: string; from: number; to: number }>();
+  const typing =
+    typed && (Object.is(value, typed.from) || Object.is(value, typed.to));
   return (
     <input
       aria-label={label}
@@ -313,10 +325,14 @@ export function Numeric({
       min={min}
       max={max}
       step={step}
-      value={Number.isFinite(value) ? value : ""}
-      onChange={(e) =>
-        onChange(e.target.value === "" ? NaN : Number(e.target.value))
-      }
+      value={typing ? typed.text : Number.isFinite(value) ? value : ""}
+      onChange={(e) => {
+        const text = e.target.value,
+          to = text === "" ? NaN : Number(text);
+        setTyped({ text, from: value, to });
+        onChange(to);
+      }}
+      onBlur={() => setTyped(undefined)}
     />
   );
 }
@@ -363,4 +379,9 @@ export const tooltipStyle = {
   borderRadius: 10,
   color: "#e1ecf7",
   fontSize: 12,
+};
+export const chartAxis = {
+  tick: { fill: chartTheme.text, fontSize: 11 },
+  axisLine: false,
+  tickLine: false,
 };

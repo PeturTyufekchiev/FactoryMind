@@ -5,6 +5,7 @@ import {
   oeeAliases,
   parseDowntime,
   parseOee,
+  shiftLetter,
   wholeShift,
 } from "./data";
 import type { Shift, StopType } from "./data";
@@ -154,6 +155,7 @@ export function evaluateShift(s: ManualShift): ShiftResult {
   const errors: FieldErrors = {},
     warnings: FieldErrors = {};
   if (!validDate(s.date)) errors.date = "Изберете дата.";
+  else if (s.date > today()) errors.date = "Тази дата още не е дошла.";
   if (!isNum(s.plannedMinutes) || s.plannedMinutes <= 0 || s.plannedMinutes > 1440)
     errors.plannedMinutes = "Въведете минути от 1 до 1440.";
   if (!isNum(s.speed) || s.speed <= 0 || s.speed > 100000)
@@ -240,6 +242,7 @@ export function evaluateStop(s: ManualStop): StopResult {
   const errors: FieldErrors = {};
   if (!s.machine.trim()) errors.machine = "Посочете машината.";
   if (!validDate(s.date)) errors.date = "Изберете дата.";
+  else if (s.date > today()) errors.date = "Тази дата още не е дошла.";
   const time = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (!time.test(s.startTime)) errors.startTime = "Въведете час, например 10:30.";
   if (!time.test(s.endTime)) errors.endTime = "Въведете час, например 10:42.";
@@ -474,8 +477,18 @@ export function mergeRows(
       : parseDowntime(text).data.map((r) =>
           [r.date, r.start, r.end, r.location, r.cause, r.type].join("|"),
         );
-  const known = new Set(fingerprints(existing));
-  const freshKeys = fingerprints(added);
+  /** Two shifts of one day may make equally much: their names tell them apart. */
+  const names = (text: string) =>
+    kind === "oee"
+      ? savedShifts(text).reverse().map((r) => shiftLetter(r.name) || r.name)
+      : [];
+  const known = new Map<string, Set<string>>();
+  const remember = (key: string, name: string) =>
+    known.set(key, (known.get(key) ?? new Set()).add(name));
+  const existingNames = names(existing);
+  fingerprints(existing).forEach((key, i) => remember(key, existingNames[i] ?? ""));
+  const freshKeys = fingerprints(added),
+    freshNames = names(added);
   const extend =
     freshHeader.includes("ShiftName") && !header.includes("ShiftName");
   const outHeader = extend ? [...header, "ShiftName"] : header;
@@ -484,11 +497,14 @@ export function mergeRows(
   let skipped = 0;
   const rows: string[][] = [];
   fresh.slice(1).forEach((row, i) => {
-    if (known.has(freshKeys[i])) {
+    const name = freshNames[i] ?? "",
+      there = known.get(freshKeys[i]);
+    // Without a name on either side, equal numbers mean the same shift.
+    if (there && (!name || there.has("") || there.has(name))) {
       skipped++;
       return;
     }
-    known.add(freshKeys[i]);
+    remember(freshKeys[i], name);
     rows.push(
       outHeader.map((h) => {
         if (h === "FactoryId") return factoryId;
@@ -540,9 +556,6 @@ export function savedShifts(text: string | undefined) {
     .reverse();
 }
 
-const letterOf = (name: string) =>
-  (/^Смяна ([ABC])(?: ·|$)/.exec(name)?.[1] ?? "") as ShiftName;
-
 /** The file without one of its rows; `sourceRow` is the row's number in it. */
 export function withoutRow(text: string, sourceRow: number) {
   const rows = Papa.parse<string[]>(text.replace(/^\uFEFF/, ""), {
@@ -584,14 +597,14 @@ export function lastTypedShift(text: string | undefined) {
     ReturnType<typeof savedShifts>[number] | undefined
   >((a, b) => {
     // Colleagues enter their shifts in any order: the latest letter is the last.
-    const at = (r: typeof b) => `${r.date} ${letterOf(r.name)}`;
+    const at = (r: typeof b) => `${r.date} ${shiftLetter(r.name)}`;
     return a && at(a) >= at(b) ? a : b;
   }, undefined);
   if (!last) return undefined;
   const running = (last.plannedSeconds - last.unplannedStopSeconds) / 60;
   return {
     date: last.date,
-    shift: letterOf(last.name),
+    shift: shiftLetter(last.name),
     plannedMinutes: round((last.plannedSeconds + last.plannedStopSeconds) / 60),
     speed: running > 0 ? round(last.idealQuantity / running) : null,
   };
@@ -663,15 +676,20 @@ export function parsePastedShifts(text: string): {
 } {
   const shifts: ManualShift[] = [],
     errors: string[] = [];
-  let columns = pastedOrder;
+  let columns = pastedOrder,
+    first = true;
   const lines = text.replace(/\r/g, "").split("\n");
   lines.forEach((line, i) => {
-    if (!line.trim()) return;
+    if (!line.replace(/;/g, "").trim()) return;
     const cells = (line.includes("\t") ? line.split("\t") : line.split(";")).map(
       (c) => c.trim(),
     );
-    if (i === 0 && !/\d/.test(cells[columns.indexOf("date")])) {
-      columns = pastedColumns(cells) ?? pastedOrder;
+    const header = first ? pastedColumns(cells) : null;
+    // A first row of words alone is a header we do not know.
+    const words = first && !cells.some((c) => /\d/.test(c));
+    first = false;
+    if (header || words) {
+      columns = header ?? pastedOrder;
       return;
     }
     const at = (c: PastedColumn) => cells[columns.indexOf(c)] ?? "";
@@ -775,7 +793,7 @@ export function missingShifts(
   for (const r of savedShifts(oee)) {
     if (r.date < first) first = r.date;
     if (r.date < since || r.date > last) continue;
-    worked.set(r.date, (worked.get(r.date) ?? new Set()).add(letterOf(r.name)));
+    worked.set(r.date, (worked.get(r.date) ?? new Set()).add(shiftLetter(r.name)));
   }
   if (worked.size < 2) return [];
   const usual = (["A", "B", "C", ""] as const).filter(

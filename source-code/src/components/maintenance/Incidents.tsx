@@ -3,6 +3,7 @@ import { Panel, Note, number } from "../ui";
 import { readLogo } from "../../domain/branding";
 import {
   daysUntil,
+  metrics,
   similarKnowledge,
   priorities,
   text,
@@ -13,7 +14,16 @@ import {
 import type { MaintenanceData } from "../../lib/maintenance";
 import { supabase } from "../../lib/auth";
 import { prefersReducedMotion } from "../../lib/motion";
-import { ActionForm, Input, Select, options, localDate } from "./shared";
+import {
+  ActionForm,
+  Input,
+  Select,
+  options,
+  localDate,
+  dateInput,
+} from "./shared";
+/** The present minute, the way a date field takes it. */
+const nowInput = () => dateInput(new Date().toISOString());
 import type { Mutate } from "./AssetPassport";
 export function Incidents({
   data,
@@ -33,11 +43,7 @@ export function Incidents({
     [symptoms, setSymptoms] = useState(""),
     [severity, setSeverity] = useState("medium"),
     [notes, setNotes] = useState(""),
-    [date, setDate] = useState(
-      new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-        .toISOString()
-        .slice(0, 16),
-    ),
+    [date, setDate] = useState(nowInput),
     [photo, setPhoto] = useState(""),
     [photoError, setPhotoError] = useState(""),
     [selected, setSelected] = useState("");
@@ -77,7 +83,12 @@ export function Incidents({
           Това е сервизен запис. Симулираните аварии от виртуалната фабрика не
           се добавят автоматично тук.
         </Note>
-        {asset ? (
+        {asset && !asset.active ? (
+          <p className="muted">
+            Машината е архивирана и не приема нови аварии. Върнете я в линията
+            или изберете друга.
+          </p>
+        ) : asset ? (
           <ActionForm
             label="Регистрирай авария"
             onSubmit={async () => {
@@ -94,7 +105,14 @@ export function Incidents({
                 },
               });
               setSelected(String(id));
+              // Empty for the next one: an old photo or code must not go with it.
               setDescription("");
+              setCode("");
+              setSymptoms("");
+              setSeverity("medium");
+              setNotes("");
+              setDate(nowInput());
+              setPhoto("");
             }}
           >
             <div className="am-fields">
@@ -142,6 +160,8 @@ export function Incidents({
                 onChange={async (e) => {
                   try {
                     const file = e.target.files?.[0];
+                    // The same file can be picked again after an error.
+                    e.target.value = "";
                     if (file) {
                       setPhoto((await readLogo(file)).value);
                       setPhotoError("");
@@ -294,7 +314,9 @@ function Diagnosis({
     <>
       <div className="am-record">
         <strong>
-          {asset.name} · {asset.manufacturer} {asset.model}
+          {asset.name}
+          {(asset.manufacturer || asset.model) &&
+            ` · ${`${asset.manufacturer} ${asset.model}`.trim()}`}
         </strong>
         <p>{incident.description}</p>
         <small>
@@ -337,7 +359,12 @@ function Diagnosis({
             <p>Установена причина в предишния случай: {k.cause}</p>
             <p>Предишно решение: {k.solution}</p>
             <small>
-              Източник: база знания · {k.id} · задача {k.job_id}
+              Източник: база знания
+              {data.jobs
+                .filter((j) => j.id === k.job_id)
+                .map((j) => (
+                  <span key={j.id}> · Задача #{j.number}</span>
+                ))}
             </small>
             {data.movements
               .filter((m) => m.job_id === k.job_id && Number(m.quantity) < 0)
@@ -400,7 +427,7 @@ function Diagnosis({
         .slice(0, 5)
         .map((o) => (
           <p className="micro" key={o.id}>
-            {o.metric}: {o.value} {o.unit} · {localDate(o.measured_at)} ·{" "}
+            {metrics[o.metric]}: {o.value} {o.unit} · {localDate(o.measured_at)} ·{" "}
             {o.source}
           </p>
         ))}

@@ -1,10 +1,25 @@
 import { useState } from "react";
 import { Panel, Note, number } from "../ui";
-import { stockState, type Part } from "../../domain/maintenance";
+import { purchaseStatuses, stockState, type Part } from "../../domain/maintenance";
 import type { MaintenanceData } from "../../lib/maintenance";
 import type { Mutate } from "./AssetPassport";
-import { ActionForm, Input, Select, num, localDate } from "./shared";
+import {
+  ActionForm,
+  Input,
+  Select,
+  currencyCode,
+  num,
+  localDate,
+  options,
+} from "./shared";
 import { readLogo } from "../../domain/branding";
+/** The reasons the database writes by itself; the rest were typed by a person. */
+const reasonName = (reason: string) =>
+  reason === "Used in completed repair"
+    ? "Използвана при ремонт"
+    : reason.startsWith("Receipt for purchase request")
+      ? "Доставка по заявка"
+      : reason;
 export function Parts({
   data,
   workspace,
@@ -90,7 +105,8 @@ export function Parts({
                         {p.name}
                       </button>
                       <small className="block muted">
-                        {p.catalogue} · {p.manufacturer}
+                        {p.catalogue}
+                        {p.manufacturer && ` · ${p.manufacturer}`}
                       </small>
                     </td>
                     <td>{number(Number(p.quantity))}</td>
@@ -98,7 +114,7 @@ export function Parts({
                     <td>{number(stock.available)}</td>
                     <td>
                       <span
-                        className={`badge ${stock.available <= Number(p.minimum) ? "amber" : "success"}`}
+                        className={`badge ${stock.available <= 0 ? "red" : stock.available <= Number(p.minimum) ? "amber" : stock.status === "Достатъчна" ? "success" : ""}`}
                       >
                         {stock.status}
                       </span>
@@ -135,6 +151,7 @@ export function Parts({
             <ActionForm
               label="Запиши складовото движение"
               onSubmit={async () => {
+                if (!part) throw Error("Изберете част.");
                 if (!quantity || Number(quantity) <= 0)
                   throw Error("Въведете положително количество.");
                 await mutate("move_spare_part", {
@@ -186,12 +203,18 @@ export function Parts({
             <ActionForm
               label="Създай заявка без покупка"
               onSubmit={async () => {
+                if (!purchasePart) throw Error("Изберете част.");
                 await mutate("request_spare_purchase", {
                   p_part: purchasePart,
                   p_quantity: Number(purchaseQty),
                   p_date: arrival || null,
                   p_note: purchaseNote,
                 });
+                // Empty, so pressing again does not ask for the same part twice.
+                setPurchasePart("");
+                setPurchaseQty("");
+                setArrival("");
+                setPurchaseNote("");
               }}
             >
               <Select
@@ -243,7 +266,7 @@ export function Parts({
               бр.
             </strong>
             <small>
-              {p.expected_at || "Няма дата"} · {p.status}
+              {p.expected_at || "Няма дата"} · {purchaseStatuses[p.status]}
             </small>
             {admin && (
               <Select
@@ -259,13 +282,7 @@ export function Parts({
                     window.alert((e as Error).message);
                   }
                 }}
-                options={Object.entries({
-                  requested: "Заявена",
-                  approved: "Одобрена",
-                  ordered: "Поръчана от служител",
-                  received: "Доставена",
-                  cancelled: "Отменена",
-                }).map(([id, name]) => ({ id, name }))}
+                options={options(purchaseStatuses)}
               />
             )}
           </div>
@@ -284,22 +301,20 @@ export function Parts({
               </tr>
             </thead>
             <tbody>
-              {data.movements
-                .sort((a, b) => b.created_at.localeCompare(a.created_at))
-                .map((m) => (
-                  <tr key={m.id}>
-                    <td>{localDate(m.created_at)}</td>
-                    <td>{data.parts.find((p) => p.id === m.part_id)?.name}</td>
-                    <td>
-                      {Number(m.quantity) > 0 ? "+" : ""}
-                      {m.quantity}
-                    </td>
-                    <td>
-                      {m.reason}
-                      {m.job_id ? " · сервизна задача" : ""}
-                    </td>
-                  </tr>
-                ))}
+              {data.movements.map((m) => (
+                <tr key={m.id}>
+                  <td>{localDate(m.created_at)}</td>
+                  <td>{data.parts.find((p) => p.id === m.part_id)?.name}</td>
+                  <td>
+                    {Number(m.quantity) > 0 ? "+" : ""}
+                    {m.quantity}
+                  </td>
+                  <td>
+                    {reasonName(m.reason)}
+                    {m.job_id ? " · сервизна задача" : ""}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -359,7 +374,7 @@ function PartForm({
               photo: draft.photo || null,
             },
             p_price: admin ? num(value) : null,
-            p_currency: currency,
+            p_currency: admin && value !== "" ? currencyCode(currency) : "EUR",
           });
           if (admin && value !== "")
             await mutate("set_part_price_source", {
@@ -401,7 +416,7 @@ function PartForm({
               <Input
                 label="Валута на частта"
                 value={currency}
-                onChange={setCurrency}
+                onChange={(v) => setCurrency(v.toUpperCase())}
                 maxLength={3}
               />
               <Input
@@ -441,7 +456,8 @@ function PartForm({
                   )
                 }
               />
-              {a.name} · {a.model}
+              {a.name}
+              {a.model && ` · ${a.model}`}
             </label>
           ))}
         </fieldset>
@@ -453,8 +469,13 @@ function PartForm({
             onChange={async (e) => {
               try {
                 const file = e.target.files?.[0];
-                if (file)
-                  setDraft({ ...draft, photo: (await readLogo(file)).value });
+                // The same file can be picked again after an error.
+                e.target.value = "";
+                if (file) {
+                  const photo = (await readLogo(file)).value;
+                  setDraft((typed) => ({ ...typed, photo }));
+                  setPhotoError("");
+                }
               } catch (err) {
                 setPhotoError((err as Error).message);
               }

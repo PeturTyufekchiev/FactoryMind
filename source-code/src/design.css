@@ -35,14 +35,14 @@ body {
 }
 .sidebar {
   background: linear-gradient(165deg, #142332, #0b1521 70%);
-  border-color: #2b4052;
+  border-color: var(--border);
   padding-top: 30px;
 }
 .brand-mark {
   background: var(--cyan);
   color: #102b29;
   border: 0;
-  box-shadow: 0 0 28px #73f2dc15;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--cyan) 8%, transparent);
   border-radius: 12px;
 }
 .brand {
@@ -54,7 +54,7 @@ body {
 }
 .workspace {
   background: linear-gradient(115deg, #2b444a66, #1d2b3c);
-  border-color: #3b5664;
+  border-color: var(--border);
   border-radius: 13px;
   padding: 14px 11px;
   margin-top: 28px;
@@ -70,7 +70,7 @@ body {
 .factory-select select {
   border-radius: 9px;
   background: #0b1624;
-  border-color: #30475b;
+  border-color: color-mix(in srgb, var(--text) 16%, var(--border));
 }
 .nav-section-label {
   font-size: 11px;
@@ -88,10 +88,10 @@ body {
   opacity: 0.8;
 }
 .nav-item.active {
-  background: linear-gradient(100deg, #73f2dc20, #73f2dc08);
-  border-color: #73f2dc32;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--cyan) 13%, transparent), color-mix(in srgb, var(--cyan) 3%, transparent));
+  border-color: color-mix(in srgb, var(--cyan) 20%, transparent);
   color: #a2ffed;
-  box-shadow: inset 3px 0 #73f2dc;
+  box-shadow: inset 3px 0 var(--cyan);
 }
 .nav-item.active:before {
   display: none;
@@ -107,21 +107,21 @@ body {
 }
 .user-card {
   background: #07121c44;
-  border-top-color: #304355;
+  border-top-color: var(--border);
 }
 .user-card small {
   color: #95aabc;
 }
 .new-business-button {
   border-radius: 10px;
-  border-color: #73f2dc44;
+  border-color: color-mix(in srgb, var(--cyan) 27%, transparent);
   color: #acffed;
-  background: #73f2dc0b;
+  background: color-mix(in srgb, var(--cyan) 4%, transparent);
   padding: 12px;
 }
 .topbar {
   height: 76px;
-  border-bottom-color: #29405277;
+  border-bottom-color: var(--border);
 }
 .breadcrumbs {
   font-size: 13px;
@@ -145,7 +145,7 @@ body {
 .business-context {
   border: 0;
   border-left: 2px solid var(--cyan);
-  background: linear-gradient(90deg, #73f2dc09, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cyan) 4%, transparent), transparent);
   padding: 10px 13px;
   border-radius: 0 8px 8px 0;
   margin-bottom: 18px;
@@ -202,7 +202,7 @@ h1 {
   color: var(--muted);
 }
 .source-tag {
-  background: #73f2dc05;
+  background: color-mix(in srgb, var(--cyan) 2%, transparent);
   border-radius: 10px;
 }
 .kpi-grid {
@@ -214,7 +214,7 @@ h1 {
   padding: 23px 21px;
   min-height: 167px;
   background: linear-gradient(155deg, #1c2c3a, #111d2b);
-  border-color: #344a5c;
+  border-color: var(--border);
   box-shadow: 0 10px 28px #0001;
   transition:
     border-color 0.25s,
@@ -223,17 +223,6 @@ h1 {
 .kpi:hover {
   border-color: #75aaac;
   transform: translateY(-3px);
-}
-.kpi:after {
-  content: "";
-  position: absolute;
-  right: 18px;
-  top: 20px;
-  width: 6px;
-  height: 6px;
-  background: #89a9bb;
-  border-radius: 2px;
-  box-shadow: 0 0 0 5px #89a9bb0a;
 }
 .kpi-label {
   font-size: 13px;
@@ -270,10 +259,6 @@ h1 {
 .kpi-accent .kpi-value {
   color: #0a332c;
 }
-.kpi-accent:after {
-  background: #21584a;
-  box-shadow: 0 0 0 5px #21584a10;
-}
 .kpi-accent .trend-up {
   color: #104d39;
   background: #ffffff55;
@@ -282,7 +267,7 @@ h1 {
 }
 .panel {
   border-radius: 16px;
-  border-color: #2e4355;
+  border-color: var(--border);
   background: linear-gradient(145deg, #172635, #101d2b);
   padding: 25px;
   box-shadow: 0 12px 36px #0001;
@@ -306,7 +291,7 @@ h1 {
   font-size: 12px;
 }
 .chart-footer {
-  border-top-color: #2e4355;
+  border-top-color: var(--border);
   padding-top: 16px;
   margin-top: 18px;
   font-size: 12px;
@@ -328,7 +313,7 @@ h1 {
   font-size: 12px;
 }
 .factor > svg {
-  filter: drop-shadow(0 0 9px #73f2dc0c);
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--cyan) 5%, transparent));
 }
 .provenance {
   font-size: 12px;
@@ -338,7 +323,7 @@ h1 {
 }
 .app-footer {
   padding: 22px 0;
-  border-top-color: #2e4355;
+  border-top-color: var(--border);
   margin-top: 35px;
   color: var(--faint);
 }
@@ -361,15 +346,15 @@ h1 {
   border: 1px solid #bcffe3;
   box-shadow:
     inset 0 1px #fff8,
-    0 5px 16px #73f2dc13;
+    0 5px 16px color-mix(in srgb, var(--cyan) 7%, transparent);
 }
 .button.primary:hover {
-  box-shadow: 0 7px 25px #73f2dc25;
+  box-shadow: 0 7px 25px color-mix(in srgb, var(--cyan) 15%, transparent);
   transform: translateY(-2px);
 }
 .button.subtle {
   background: #24384a55;
-  border-color: #41596a;
+  border-color: color-mix(in srgb, var(--text) 16%, var(--border));
   color: var(--text);
 }
 .button.subtle:hover {
@@ -377,9 +362,9 @@ h1 {
   border-color: #779caa;
 }
 .button.danger {
-  border-color: #ed8d7955;
-  background: #ed8d7910;
-  color: #ffab99;
+  border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+  background: color-mix(in srgb, var(--bad) 6%, transparent);
+  color: color-mix(in srgb, var(--bad) 85%, var(--text));
 }
 .button:active {
   transform: translateY(1px);
@@ -403,7 +388,7 @@ h1 {
 input,
 select {
   border-radius: 9px;
-  border-color: #344b60;
+  border-color: color-mix(in srgb, var(--text) 16%, var(--border));
   background: #0a1623;
   min-height: 38px;
   padding: 10px 11px;
@@ -412,7 +397,7 @@ select {
 input:focus,
 select:focus {
   border-color: var(--cyan);
-  box-shadow: 0 0 0 3px #73f2dc0b;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 4%, transparent);
 }
 .note {
   border-radius: 11px;
@@ -420,23 +405,19 @@ select:focus {
   font-size: 13px;
   background: #7caec307;
 }
-.note.warning {
-  border-color: #ffc27a33;
-  background: #ffc27a06;
-}
 .stat-row {
   padding: 14px 0;
-  border-color: #314657;
+  border-color: var(--border);
 }
 .empty {
-  border: 1px dashed #527386;
+  border: 1px dashed color-mix(in srgb, var(--text) 16%, var(--border));
   border-radius: 12px;
-  background: #73f2dc03;
+  background: color-mix(in srgb, var(--cyan) 2%, transparent);
   padding: 35px 20px;
 }
 .profile-dropdown {
   background: #142333;
-  border: 1px solid #496574;
+  border: 1px solid color-mix(in srgb, var(--text) 16%, var(--border));
   border-radius: 14px;
   box-shadow: 0 24px 70px #0008;
 }
@@ -449,41 +430,37 @@ select:focus {
 }
 .training-hero {
   background:
-    radial-gradient(ellipse at 0 0, #73f2dc15, transparent 70%), var(--surface);
-  border-color: #73f2dc40;
+    radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 70%), var(--surface);
+  border-color: color-mix(in srgb, var(--cyan) 25%, transparent);
   border-radius: 18px;
 }
-.training-lesson {
-  border-radius: 14px;
-  background: linear-gradient(145deg, #182938, #111d2b);
-}
 .training-symbol {
-  background: #73f2dc10;
-  border-color: #73f2dc40;
+  background: color-mix(in srgb, var(--cyan) 6%, transparent);
+  border-color: color-mix(in srgb, var(--cyan) 25%, transparent);
 }
 .training-invite {
   border-radius: 13px;
-  background: linear-gradient(110deg, #73f2dc0a, transparent);
-  border-color: #73f2dc25;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--cyan) 4%, transparent), transparent);
+  border-color: color-mix(in srgb, var(--cyan) 15%, transparent);
 }
 .portfolio-card {
   border-radius: 15px;
   background: linear-gradient(140deg, #20333f, #12202e);
-  border-color: #365060;
+  border-color: var(--border);
 }
 .portfolio-card.selected {
-  border-color: #73f2dc88;
+  border-color: color-mix(in srgb, var(--cyan) 53%, transparent);
   box-shadow:
-    inset 0 3px #73f2dc,
+    inset 0 3px var(--cyan),
     0 12px 30px #0002;
 }
 .logo-choice {
   background: #1c2e3d;
-  border-color: #385165;
+  border-color: var(--border);
   border-radius: 15px;
 }
 .logo-choice.selected {
-  background: #73f2dc0b;
+  background: color-mix(in srgb, var(--cyan) 4%, transparent);
   border-color: var(--cyan);
 }
 .branding-intro h3 {
@@ -496,14 +473,14 @@ select:focus {
 }
 .wizard-sidebar {
   background:
-    radial-gradient(ellipse at 0 0, #73f2dc19, transparent 70%), #0b1724;
+    radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--cyan) 10%, transparent), transparent 70%), #0b1724;
 }
 .business-template {
   border-radius: 14px;
 }
 .business-template.selected {
-  border-color: #73f2dc;
-  background: linear-gradient(140deg, #73f2dc10, #182938);
+  border-color: var(--cyan);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--cyan) 6%, transparent), #182938);
 }
 .factory-line {
   border-radius: 15px;
@@ -529,7 +506,7 @@ select:focus {
 :root[data-theme="light"] .nav-item.active {
   background: #008c7910;
   color: #006b60;
-  border-color: #008c7933;
+  border-color: color-mix(in srgb, var(--cyan) 20%, transparent);
   box-shadow: inset 3px 0 #008c79;
 }
 :root[data-theme="light"] .nav-item:hover {
@@ -538,7 +515,6 @@ select:focus {
 }
 :root[data-theme="light"] .kpi,
 :root[data-theme="light"] .panel,
-:root[data-theme="light"] .training-lesson,
 :root[data-theme="light"] .portfolio-card {
   background: #fff;
   border-color: #cbd9df;
@@ -646,12 +622,6 @@ select:focus {
   .kpi-foot {
     font-size: 11px;
     line-height: 1.7;
-  }
-  .kpi:after {
-    right: 12px;
-    top: 17px;
-    width: 4px;
-    height: 4px;
   }
   .panel {
     padding: 20px 17px;
@@ -927,6 +897,9 @@ select:focus {
   border-radius: 12px;
   background: var(--surface2);
 }
+.machine-resources + .machine-manuals {
+  margin-top: 14px;
+}
 .machine-manuals > strong {
   font-size: 13px;
 }
@@ -940,6 +913,10 @@ select:focus {
   display: block;
   color: var(--muted);
   margin: 10px 0;
+}
+.manual-search {
+  width: 100%;
+  max-width: 420px;
 }
 .machine-manuals > .logo-upload {
   margin-top: 15px;
@@ -971,7 +948,7 @@ select:focus {
 .generic-equipment-dialog {
   margin: auto;
   width: min(540px, calc(100vw - 32px));
-  border: 1px solid #ffc27a77;
+  border: 1px solid color-mix(in srgb, var(--warn) 47%, transparent);
   background: var(--surface);
   color: var(--text);
   border-radius: 20px;
@@ -983,7 +960,7 @@ select:focus {
   backdrop-filter: blur(6px);
 }
 .generic-equipment-dialog > svg {
-  color: var(--amber);
+  color: var(--warn);
   margin-bottom: 20px;
 }
 .generic-equipment-dialog h2 {

@@ -6,7 +6,10 @@ import {
   conservation,
 } from "../domain/simulation";
 import { supabase } from "../lib/auth";
-import { Panel, Note, DownloadButton } from "./ui";
+import { formatCountdown } from "../domain/repair-progress";
+import { Panel, Note, download, number } from "./ui";
+import { Download } from "lucide-react";
+import { uiLocale } from "../i18n/translate";
 interface Experiment {
   id: string;
   created_at: string;
@@ -20,6 +23,34 @@ interface Experiment {
     assumptions: true;
   };
 }
+const savedAt = (item: Experiment) =>
+  new Date(item.created_at).toLocaleString(uiLocale(), {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+function Result({
+  label,
+  now,
+  before,
+}: {
+  label: string;
+  now: number;
+  before?: number;
+}) {
+  return (
+    <span className="experiment-result">
+      <b>
+        {before !== undefined && before !== now && (
+          <>
+            <s>{number(before)}</s> →{" "}
+          </>
+        )}
+        {number(now)}
+      </b>
+      <small>{label}</small>
+    </span>
+  );
+}
 export function ExperimentHistory({
   config,
   state,
@@ -28,6 +59,7 @@ export function ExperimentHistory({
   state: SimState;
 }) {
   const [items, setItems] = useState<Experiment[]>([]),
+    [loaded, setLoaded] = useState(!supabase),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [owner, setOwner] = useState(""),
@@ -69,6 +101,7 @@ export function ExperimentHistory({
       );
       if (!filtered.length) {
         setItems([]);
+        setLoaded(true);
         return;
       }
       const results = await supabase
@@ -97,6 +130,7 @@ export function ExperimentHistory({
             : [];
         }),
       );
+      setLoaded(true);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -160,11 +194,11 @@ export function ExperimentHistory({
   }
   return (
     <Panel title="История на експериментите">
-      <Note>
-        Записът е снимка на хипотетичен експеримент, не реално измерване. При
-        вход историята е лична в Supabase; без вход е само в този браузър.
-        Показват се до 100 последни лични сценария и до 100 резултата от тях.
-      </Note>
+      <p className="micro muted">
+        {supabase
+          ? "Снимка на пробен резултат, не реално измерване. Виждате само своите, до 100 последни."
+          : "Снимка на пробен резултат, не реално измерване. Пазят се последните 20, само в този браузър."}
+      </p>
       <div className="am-toolbar">
         <label>
           Име на експеримента
@@ -192,25 +226,53 @@ export function ExperimentHistory({
           </button>
         )}
       </div>
-      {error && <Note tone="error">{error}</Note>}
-      {items.map((item) => (
-        <div key={item.id} className="am-record">
-          <strong>{item.name}</strong>
-          {item.result.baseline ? (
-            <p>
-              {item.created_at} · Сравнение: {item.result.baseline.good} →{" "}
-              {item.result.state.good} добри · {item.result.baseline.scrap} →{" "}
-              {item.result.state.scrap} брак
-            </p>
-          ) : (
-            <p>
-              {item.created_at} · {item.result.state.good} добри ·{" "}
-              {item.result.state.scrap} брак · {item.result.state.seconds} сек.
-            </p>
-          )}
-          <DownloadButton filename={`experiment-${item.id}.json`} data={item} />
+      {error && (
+        <div role="alert">
+          <Note tone="error">{error}</Note>
         </div>
-      ))}
+      )}
+      {loaded && !items.length && !error && (
+        <p className="micro muted">
+          Още няма запазени резултати за тази фабрика.
+        </p>
+      )}
+      {!!items.length && (
+        <ul className="experiment-list">
+          {items.map((item) => {
+            const { state, baseline } = item.result;
+            return (
+              <li key={item.id} className="scenario-row experiment-row">
+                <span className="experiment-name">
+                  <strong>{item.name}</strong>
+                  <small>
+                    {savedAt(item)}
+                    {baseline ? " · сравнение с базата" : ""}
+                  </small>
+                </span>
+                <Result label="добри" now={state.good} before={baseline?.good} />
+                <Result label="брак" now={state.scrap} before={baseline?.scrap} />
+                <span className="experiment-result">
+                  <b>{formatCountdown(state.seconds)}</b>
+                  <small>време</small>
+                </span>
+                <button
+                  className="icon-button"
+                  aria-label={`Изтегли ${item.name}`}
+                  title="Изтегли"
+                  onClick={() =>
+                    download(
+                      `experiment-${item.id}.json`,
+                      JSON.stringify(item, null, 2),
+                    )
+                  }
+                >
+                  <Download size={16} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Panel>
   );
 }

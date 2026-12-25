@@ -1,13 +1,18 @@
 import { deviceStore } from "../lib/consent";
 import { lowPowerActive } from "../lib/lite-motion";
-import { expandInto, pulseConfirm } from "../lib/motion";
+import { expandInto, prefersReducedMotion, pulseConfirm } from "../lib/motion";
 import { breakdownDemoName, demoFailureHypothesis, hasBreakdownDemo, makeBreakdownDemo } from "../domain/breakdown-demo";
 import { fieldExample } from "../domain/field-examples";
-import { FieldExample } from "./FieldExample";
+import { FieldHint, examplePlaceholder } from "./FieldExample";
 import { uiText } from "../i18n/translate";
-import { SimulationSummary } from "./SimulationSummary";
+import { plainMessage } from "../lib/server-messages";
+import { Delta, GoodVerdict, SimulationSummary, Verdict } from "./SimulationSummary";
 import { LiveComparisonSection } from "./LiveComparison";
-import { BaselineReminder, CompanyBaselinePanel } from "./CompanyBaselinePanel";
+import {
+  BaselineReminder,
+  CompanyBaselinePanel,
+  MACHINE_FIELDS,
+} from "./CompanyBaselinePanel";
 import {
   useBaselineReminder,
   type CompanyBaseline,
@@ -23,7 +28,14 @@ import type { ScenarioWorkspace } from "../lib/scenario-library";
 import { AdvancedOptimization } from "./AdvancedOptimization";
 import { Disclosure } from "./Disclosure";
 import { FactoryScene3D } from "./FactoryScene3D";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   Play,
   Pause,
@@ -50,6 +62,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
+  Legend,
   ResponsiveContainer,
 } from "recharts";
 import {
@@ -77,6 +90,7 @@ import {
   Kpi,
   Note,
   Empty,
+  inPercent,
   number,
   percent,
   DownloadButton,
@@ -84,6 +98,7 @@ import {
   tooltipStyle,
 } from "./ui";
 import { PageHeading } from "./HistoricalPages";
+import { SignalTower } from "./SignalTower";
 import { can, supabase, type Role } from "../lib/auth";
 import { useFactory } from "../lib/factory-context";
 
@@ -154,7 +169,8 @@ export function Simulator({
     useState<keyof typeof stateGuidance>("running");
   const [pauseOnFailure, setPauseOnFailure] = useState(true);
   const [failureNotice, setFailureNotice] = useState(false);
-  const seenFailures = useRef(0);
+  /** How many times each machine had stopped when last looked at. */
+  const seenFailures = useRef<number[]>([]);
   // The 2D/3D choice is the user's; presentation mode keeps it.
   const [view, setViewState] = useState(() =>
     deviceStore.getItem(VIEW_KEY) === "3d" ? "3d" : "2d",
@@ -216,7 +232,7 @@ export function Simulator({
       setRunning(false);
       setState(createSimulation(config));
       setIncidents([]);
-      seenFailures.current = 0;
+      seenFailures.current = [];
       setFailureNotice(false);
       setFailureOpen(false);
       fractional.current = 0;
@@ -244,16 +260,18 @@ export function Simulator({
       setRunning(false);
   }, [state.seconds, config.durationMinutes]);
   useEffect(() => {
-    const count = state.machines.reduce((sum, m) => sum + m.failures, 0);
-    if (count > seenFailures.current) {
+    const failures = state.machines.map((m) => m.failures);
+    const stopped = failures.findIndex(
+      (count, i) => count > (seenFailures.current[i] ?? 0),
+    );
+    if (stopped >= 0) {
       if (pauseOnFailure) setRunning(false);
       setFailureNotice(true);
       setFailureOpen(true);
       unlock("first-breakdown");
-      const index = state.machines.findIndex((m) => m.state === "breakdown");
-      if (index >= 0) setSelected(index);
+      setSelected(stopped);
     }
-    seenFailures.current = count;
+    seenFailures.current = failures;
   }, [state, pauseOnFailure]);
   useEffect(() => {
     if (state.seconds === 0) {
@@ -280,7 +298,7 @@ export function Simulator({
     setRunning(false);
     setState(createSimulation(config));
     setIncidents([]);
-    seenFailures.current = 0;
+    seenFailures.current = [];
     setFailureNotice(false);
     setFailureOpen(false);
     fractional.current = 0;
@@ -288,11 +306,6 @@ export function Simulator({
   }
   function incident(type: "breakdown" | "maintenance") {
     try {
-      if (type === "breakdown") {
-        if (pauseOnFailure) setRunning(false);
-        setFailureNotice(true);
-        setFailureOpen(true);
-      }
       if (state.seconds >= Math.round(config.durationMinutes * 60))
         throw Error(
           "Симулацията е завършена. Нулирайте, за да добавите нов инцидент.",
@@ -332,7 +345,7 @@ export function Simulator({
         title="Фабрика в движение"
         description="Променете условие. Наблюдавайте потока. Проследете всяка бройка."
         action={
-          <span className="badge amber">
+          <span className="badge">
             <span className="small-dot" /> Хипотетичен модел
           </span>
         }
@@ -607,7 +620,12 @@ export function Simulator({
       </Panel>
       </div>
       <LiveComparisonSection
-        base={factory.baseline}
+        // The same period and the same draws, as in the report; otherwise the lines cannot be compared.
+        base={{
+          ...factory.baseline,
+          durationMinutes: config.durationMinutes,
+          seed: config.seed,
+        }}
         current={config}
         scenarioName={scenarioName}
         onOpenLab={() => onNavigate("scenarios")}
@@ -638,8 +656,8 @@ export function Simulator({
           title={machine.name}
           eyebrow={`МАШИНА ${String(selected + 1).padStart(2, "0")}`}
           action={
-            <span className="badge" style={{ color: status.color }}>
-              <span className="small-dot" />
+            <span className="badge">
+              <span className="small-dot" style={{ background: status.color }} />
               {status.label}
             </span>
           }
@@ -699,7 +717,7 @@ export function Simulator({
         <Panel
           title="Материален баланс"
           action={
-            <span className="badge success">
+            <span className={`badge ${conservation(state) ? "success" : "red"}`}>
               <CheckCircle2 size={13} />
               {conservation(state) ? "БАЛАНСЪТ Е СПАЗЕН" : "ГРЕШКА В БАЛАНСА"}
             </span>
@@ -808,6 +826,12 @@ export function Simulator({
     </>
   );
 }
+/** What each aim of the search counts. */
+const goals = {
+  output: "good",
+  downtime: "affectedSeconds",
+  scrap: "scrap",
+} as const;
 export function ScenarioLab({
   companyBaseline,
   config,
@@ -836,6 +860,8 @@ export function ScenarioLab({
     config: SimConfig;
   } | null>(null);
   const comparisonRef = useRef<HTMLDivElement>(null);
+  const rankingRef = useRef<HTMLDivElement>(null);
+  const valuesRef = useRef<HTMLDivElement>(null);
   const [transportOpen, setTransportOpen] = useState(false);
   const [cloudRefresh, setCloudRefresh] = useState(0);
   const [error, setError] = useState("");
@@ -872,26 +898,42 @@ export function ScenarioLab({
   useEffect(() => () => flush.current(), []);
   const [saved, setSaved] = useState(() => readSaved(factory.id));
   const [busy, setBusy] = useState(false);
-  const [search, setSearch] = useState<ReturnType<
-    typeof searchScenarios
-  > | null>(null);
+  const [search, setSearch] = useState<
+    | (ReturnType<typeof searchScenarios> & {
+        goal: (typeof goals)[keyof typeof goals];
+      })
+    | null
+  >(null);
   const [searchOptions, setSearchOptions] = useState<SearchOptions>({
     objective: "output",
     maxRateIncrease: 0.2,
     maxRepairReduction: 0.25,
     minGood: 0,
   });
-  useEffect(() => {
-    if (!result) return;
+  const reveal = (place: RefObject<HTMLDivElement | null>) =>
     requestAnimationFrame(() =>
-      comparisonRef.current?.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "auto"
-          : "smooth",
+      place.current?.scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
         block: "start",
       }),
     );
+  useEffect(() => {
+    if (result) reveal(comparisonRef);
   }, [result]);
+  useEffect(() => {
+    if (search) reveal(rankingRef);
+  }, [search]);
+  /** Values taken from a list further down the page: go back to them. */
+  function load(config: SimConfig) {
+    setDraft(structuredClone(config));
+    setResult(null);
+    setSearch(null);
+    setError("");
+    setMessage(
+      "Стойностите са заредени. Натиснете „Сравни сценария“, за да видите разликата с базата.",
+    );
+    reveal(valuesRef);
+  }
   function updateMachine(
     index: number,
     key: "rate" | "buffer" | "mtbfMinutes" | "repairMinutes",
@@ -978,7 +1020,7 @@ export function ScenarioLab({
         !parsed.configuration ||
         typeof parsed.configuration !== "object"
       )
-        throw Error("Файлът трябва да съдържа име и configuration.");
+        throw Error("във файла няма име и настройки на сценарий.");
       const imported = parsed.configuration as SimConfig;
       validateConfig(imported);
       if (imported.factoryId !== factory.id)
@@ -993,7 +1035,13 @@ export function ScenarioLab({
         "Готовият сценарий е зареден. Натиснете „Сравни сценария“, после „Запази личен сценарий“, за да запишете конфигурацията и резултата в базата.",
       );
     } catch (e) {
-      setError(`Сценарият не е зареден: ${(e as Error).message}`);
+      setError(
+        `Сценарият не е зареден: ${
+          e instanceof SyntaxError || e instanceof TypeError
+            ? "файлът е повреден или не е сценарий."
+            : (e as Error).message
+        }`,
+      );
     }
   }
   async function save() {
@@ -1037,7 +1085,7 @@ export function ScenarioLab({
           .single();
         if (inserted.error)
           throw Error(
-            `RLS/записът на сценария отказа: ${inserted.error.message}`,
+            `Сценарият не е запазен: ${plainMessage(inserted.error.message)}`,
           );
         if (comparison) {
           const resultInsert = await supabase
@@ -1053,7 +1101,7 @@ export function ScenarioLab({
               .delete()
               .eq("id", inserted.data.id);
             throw Error(
-              `Сценарият не е запазен, защото резултатът не се записа: ${resultInsert.error.message}`,
+              `Сценарият не е запазен, защото резултатът не се записа: ${plainMessage(resultInsert.error.message)}`,
             );
           }
         }
@@ -1084,7 +1132,10 @@ export function ScenarioLab({
   }
   function optimize() {
     try {
-      setSearch(searchScenarios(draft, searchOptions));
+      setSearch({
+        ...searchScenarios(draft, searchOptions),
+        goal: goals[searchOptions.objective],
+      });
       setError("");
     } catch (e) {
       setError((e as Error).message);
@@ -1164,10 +1215,11 @@ export function ScenarioLab({
         </div>
         {draft.scenarioBreakdown && <Note>Заредена авария за {draft.machines.find(machine => machine.id === draft.scenarioBreakdown?.machineId)?.name}, на {draft.scenarioBreakdown.atSecond} сек. от старта.</Note>}
       </Panel>}
+      <div ref={valuesRef} className="scenario-values" />
       <Panel
         title="Параметри на експеримента"
         action={
-          <span className="badge amber">Всички стойности са допускания</span>
+          <span className="badge">Всички стойности са допускания</span>
         }
       >
         <div className="form-grid">
@@ -1183,7 +1235,7 @@ export function ScenarioLab({
           <Field label="Брак · %">
             <Numeric
               label="Процент брак"
-              value={draft.scrapRate * 100}
+              value={inPercent(draft.scrapRate)}
               onChange={(v) => updateGlobal("scrapRate", v / 100)}
               max={100}
               step={0.1}
@@ -1218,15 +1270,13 @@ export function ScenarioLab({
                     </span>
                     {m.name}
                   </td>
-                  {(
-                    ["rate", "buffer", "mtbfMinutes", "repairMinutes"] as const
-                  ).map((key) => (
+                  {MACHINE_FIELDS.map(([key, name]) => (
                     <td key={key}>
                       {key === "buffer" && i === draft.machines.length - 1 ? (
                         <span className="muted">Изход на линията</span>
                       ) : (
                         <Numeric
-                          label={`${m.name} · ${key}`}
+                          label={`${m.name} · ${name}`}
                           value={m[key]}
                           onChange={(value) => updateMachine(i, key, value)}
                           min={key === "buffer" ? 1 : 0}
@@ -1327,8 +1377,16 @@ export function ScenarioLab({
               />
             }
           >
+            <GoodVerdict
+              delta={result.alternative.good - result.base.good}
+              share={
+                result.base.good
+                  ? result.alternative.good / result.base.good - 1
+                  : null
+              }
+            />
             <div className="table-wrap">
-              <table>
+              <table className="compare-table">
                 <thead>
                   <tr>
                     <th>Показател</th>
@@ -1347,16 +1405,12 @@ export function ScenarioLab({
                       <td>
                         {number(r.b, 2)} {r.unit}
                       </td>
-                      <td
-                        className={
-                          (r.b - r.a) * (r.higher ? 1 : -1) >= 0
-                            ? "success-text"
-                            : "warning-text"
-                        }
-                      >
-                        {r.b - r.a > 0 ? "+" : ""}
-                        {number(r.b - r.a, 2)}{" "}
-                        {r.unit === "%" ? "пр.п." : r.unit}
+                      <td>
+                        <Delta
+                          value={r.b - r.a}
+                          higher={r.higher}
+                          unit={r.unit === "%" ? "пр.п." : r.unit}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -1375,11 +1429,12 @@ export function ScenarioLab({
                   <CartesianGrid stroke={c.grid} vertical={false} />
                   <XAxis
                     dataKey="minute"
-                    unit=" мин."
+                    unit={uiText(" мин.")}
                     tick={{ fill: c.text, fontSize: 11 }}
                   />
                   <YAxis tick={{ fill: c.text, fontSize: 11 }} />
                   <Tooltip contentStyle={tooltipStyle} />
+                  <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
                   <Area
                     isAnimationActive={false}
                     name="Базов"
@@ -1539,10 +1594,8 @@ export function ScenarioLab({
               setSaved(next);
             }}
             onLoad={(c, scenarioName) => {
-              setDraft(c);
+              load(c);
               setName(scenarioName);
-              setResult(null);
-              setSearch(null);
             }}
           />
         </Panel>
@@ -1577,7 +1630,7 @@ export function ScenarioLab({
             </Field>
             <Field label="Допустимо увеличение на капацитет · %">
               <Numeric
-                value={searchOptions.maxRateIncrease * 100}
+                value={inPercent(searchOptions.maxRateIncrease)}
                 onChange={(v) =>
                   setSearchOptions({
                     ...searchOptions,
@@ -1589,7 +1642,7 @@ export function ScenarioLab({
             </Field>
             <Field label="Допустимо съкращаване на ремонт · %">
               <Numeric
-                value={searchOptions.maxRepairReduction * 100}
+                value={inPercent(searchOptions.maxRepairReduction)}
                 onChange={(v) =>
                   setSearchOptions({
                     ...searchOptions,
@@ -1610,66 +1663,89 @@ export function ScenarioLab({
           </p>
         </Panel>
       </div>
+      {search && (
+        <div ref={rankingRef} className="scenario-comparison-result">
+          <Panel
+            title={`Класация · ${search.ranked.length} допустими от ${search.evaluated}`}
+          >
+            <div className="table-wrap">
+              <table className="compare-table">
+                <thead>
+                  <tr>
+                    <th>Вариант</th>
+                    <th>Добри бройки</th>
+                    <th>Брак</th>
+                    <th>Засегнати минути</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {search.ranked.map((r, i) => (
+                    <tr
+                      key={r.name}
+                      className={
+                        i === 0 && r.result[search.goal] !== search.baseline[search.goal]
+                          ? "best"
+                          : undefined
+                      }
+                    >
+                      <td>
+                        <strong>
+                          {i + 1}. {r.name}
+                        </strong>
+                        <small className="block muted">{r.reason}</small>
+                      </td>
+                      <td>
+                        {number(r.result.good)}{" "}
+                        <Delta
+                          value={r.result.good - search.baseline.good}
+                          higher={true}
+                        />
+                      </td>
+                      <td>
+                        {number(r.result.scrap)}{" "}
+                        <Delta
+                          value={r.result.scrap - search.baseline.scrap}
+                          higher={false}
+                        />
+                      </td>
+                      <td>
+                        {number(r.result.affectedSeconds / 60, 1)}{" "}
+                        <Delta
+                          value={
+                            (r.result.affectedSeconds -
+                              search.baseline.affectedSeconds) /
+                            60
+                          }
+                          higher={false}
+                        />
+                      </td>
+                      <td>
+                        <button
+                          className="button subtle small"
+                          onClick={() => load(r.config)}
+                        >
+                          Зареди
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!search.ranked.length && (
+              <Empty>
+                Няма изпробван вариант, който покрива минималната продукция.
+                Променете ограниченията.
+              </Empty>
+            )}
+          </Panel>
+        </div>
+      )}
       <AdvancedOptimization
         config={draft}
-        onLoad={(c) => {
-          setDraft(c);
-          setResult(null);
-          setSearch(null);
-        }}
+        onLoad={load}
       />
-      {search && (
-        <Panel
-          title={`Класация · ${search.ranked.length} допустими от ${search.evaluated}`}
-        >
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Вариант</th>
-                  <th>Добри бройки</th>
-                  <th>Брак</th>
-                  <th>Засегнати минути</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {search.ranked.map((r, i) => (
-                  <tr key={r.name}>
-                    <td>
-                      <strong>
-                        {i + 1}. {r.name}
-                      </strong>
-                      <small className="block muted">{r.reason}</small>
-                    </td>
-                    <td>{number(r.result.good)}</td>
-                    <td>{number(r.result.scrap)}</td>
-                    <td>{number(r.result.affectedSeconds / 60, 1)}</td>
-                    <td>
-                      <button
-                        className="button subtle small"
-                        onClick={() => {
-                          setDraft(structuredClone(r.config));
-                          setResult(null);
-                          setSearch(null);
-                        }}
-                      >
-                        Зареди
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!search.ranked.length && (
-            <Empty>
-              Няма изпробван вариант, който покрива минималната продукция.
-              Променете ограниченията.
-            </Empty>
-          )}
-        </Panel>
-      )}
     </>
   );
 }
@@ -1683,6 +1759,17 @@ export function FinancePage({ config, role }: SimProps) {
     hoursPerMonth: NaN,
     months: NaN,
   });
+  // Kept between keystrokes: the prices do not change the two runs.
+  const base = useMemo(
+      () =>
+        runSimulation({
+          ...factory.baseline,
+          durationMinutes: config.durationMinutes,
+          seed: config.seed,
+        }),
+      [factory.baseline, config.durationMinutes, config.seed],
+    ),
+    alt = useMemo(() => runSimulation(config), [config]);
   if (!can(role, "finance"))
     return (
       <>
@@ -1705,12 +1792,6 @@ export function FinancePage({ config, role }: SimProps) {
         </Panel>
       </>
     );
-  const base = runSimulation({
-      ...factory.baseline,
-      durationMinutes: config.durationMinutes,
-      seed: config.seed,
-    }),
-    alt = runSimulation(config);
   let result: ReturnType<typeof finance> | null = null,
     error = "";
   try {
@@ -1758,14 +1839,14 @@ export function FinancePage({ config, role }: SimProps) {
               <Numeric
                 label={labels[key]}
                 value={input[key]}
-                placeholder={uiText(fieldExample(labels[key], "number").sample)}
+                placeholder={examplePlaceholder(fieldExample(labels[key]))}
                 describedBy={`finance-example-${key}`}
                 onChange={(value) => setInput({ ...input, [key]: value })}
                 step={0.01}
               />
-              <FieldExample
+              <FieldHint
                 id={`finance-example-${key}`}
-                example={fieldExample(labels[key], "number")}
+                example={fieldExample(labels[key])}
               />
             </Field>
           ))}
@@ -1773,6 +1854,39 @@ export function FinancePage({ config, role }: SimProps) {
       </Panel>
       {result ? (
         <>
+          <Panel>
+            {result.paybackMonths !== null ? (
+              <Verdict
+                way={result.paybackMonths <= input.months ? 1 : -1}
+                title={
+                  result.paybackMonths <= input.months
+                    ? "Инвестицията се изплаща"
+                    : "Инвестицията не се изплаща за този период"
+                }
+              >
+                {`След ${number(result.paybackMonths, 1)} мес.`}{" "}
+                <small>{`при период от ${number(input.months, 1)} мес.`}</small>
+              </Verdict>
+            ) : result.monthlySavings ? (
+              <Verdict
+                way={result.monthlySavings}
+                title={
+                  result.monthlySavings > 0
+                    ? "Полза без инвестиция"
+                    : "Промяната носи загуба"
+                }
+              >
+                {number(result.monthlySavings, 2)} € <small>на месец</small>
+              </Verdict>
+            ) : (
+              <Verdict way={0} title="Без разлика спрямо базата">
+                <small>
+                  Отворете подобрен сценарий в симулатора, за да видите ползата
+                  от него.
+                </small>
+              </Verdict>
+            )}
+          </Panel>
           <div className="kpi-grid">
             <Kpi
               label="Месечна полза"
@@ -1828,7 +1942,7 @@ function FailureDialog({machineName,fromScenario,hypothesis,repairRemaining,paus
     return () => { dialog.close(); if (opener?.isConnected) opener.focus(); };
   }, [dialogRef, closeRef]);
   return <dialog ref={dialogRef} className="simulation-summary failure-summary" aria-labelledby="failure-summary-title" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <header className="summary-header"><div><span className="eyebrow">SIMULATION ALERT · ХИПОТЕТИЧНО СЪБИТИЕ</span><h2 id="failure-summary-title">Авария: {machineName}</h2><p>{paused ? "Симулацията е на пауза." : "Симулацията продължава."}</p></div><button ref={closeRef} className="icon-button" aria-label="Затвори известието за авария" onClick={onClose}><X size={21}/></button></header>
+    <header className="summary-header"><SignalTower state="red" /><div><span className="eyebrow">ХИПОТЕТИЧНО СЪБИТИЕ</span><h2 id="failure-summary-title">Авария: {machineName}</h2><p>{paused ? "Симулацията е на пауза." : "Симулацията продължава."}</p></div><button ref={closeRef} className="icon-button" aria-label="Затвори известието за авария" onClick={onClose}><X size={21}/></button></header>
     <div className="summary-observations"><h3>Какво се случи</h3><p>Моделът регистрира авариен престой. Оставащо време за ремонт: <strong>{number(repairRemaining / 60, 1)} мин.</strong></p><p>{fromScenario ? <><strong>Възможна причина в демонстрацията: </strong>{hypothesis} Това е хипотеза, заложена в сценария.</> : stateGuidance.breakdown.cause}</p><p>{stateGuidance.breakdown.action}</p><Note tone="warning">Това е резултат от хипотетичен модел, не сигнал от реално оборудване. Проверете машината и потвърдете реалните действия с квалифициран техник.</Note></div>
     <footer><button className="button subtle" onClick={onPassport}>Паспорт и сервизна история</button><button className="button primary" onClick={onResume} disabled={!paused}>{paused ? "Продължи симулацията" : "Симулацията продължава"}</button></footer>
   </dialog>;

@@ -24,6 +24,8 @@ export interface DataProvenance {
 }
 export interface Shift extends DataProvenance {
   date: string;
+  /** A, B or C, when the row says which shift of the day it was. */
+  shift?: string;
   oee: number;
   availability: number;
   performance: number;
@@ -60,7 +62,7 @@ export interface Parsed<T> {
   report: QualityReport;
 }
 export const oeeAliases: Record<
-  keyof Omit<Shift, "sourceRow" | "provenance" | "factoryId">,
+  keyof Omit<Shift, "shift" | "sourceRow" | "provenance" | "factoryId">,
   string[]
 > = {
   date: ["shiftDate"],
@@ -121,6 +123,22 @@ export function normalizeNumber(value: string): number {
   if (!Number.isFinite(result)) throw Error("Числото трябва да е крайно.");
   return result;
 }
+/** A CSV as Excel saves it: UTF-8, "Unicode text" (UTF-16), or windows-1251 on a Bulgarian Windows. */
+export async function csvText(file: Blob) {
+  const bytes = await file.arrayBuffer(),
+    [first, second] = new Uint8Array(bytes);
+  try {
+    return new TextDecoder(
+      first === 0xff && second === 0xfe ? "utf-16le" : "utf-8",
+      { fatal: true },
+    ).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1251").decode(bytes);
+  }
+}
+/** Which shift of the day a typed row is: "Смяна B · Елена" is B. */
+export const shiftLetter = (name: string) =>
+  (/^Смяна ([ABC])(?: ·|$)/.exec(name.trim())?.[1] ?? "") as "" | "A" | "B" | "C";
 /** Written by public.add_shift: the minutes of a whole shift, without the hour. */
 export const wholeShift = (r: { start: string; end: string; note: string }) =>
   r.start === r.end && r.note.startsWith("Смяна");
@@ -255,7 +273,8 @@ function parse<T>(text: string, kind: DataKind): Parsed<T> {
             "oee",
             "Записаната ефективност (OEE) се разминава с A × P × Q над толеранса 0.0002.",
           );
-        data.push({ ...n, date, sourceRow, ...provenance } as T);
+        const shift = shiftLetter(row[header.indexOf("ShiftName")] ?? "");
+        data.push({ ...n, date, ...(shift && { shift }), sourceRow, ...provenance } as T);
       } else {
         const minutes = normalizeNumber(fields.minutes);
         if (minutes < 0) throw Error("Отрицателна продължителност.");

@@ -1,5 +1,5 @@
-import { wholeShift } from "../domain/data";
-import { confirmTranslated } from "../i18n/translate";
+import { csvText, wholeShift } from "../domain/data";
+import { confirmTranslated, uiLocale } from "../i18n/translate";
 import {
   Fragment,
   useEffect,
@@ -34,6 +34,7 @@ import {
   type ShiftDraft,
 } from "../lib/shift-drafts";
 import { Collapsible, PeriodEntry } from "./ManualEntry";
+import { Unfold } from "./Unfold";
 import {
   isBlankPeriod,
   isBlankShift,
@@ -58,6 +59,7 @@ export function DatasetActivation({
   onActivate,
   wanted,
   children,
+  rest,
 }: {
   business?: OpenBusiness;
   owner?: string;
@@ -70,6 +72,8 @@ export function DatasetActivation({
   wanted?: WantedShift | null;
   /** The CSV check: it stands between the form and activating what it read. */
   children?: ReactNode;
+  /** The files of the factory and their history, after all of that. */
+  rest?: ReactNode;
 }) {
   const [saved] = useState(() =>
     owner && business ? readDrafts(owner, business.id) : [],
@@ -86,6 +90,8 @@ export function DatasetActivation({
     ),
     [statusAt, setStatusAt] = useState<"form" | "file">("form"),
     [entry, setEntry] = useState<"manual" | "file">("manual"),
+    // Asked for by hand; otherwise the CSV tools follow the way of adding.
+    [filesOpen, setFilesOpen] = useState<boolean>(),
     [periods, setPeriods] = useState<ManualPeriods>(
       () => unsent?.periods ?? newPeriods(business?.files),
     ),
@@ -168,7 +174,7 @@ export function DatasetActivation({
         await Promise.all(
           selected.map(async ([key, file]) => [
             key,
-            { name: file.name, text: await file.text() },
+            { name: file.name, text: await csvText(file) },
           ]),
         ),
       ) as BusinessFiles;
@@ -178,7 +184,7 @@ export function DatasetActivation({
           kind: "user",
           label: "Потребителски активиран набор",
           attribution: "Предоставен от фирмения администратор.",
-          license: "User provided — verify rights",
+          license: "Посочва се от собственика на данните",
         },
         "CSV набор",
       );
@@ -223,7 +229,7 @@ export function DatasetActivation({
           label: "Потребителски активиран набор",
           attribution:
             "Смени, въведени ръчно от фирмения администратор; произходът изисква проверка.",
-          license: "User provided — verify rights",
+          license: "Посочва се от собственика на данните",
         },
         !names.length
           ? `Престои: ${stops}`
@@ -327,7 +333,7 @@ export function DatasetActivation({
     if (new TextEncoder().encode(JSON.stringify(files)).length > 15000000)
       throw Error("Общият размер надвишава 15 MB.");
     const previous = await currentFiles();
-    const already = versions.some(
+    const already = (await datasetVersions(owner, business.id)).some(
       (v) => JSON.stringify(v.files) === JSON.stringify(previous),
     );
     if (Object.keys(previous).length && !already)
@@ -338,14 +344,15 @@ export function DatasetActivation({
         files: previous,
         source: business.profile.source,
       });
+    await onActivate(files, source);
+    // Active already: without room for its copy here, the next change makes one.
     await archiveDataset({
       owner,
       workspace: business.id,
       name,
       files,
       source,
-    });
-    await onActivate(files, source);
+    }).catch(() => {});
     setVersions(await datasetVersions(owner, business.id));
     setMessage(
       "Наборът е активен за фирмата. Предишната версия е архивирана в този браузър.",
@@ -368,7 +375,13 @@ export function DatasetActivation({
     }
   }
   if (business?.role !== "administrator" || !owner || !onActivate)
-    return children;
+    return (
+      <>
+        {children}
+        {rest}
+      </>
+    );
+  const showFiles = filesOpen ?? entry === "file";
   const status = (
     <>
       {error && <Note tone="error">{error}</Note>}
@@ -383,7 +396,10 @@ export function DatasetActivation({
             type="button"
             className={entry === "manual" ? "selected" : ""}
             aria-pressed={entry === "manual"}
-            onClick={() => setEntry("manual")}
+            onClick={() => {
+              setEntry("manual");
+              setFilesOpen(undefined);
+            }}
           >
             <PenLine size={20} />
             <strong>Добави смени тук</strong>
@@ -394,7 +410,10 @@ export function DatasetActivation({
             type="button"
             className={entry === "file" ? "selected" : ""}
             aria-pressed={entry === "file"}
-            onClick={() => setEntry("file")}
+            onClick={() => {
+              setEntry("file");
+              setFilesOpen(undefined);
+            }}
           >
             <UploadCloud size={20} />
             <strong>Качи CSV набор</strong>
@@ -415,7 +434,10 @@ export function DatasetActivation({
                       <span>
                         <strong>{draftLabel(d)}</strong>
                         <small>
-                          Запазена {new Date(d.saved).toLocaleString("bg-BG")}
+                          Запазена {new Date(d.saved).toLocaleString(uiLocale(), {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          })}
                         </small>
                       </span>
                       <button
@@ -514,19 +536,25 @@ export function DatasetActivation({
             Файлът със смени за основния период е задължителен. Престоите са по
             желание, но без тях страниците с причини за спирания остават празни.
           </p>
-          <div className="two-columns">
+          <div className="upload-grid">
             {fileSlots.map((item) => (
-              <label key={item.key}>
-                {item.label}
-                {item.required ? " *" : ""}
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  required={item.required}
-                  disabled={busy}
-                  onChange={(event) => selectFile(item.key, event)}
-                />
-              </label>
+              <div className="setup-upload" key={item.key}>
+                <label className={selection[item.key] ? "chosen" : undefined}>
+                  <UploadCloud size={20} />
+                  <strong>
+                    {item.label}
+                    {item.required ? " *" : ""}
+                  </strong>
+                  <span>{selection[item.key]?.name ?? "Избери CSV UTF-8"}</span>
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    required={item.required}
+                    disabled={busy}
+                    onChange={(event) => selectFile(item.key, event)}
+                  />
+                </label>
+              </div>
             ))}
           </div>
           <button className="button primary" disabled={busy}>
@@ -539,7 +567,7 @@ export function DatasetActivation({
           Активирането променя общите графики на тази фирма. CSV оригиналите
           остават непроменени. Възстановимите версии тук са само в този браузър и
           профил; изтегляйте архив преди смяна на устройство. Сървърният архив на
-          отделни импорти е показан по-долу.
+          отделни импорти е в „CSV файлове“ по-долу.
         </Note>
         {versions.length > 0 && (
           <Collapsible
@@ -551,7 +579,11 @@ export function DatasetActivation({
               <div className="am-record" key={version.id}>
                 <strong>{version.name}</strong>
                 <small>
-                  {version.created} · {version.source.label}
+                  {new Date(version.created).toLocaleString(uiLocale(), {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}{" "}
+                  · {version.source.label}
                 </small>
                 <div className="button-group">
                   <button
@@ -585,6 +617,16 @@ export function DatasetActivation({
           </Collapsible>
         )}
       </Panel>
+      <button
+        type="button"
+        className="button subtle overview-more"
+        aria-expanded={showFiles}
+        onClick={() => setFilesOpen(!showFiles)}
+      >
+        {showFiles ? "Скрий CSV файловете" : "CSV файлове: проверка, произход и история"}{" "}
+        <ChevronDown size={15} />
+      </button>
+      <Unfold open={showFiles}>
       {children}
         {preview && Object.keys(business.files).length > 0 && (
           <Panel title="Активиране на проверения файл">
@@ -625,7 +667,7 @@ export function DatasetActivation({
                       label: "Потребителски активиран набор",
                       attribution:
                         "Предоставен от фирмения администратор; произходът изисква проверка.",
-                      license: "User provided — verify rights",
+                      license: "Посочва се от собственика на данните",
                     },
                     preview.name,
                   );
@@ -638,6 +680,8 @@ export function DatasetActivation({
           {statusAt === "file" && status}
           </Panel>
         )}
+      {rest}
+      </Unfold>
     </>
   );
 }
@@ -654,7 +698,9 @@ export function SavedShifts({
   /** Only administrators may take a wrong shift out. */
   onRemove?: (slot: "beforeOee" | "afterOee", row: SavedRow) => void;
 }) {
-  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [openRow, setOpenRow] = useState<string | null>(null),
+    [folding, setFolding] = useState<string | null>(null),
+    [shown, setShown] = useState(60);
   // Parsed once per data set, not on every key typed in the form above.
   const rows = useMemo(() => {
     const read = (period: "before" | "after") => {
@@ -670,9 +716,14 @@ export function SavedShifts({
     return [...read("before"), ...read("after")];
   }, [files]);
   if (!rows.length) return null;
+  // One row at a time; the one before stays until it has folded back.
+  const toggle = (key: string) => {
+    setFolding(openRow);
+    setOpenRow(openRow === key ? null : key);
+  };
   const hasAfter = rows.some((r) => r.period === "after");
   const min = (seconds: number) =>
-    `${Math.round(seconds / 60).toLocaleString("bg-BG")} мин.`;
+    `${Math.round(seconds / 60).toLocaleString(uiLocale())} мин.`;
   const day = (iso: string) => iso.split("-").reverse().join(".");
   return (
     <Collapsible
@@ -686,18 +737,20 @@ export function SavedShifts({
             <tr>
               <th>Дата</th>
               <th>Смяна</th>
-              {hasAfter && <th>Период</th>}
-              <th>Произведени</th>
-              <th>Годни</th>
+              {hasAfter && <th className="wide-only">Период</th>}
+              <th className="wide-only">Произведени</th>
+              <th className="wide-only">Годни</th>
               <th>Ефективност</th>
               <th aria-label="Подробности" />
             </tr>
           </thead>
           <tbody>
-            {rows.slice(0, 60).map((r) => {
-              const key = `${r.period}-${r.sourceRow}`;
+            {rows.slice(0, shown).map((r) => {
+              // With the date and the name: after one is taken out the next has its row number.
+              const key = `${r.period}-${r.sourceRow}-${r.date}-${r.name}`;
               const open = openRow === key;
-              const stops = open
+              const here = open || folding === key;
+              const stops = here
                 ? stopsOn(files[`${r.period}Downtime`]?.text, r.date)
                 : [];
               return (
@@ -706,29 +759,43 @@ export function SavedShifts({
                     className={`saved-row ${open ? "open" : ""}`}
                     tabIndex={0}
                     aria-expanded={open}
-                    onClick={() => setOpenRow(open ? null : key)}
+                    onClick={() => toggle(key)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        setOpenRow(open ? null : key);
+                        toggle(key);
                       }
                     }}
                   >
-                    <td>{day(r.date)}</td>
+                    <td>
+                      {day(r.date)}
+                      {hasAfter && (
+                        <small className="narrow-only">
+                          {r.period === "after" ? "Сравнение" : "Основен"}
+                        </small>
+                      )}
+                    </td>
                     <td>{r.name || "—"}</td>
                     {hasAfter && (
-                      <td>{r.period === "after" ? "Сравнение" : "Основен"}</td>
+                      <td className="wide-only">
+                        {r.period === "after" ? "Сравнение" : "Основен"}
+                      </td>
                     )}
-                    <td>{r.total.toLocaleString("bg-BG")}</td>
-                    <td>{r.good.toLocaleString("bg-BG")}</td>
+                    <td className="wide-only">{r.total.toLocaleString(uiLocale())}</td>
+                    <td className="wide-only">{r.good.toLocaleString(uiLocale())}</td>
                     <td>{percent(r.oee)}</td>
                     <td>
                       <ChevronDown className="saved-chevron" size={14} />
                     </td>
                   </tr>
-                  {open && (
+                  {here && (
                     <tr className="saved-detail">
                       <td colSpan={hasAfter ? 7 : 6}>
+                        <Unfold
+                          open={open}
+                          appear
+                          onFolded={() => setFolding((k) => (k === key ? null : k))}
+                        >
                         {onRemove && (
                           <button
                             type="button"
@@ -774,11 +841,19 @@ export function SavedShifts({
                           </div>
                           <div>
                             <span>Възможни бройки</span>
-                            <b>{Math.round(r.idealQuantity).toLocaleString("bg-BG")}</b>
+                            <b>{Math.round(r.idealQuantity).toLocaleString(uiLocale())}</b>
+                          </div>
+                          <div>
+                            <span>Произведени</span>
+                            <b>{r.total.toLocaleString(uiLocale())}</b>
+                          </div>
+                          <div>
+                            <span>Годни</span>
+                            <b>{r.good.toLocaleString(uiLocale())}</b>
                           </div>
                           <div>
                             <span>Брак</span>
-                            <b>{(r.total - r.good).toLocaleString("bg-BG")}</b>
+                            <b>{(r.total - r.good).toLocaleString(uiLocale())}</b>
                           </div>
                         </div>
                         <h5>Престои на {day(r.date)}</h5>
@@ -804,6 +879,7 @@ export function SavedShifts({
                             Няма записани отделни престои за този ден.
                           </p>
                         )}
+                        </Unfold>
                       </td>
                     </tr>
                   )}
@@ -812,8 +888,19 @@ export function SavedShifts({
             })}
           </tbody>
         </table>
-        {rows.length > 60 && (
-          <p className="micro">Показани са последните 60 от {rows.length}.</p>
+        {rows.length > shown && (
+          <>
+            <p className="micro">
+              Показани са първите {shown} от {rows.length}.
+            </p>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setShown((n) => n + 200)}
+            >
+              Покажи още смени
+            </button>
+          </>
         )}
       </div>
     </Collapsible>

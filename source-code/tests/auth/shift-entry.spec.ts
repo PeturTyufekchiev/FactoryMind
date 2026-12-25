@@ -105,6 +105,12 @@ test("a shift nobody entered is asked for, opens with its date, and a day off is
   await expect(ask).toContainText("Една смяна не е въведена");
   await ask.getByRole("button", { name: label }).click();
   await expect(page.locator(".shift-when")).toContainText(label.slice(0, 5));
+  // Leaving the page is the end of that wish: next time the form offers today again.
+  await page.goto("/#analytics");
+  await expect(page.locator(".shift-when")).toHaveCount(0);
+  await page.goto("/#data");
+  await expect(page.locator(".shift-when")).toBeVisible();
+  await expect(page.locator(".shift-when")).not.toContainText(label.slice(0, 5));
   await ask.getByRole("button", { name: "Не сме работили" }).click();
   await expect(ask).toHaveCount(0);
   await page.reload();
@@ -190,4 +196,173 @@ test("dates chosen on another page stay in sight on the overview", async ({ page
   await expect(page.getByRole("button", { name: "Скрий подробностите" })).toBeVisible();
   await page.getByRole("button", { name: "Изчисти датите" }).click();
   await expect(page.getByRole("region", { name: "Къде губите" })).toContainText("Ефективност");
+});
+
+test("shift B is saved even when it made exactly as much as shift A", async ({ page }) => {
+  const { row } = await company(page, "administrator");
+  page.on("dialog", (d) => d.accept());
+  await page.goto("/#data");
+  await page.getByLabel("Дата · смяна 1").fill(shift.date);
+  await page.getByLabel("Смяна · смяна 1", { exact: true }).selectOption("B");
+  await page.getByLabel("Произведени общо · смяна 1").fill(String(shift.total));
+  await page.getByLabel("Годни · смяна 1").fill(String(shift.good));
+  await page.getByLabel("Непланиран престой · смяна 1").fill(String(shift.unplannedStopMinutes));
+  await page.getByRole("button", { name: "Провери и добави смените" }).click();
+  await expect(page.getByText("Добавени смени: 1.")).toBeVisible();
+  expect(row.csv_files.beforeOee.text).toMatch(/Смяна A\r\n.*Смяна B\r\n$/);
+});
+
+test("a shift whose answer got lost on the way shows up after the second try", async ({ page }) => {
+  const { row } = await company(page, "operator");
+  let tries = 0;
+  await page.route("**/rest/v1/rpc/add_shift", (r) => {
+    // As in public.add_shift: the first call saves, a repeat adds nothing and tells the revision.
+    if (++tries > 1) return r.fulfill({ json: { added: false, files: {}, revision: row.revision } });
+    row.csv_files.beforeOee.text = shiftsCsv([shift, { ...shift, id: "2", date: "2026-12-11", total: 4600, good: 4600, unplannedStopMinutes: null }]);
+    row.revision++;
+    return r.abort();
+  });
+  await page.goto("/#data");
+  await page.getByLabel("Произведени", { exact: true }).fill("4600");
+  const save = page.getByRole("button", { name: "Запази", exact: true });
+  await save.click();
+  await expect(page.getByText("Смяната не се записа.", { exact: false })).toBeVisible();
+  await save.click();
+  await expect(page.getByText("Тази смяна вече е записана със същите числа.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: /Вече записани смени/ }).click();
+  await expect(page.locator(".saved-row")).toHaveCount(2);
+});
+
+test("a shift saved after a colleague's change brings that change along", async ({ page }) => {
+  const { row } = await company(page, "operator");
+  await page.goto("/#data");
+  await page.getByLabel("Произведени", { exact: true }).fill("4600");
+  row.profile = { ...row.profile, name: "Ново стъкло АД" };
+  row.revision++;
+  await page.getByRole("button", { name: "Запази", exact: true }).click();
+  await expect(page.getByText("Записано:", { exact: false })).toBeVisible();
+  await expect(page.locator(".business-context")).toContainText("Ново стъкло АД");
+  await page.getByRole("button", { name: /Вече записани смени/ }).click();
+  await expect(page.locator(".saved-row")).toHaveCount(2);
+});
+
+test("a colleague's shift arriving meanwhile leaves the date and the stop that were already chosen", async ({ page }) => {
+  const { row, sent } = await company(page, "operator");
+  await page.goto("/#data");
+  const colleague = async (date: string) => {
+    row.csv_files.beforeOee.text += shiftsCsv([{ ...shift, date }]).split("\r\n")[1] + "\r\n";
+    row.revision++;
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  };
+  const saved = page.getByRole("button", { name: /Вече записани смени/ });
+  await page.locator(".shift-when").click();
+  await page.getByLabel("Дата", { exact: true }).fill("2026-12-05");
+  await page.getByLabel("Престой", { exact: true }).fill("15");
+  await colleague("2026-12-11");
+  await expect(saved).toContainText("2");
+  await expect(page.getByLabel("Дата", { exact: true })).toHaveValue("2026-12-05");
+  await page.getByLabel("Произведени", { exact: true }).fill("4600");
+  await page.getByRole("button", { name: "Запази", exact: true }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  // The field keeps its own text, so only what is sent proves that nothing was lost.
+  expect(sent[0]).toMatchObject({ p_date: "2026-12-05", p_total: 4600, p_stop_minutes: 15 });
+});
+
+for (const periods of [1, 2]) test(`on a phone the saved shifts show their efficiency without a sideways scroll, and the pieces when opened, periods: ${periods}`, async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const { row: firm } = await company(page, "administrator");
+  firm.csv_files.beforeOee.text = `${firm.csv_files.beforeOee.text.trimEnd()} · Георги Петров-Димитров\r\n`;
+  if (periods === 2) Object.assign(firm.csv_files, { afterOee: { name: "после.csv", text: shiftsCsv([{ ...shift, date: "2026-11-02" }]) } });
+  await page.goto("/#data");
+  await page.getByRole("button", { name: /Вече записани смени/ }).click();
+  const row = page.locator(".saved-row", { hasText: "Георги Петров-Димитров" });
+  await expect(page.locator(".saved-row")).toHaveCount(periods);
+  await expect(row.locator(".narrow-only")).toHaveText(periods === 2 ? ["Основен"] : []);
+  // Not under the save bar, which stays at the bottom of the screen.
+  await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(row.locator("td", { hasText: "%" })).toBeInViewport({ ratio: 1 });
+  const fits = async () => {
+    const [table, box] = [await page.locator(".saved-shifts table").boundingBox(), await page.locator(".saved-shifts").boundingBox()];
+    expect(table!.width).toBeLessThanOrEqual(box!.width + 1);
+    expect(box!.x + box!.width).toBeLessThan(360);
+    // Whole words, not a letter on a line.
+    expect((await row.locator("td").nth(1).boundingBox())!.width).toBeGreaterThan(70);
+  };
+  await fits();
+  await row.click();
+  await expect(page.locator(".saved-detail-grid")).toContainText("Произведени");
+  await expect(page.locator(".saved-detail-grid")).toContainText("Годни");
+  // After the row has unfolded.
+  await expect(page.getByRole("button", { name: "Изтрий смяната" })).toBeInViewport({ ratio: 1 });
+  await fits();
+  await expect(page.getByRole("button", { name: "Изтрий смяната" })).toBeInViewport({ ratio: 1 });
+  // The mark of the first way stands beside its title.
+  const mark = await page.locator(".entry-choice .badge").boundingBox(),
+    title = await page.locator(".entry-choice strong").first().evaluate((el) => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return text.getBoundingClientRect().right;
+    });
+  expect(mark!.x).toBeGreaterThanOrEqual(title);
+});
+
+test("every saved shift can be reached, and taking one out does not open the next", async ({ page }) => {
+  const day = (i: number) => new Date(Date.UTC(2026, 8, 1 + i)).toISOString().slice(0, 10);
+  const { row } = await company(page, "administrator", Array.from({ length: 62 }, (_, i) => ({ ...shift, id: `${i}`, date: day(i), total: 4500 + i, good: 4400 })));
+  page.on("dialog", (d) => d.accept());
+  await page.goto("/#data");
+  await page.getByRole("button", { name: /Вече записани смени/ }).click();
+  await expect(page.locator(".saved-row")).toHaveCount(60);
+  await page.locator(".saved-row", { hasText: "10.10.2026" }).click();
+  await page.getByRole("button", { name: "Изтрий смяната" }).click();
+  await expect(page.getByText("Изтрита смяна: 10.10.2026", { exact: false })).toBeVisible();
+  await expect(page.locator(".saved-detail")).toHaveCount(0);
+  await page.getByRole("button", { name: "Покажи още смени" }).click();
+  await expect(page.locator(".saved-row")).toHaveCount(61);
+  await page.locator(".saved-row", { hasText: "01.09.2026" }).click();
+  await page.getByRole("button", { name: "Изтрий смяната" }).click();
+  await expect(page.locator(".saved-row")).toHaveCount(60);
+  expect(row.csv_files.beforeOee.text).not.toContain("9/1/2026");
+});
+
+test("a change the server refuses leaves no version that never was, and versions carry a readable date", async ({ page }) => {
+  const wrong = { ...shift, id: "2", date: "2026-12-11", total: 45, good: 45 };
+  const { row } = await company(page, "administrator", [shift, wrong]);
+  page.on("dialog", (d) => d.accept());
+  let refuse = true;
+  await page.route("**/rest/v1/rpc/save_business", (r) => {
+    if (refuse) return r.fulfill({ status: 500, json: { code: "57014", message: "canceling statement due to statement timeout" } });
+    row.csv_files = r.request().postDataJSON().p_csv_files;
+    return r.fulfill({ json: ++row.revision });
+  });
+  await page.goto("/#data");
+  await page.getByRole("button", { name: /Вече записани смени/ }).click();
+  await page.locator(".saved-row", { hasText: "11.12.2026" }).click();
+  await page.getByRole("button", { name: "Изтрий смяната" }).click();
+  await expect(page.getByText("Сървърът не отговори навреме. Опитайте отново.")).toBeVisible();
+  await page.getByRole("button", { name: "Изтрий смяната" }).click();
+  await expect(page.getByRole("button", { name: "Изтрий смяната" })).toBeEnabled();
+  refuse = false;
+  await page.getByRole("button", { name: "Изтрий смяната" }).click();
+  await expect(page.getByText("Изтрита смяна: 11.12.2026", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: /Архив на версиите/ }).click();
+  const versions = page.locator(".am-record").filter({ has: page.getByRole("button", { name: "Активирай версията" }) });
+  // What was active before, and what is active now. Nothing from the two refused tries.
+  await expect(versions).toHaveCount(2);
+  await expect(versions.first()).toContainText("Без смяна: 11.12.2026");
+  await expect(versions.first()).not.toContainText(/\d{4}-\d{2}-\d{2}T/);
+});
+
+test("a file saved by a Bulgarian Excel keeps its Cyrillic", async ({ page }) => {
+  await company(page, "administrator");
+  const letters = new TextDecoder("windows-1251").decode(Uint8Array.from({ length: 256 }, (_, i) => i));
+  const buffer = Buffer.from(
+    [...'Date;Productcode;StopGroup;Stop;StopType;StopLocation;ExtraText;StopStartTime;StopEndTime;StopDuration(min)\r\n12/10/26;Буркани;Механични;Скъсан ремък;Unplanned;Пещ 1;бележка;2026-12-10 08:00;2026-12-10 08:20;20\r\n'].map((c) => letters.indexOf(c)),
+  );
+  await page.goto("/#data");
+  await page.getByRole("button", { name: "CSV файлове: проверка, произход и история" }).click();
+  await page.getByLabel("Схема на CSV", { exact: true }).selectOption("downtime");
+  await page.locator(".upload-zone input[type=file]").setInputFiles({ name: "престои.csv", mimeType: "text/csv", buffer });
+  await expect(page.getByRole("cell", { name: "Скъсан ремък", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Пещ 1", exact: true })).toBeVisible();
 });

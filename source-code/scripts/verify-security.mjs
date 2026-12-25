@@ -70,6 +70,23 @@ await assert.rejects(join(w), /Invalid email/);
 await as(boss);
 await assert.rejects(add(w, "ivаn@example.invalid", "operator"), /Invalid email/);
 
+// Someone who asked first and was invited after that gets the invited role, and the invitation is used up.
+const elena = await user("Elena@example.invalid");
+await as(elena);
+assert.equal(await join(w), "pending");
+await as(boss);
+assert.equal(await add(w, "elena@example.invalid", "editor"), "pending_registration");
+await db.query("select review_business_join_request($1,$2,true)", [w, elena]);
+assert.equal((await rows("select email from business_invites where email='elena@example.invalid'")).length, 0);
+await as(elena);
+assert.equal(await roleIn(w), "editor");
+// Without an invitation an approved request is still an operator's.
+await as(boss);
+await db.query("select review_business_join_request($1,$2,true)", [w, stranger]);
+await as(stranger);
+assert.equal(await roleIn(w), "operator");
+await assert.rejects(db.query("select review_business_join_request($1,$2,true)", [w, stranger]), /administrator required/);
+
 // A password alone (aal1) opens nothing once two-factor sign-in is on.
 await db.exec("reset role");
 await db.query("insert into auth.mfa_factors(user_id,status) values($1,'verified')", [boss]);

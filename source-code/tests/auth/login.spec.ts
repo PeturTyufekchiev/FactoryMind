@@ -25,6 +25,33 @@ test("configured app requires real login and rejects invalid credentials", async
   ).toBeVisible();
 });
 
+test("an empty or half typed field says what is missing in the language of the page", async ({ page }) => {
+  let sent = 0;
+  await page.route("**/auth/v1/token**", (route) => {
+    sent++;
+    return route.fulfill({ status: 400, json: { error_code: "invalid_credentials", msg: "Invalid login credentials" } });
+  });
+  await page.goto("/");
+  const email = page.getByLabel("Имейл", { exact: true }),
+    enter = page.getByRole("button", { name: "Влез в FactoryMind" });
+  const says = () => email.evaluate((e: HTMLInputElement) => e.validationMessage);
+  await enter.click();
+  await expect(email).toBeFocused();
+  expect(await says()).toBe("Попълнете това поле.");
+  await email.fill("ime");
+  await enter.click();
+  expect(await says()).toBe("Въведете цял имейл, например ime@firma.bg.");
+  await email.fill("ime@example.invalid");
+  expect(await says()).toBe("");
+  await page.getByLabel("Парола", { exact: true }).fill("not-a-real-password");
+  await enter.click();
+  await expect.poll(() => sent).toBe(1);
+  await page.evaluate(() => localStorage.setItem("factorymind.language", "en"));
+  await page.reload();
+  await page.getByRole("button", { name: "Sign in to FactoryMind" }).click();
+  expect(await page.locator('input[type="email"]').evaluate((e: HTMLInputElement) => e.validationMessage)).toBe("Fill in this field.");
+});
+
 for (const [motion, files] of [
   ["no-preference", ["login-line-run-small.mp4", "login-line.webp"]],
   ["reduce", ["login-line.webp"]],
@@ -159,4 +186,18 @@ test("an account without a role stays on the Onyx page with a clear message (moc
     "background-color",
     "rgb(31, 31, 33)",
   );
+});
+test("without a connection nobody is told their password is wrong or that a letter is on its way", async ({
+  page,
+}) => {
+  await page.route("**/auth/v1/**", (route) => route.abort());
+  await page.goto("/");
+  await page.getByLabel("Имейл", { exact: true }).fill("someone@example.invalid");
+  await page.getByLabel("Парола", { exact: true }).fill("Some-password-1");
+  await page.getByRole("button", { name: "Влез в FactoryMind", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Няма връзка със сървъра");
+  await page.getByRole("button", { name: "Забравена парола?", exact: true }).click();
+  await page.getByRole("button", { name: "Изпрати линк", exact: true }).click();
+  await expect(page.locator(".note.error")).toContainText("Няма връзка със сървъра");
+  await expect(page.getByText(/изпратихме линк/)).toHaveCount(0);
 });

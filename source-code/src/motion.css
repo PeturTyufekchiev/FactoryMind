@@ -32,11 +32,14 @@
 :root {
   --good: #4fd08b;
   --warn: #f5b84b;
+  --warn-fill: var(--warn);
   --bad: #ff8f86;
 }
 :root[data-theme="light"] {
   --good: #14693f;
   --warn: #7d5000;
+  /* Shapes may be brighter than words: 3:1 is enough for them. */
+  --warn-fill: #bf7600;
   --bad: #a8231b;
 }
 .password-checklist {
@@ -142,8 +145,8 @@
 }
 .confirm-success {
   color: transparent !important;
-  background: var(--green) !important;
-  border-color: var(--green) !important;
+  background: var(--good) !important;
+  border-color: var(--good) !important;
 }
 .confirm-success > * {
   opacity: 0;
@@ -155,7 +158,7 @@
   margin: auto;
   width: 18px;
   height: 18px;
-  background: #fff;
+  background: var(--bg);
   z-index: 1;
   -webkit-mask: var(--check-mask) center / contain no-repeat;
   mask: var(--check-mask) center / contain no-repeat;
@@ -187,7 +190,7 @@
 @keyframes confirm-pulse {
   40% {
     scale: 1.05;
-    box-shadow: 0 0 0 7px color-mix(in srgb, var(--green) 22%, transparent);
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--good) 22%, transparent);
   }
 }
 @keyframes confirm-check {
@@ -230,7 +233,7 @@ html.lite-motion .swap-icon > svg {
 }
 .wizard-sidebar li.done:not(:last-child)::before {
   z-index: 1;
-  background: var(--cyan);
+  background: var(--good);
   transform-origin: top;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -359,14 +362,14 @@ html.lite-motion .swap-icon > svg {
   overflow: hidden;
   white-space: nowrap;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--green) 30%, transparent);
+  background: color-mix(in srgb, var(--good) 30%, transparent);
   color: var(--text);
   font-size: 13px;
   opacity: calc(var(--swipe) / 60px);
 }
 .swipeable[data-armed] .swipe-under {
-  background: var(--green);
-  color: #fff;
+  background: var(--good);
+  color: var(--bg);
 }
 
 /* Rubber band (lib/motion.ts wheel listener), only on inner scrolling lists. */
@@ -460,6 +463,15 @@ html.lite-motion .swap-icon > svg {
   text-align: center;
   cursor: pointer;
 }
+.team-waiting :is(.member-photo, i) {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.team-waiting i {
+  width: 84px;
+  height: 12px;
+  margin-top: 13px;
+  border-radius: 6px;
+}
 .team-circle:hover {
   background: color-mix(in srgb, var(--cyan) 6%, transparent);
 }
@@ -483,6 +495,9 @@ html.lite-motion .swap-icon > svg {
   padding: 1px 9px;
   border: 1px solid var(--border);
   border-radius: 99px;
+}
+.team-answer {
+  margin-bottom: 18px;
 }
 .team-requests {
   display: grid;
@@ -679,24 +694,6 @@ html.lite-motion .swap-icon > svg {
   animation-duration: 0.42s;
   animation-timing-function: var(--ease-premium);
 }
-/* The bell grows into its window of notices (MaintenanceBell). */
-:root[data-morph^="bell-notices"] .main-content {
-  view-transition-name: none;
-}
-:root[data-morph="bell-notices-new"] .bell-notices {
-  view-transition-name: bell-notices;
-}
-::view-transition-group(bell-notices) {
-  animation-duration: 0.42s;
-  animation-timing-function: var(--ease-premium);
-}
-/* The bell stays in the bar; only the window grows, without a stretched icon over it. */
-::view-transition-old(bell-notices) {
-  display: none;
-}
-::view-transition-new(bell-notices) {
-  animation: none;
-}
 .member-photo > img {
   width: 100%;
   height: 100%;
@@ -764,6 +761,11 @@ html.lite-motion .swap-icon > svg {
   opacity: 0.6;
 }
 
+/* Unfolded, there is nothing left under the last one. */
+.am-stack.expanded .am-stack-edge {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .access-ring::before {
     transition: --ring 0.55s var(--ease-premium);
@@ -807,17 +809,42 @@ html.lite-motion .swap-icon > svg {
   .am-stack > .am-notice:first-child {
     animation: toast-in 0.4s var(--ease-spring) backwards;
   }
-  .am-stack.expanded > .am-notice:not(:first-child) {
-    animation: stack-drop 0.38s var(--ease-premium) backwards;
+  /* Only a load that takes a while is shown as one. */
+  .am-waiting {
+    animation: waiting-in 0.3s 0.25s backwards;
   }
-  .am-stack.expanded > .am-notice:nth-child(3) {
-    animation-delay: 40ms;
+  .am-waiting i,
+  .team-waiting {
+    animation: waiting 1.4s ease-in-out infinite alternate;
   }
-  .am-stack.expanded > .am-notice:nth-child(4) {
-    animation-delay: 80ms;
+  .am-waiting i:nth-child(2) {
+    animation-delay: 0.15s;
   }
-  .am-stack.expanded > .am-notice:nth-child(n + 5) {
-    animation-delay: 120ms;
+  .am-waiting i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  .ratios i::before {
+    animation: ratio-fill 0.9s var(--ease-premium) 0.15s backwards;
+  }
+  .am-stack-edge {
+    transition:
+      opacity 0.25s,
+      translate 0.2s var(--ease-spring);
+  }
+}
+@keyframes waiting-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes waiting {
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes ratio-fill {
+  from {
+    transform: scaleX(0);
   }
 }
 @keyframes stack-drop {
@@ -860,6 +887,32 @@ html.lite-motion .swap-icon > svg {
     transition:
       scale 0.2s var(--ease-spring),
       box-shadow 0.2s;
+  }
+}
+
+/* The bar for saving comes up from the edge when something is unsaved and goes back under it when nothing is. */
+@supports (container-type: scroll-state) {
+  .layout-save {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    container-type: scroll-state;
+    /* Its place stays while the bar is away, and what lies under it must be pressable. */
+    pointer-events: none;
+  }
+  .layout-save-body {
+    pointer-events: auto;
+  }
+  @container scroll-state(stuck: bottom) {
+    .layout-save:not(.asks, :focus-within) .layout-save-body {
+      translate: 0 calc(100% + 30px);
+      pointer-events: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .layout-save-body {
+      transition: translate 0.36s var(--ease-premium);
+    }
   }
 }
 
@@ -934,7 +987,6 @@ html.lite-motion .swap-icon > svg {
   top: 0;
   left: 0;
   z-index: 1000;
-  translate: 0 -50%;
   transform-origin: left center;
   max-width: 260px;
   padding: 9px 14px 9px 16px;
@@ -986,8 +1038,8 @@ html.lite-motion .swap-icon > svg {
 }
 @media (prefers-reduced-motion: no-preference) {
   .nav-hint {
-    transition: transform 0.24s var(--ease-premium);
-    will-change: transform, scale, opacity;
+    transition: translate 0.24s var(--ease-premium);
+    will-change: translate, scale, opacity;
     animation: nav-hint-unfold 0.42s var(--ease-premium) both;
   }
   .nav-hint::before {
@@ -1143,5 +1195,161 @@ html.lite-motion .swap-icon > svg {
   to {
     opacity: 0;
     transform: translateX(-8px);
+  }
+}
+
+/* Strips that open. One movement everywhere: the content comes down like a sheet on a hinge, and folds
+   back before the strip closes. `.unfold` and native <details> move in lib/unfold.ts, the rest here. */
+.unfold {
+  display: flow-root;
+}
+details > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details:not(.live-comparison-section) > summary::after {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  background: var(--muted);
+  -webkit-mask: var(--chevron-mask) center / contain no-repeat;
+  mask: var(--chevron-mask) center / contain no-repeat;
+}
+details[open]:not([data-closing], .live-comparison-section) > summary::after {
+  rotate: 180deg;
+}
+.live-comparison-section[data-closing] .live-comparison-chevron {
+  transform: none;
+}
+:root {
+  --chevron-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.profile-menu-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+}
+.profile-menu-summary > * {
+  grid-column: 2;
+  justify-self: start;
+}
+.profile-menu-avatar {
+  grid-area: 1 / 1 / span 3;
+  align-self: start;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  details > summary::after {
+    transition: rotate 0.42s var(--ease-spring);
+  }
+  .fold-chevron,
+  .folder-chevron,
+  .check-chevron,
+  .entry-more svg,
+  .overview-more svg,
+  .live-comparison-chevron {
+    transition: transform 0.42s var(--ease-spring);
+  }
+  .fold-body,
+  .check-body {
+    transition: grid-template-rows 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .fold.open .fold-body,
+  .check-findings.open .check-body {
+    transition: grid-template-rows 0.44s var(--ease-premium);
+  }
+  .fold-body > div,
+  .check-body > *,
+  .machine-folder-content {
+    opacity: 0;
+    transform: perspective(900px) rotateX(-24deg);
+    transform-origin: 50% 0;
+    filter: brightness(0.78);
+    transition:
+      opacity 0.28s cubic-bezier(0.4, 0, 1, 1),
+      transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+      filter 0.28s,
+      padding 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+      visibility 0s 0.28s;
+  }
+  .fold.open .fold-body > div,
+  .check-findings.open .check-body > *,
+  .is-open > .disclosure-motion > .disclosure-clip > .machine-folder-content {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition:
+      opacity 0.3s,
+      transform 0.5s var(--ease-premium),
+      filter 0.44s,
+      padding 0.44s var(--ease-premium),
+      visibility 0s;
+  }
+  .entry-card {
+    transition:
+      padding 0.32s var(--ease-premium),
+      margin 0.32s var(--ease-premium),
+      background 0.3s,
+      border-color 0.2s;
+  }
+  .entry-card > header {
+    transition: margin 0.32s var(--ease-premium);
+  }
+  html.lite-motion :is(.fold-body > div, .check-body > *, .machine-folder-content) {
+    transform: none;
+    filter: none;
+  }
+
+  /* The profile menu and the bell's window (lib/motion.ts usePop): the lines follow the window one by one. */
+  .profile-trigger {
+    transition:
+      scale 0.4s var(--ease-spring),
+      box-shadow 0.3s,
+      border-color 0.2s;
+  }
+  .profile-trigger[aria-expanded="true"] {
+    scale: 1.1;
+  }
+  .profile-dropdown > :is(button, .profile-menu-summary, .menu-divider) {
+    animation: menu-line 0.4s calc(0.04s + var(--line, 0) * 34ms) var(--ease-premium)
+      backwards;
+  }
+  .profile-menu-avatar {
+    animation: menu-avatar 0.5s 0.12s var(--ease-spring) backwards;
+  }
+  .profile-dropdown > :nth-child(2) {
+    --line: 1;
+  }
+  .profile-dropdown > :nth-child(3) {
+    --line: 2;
+  }
+  .profile-dropdown > :nth-child(4) {
+    --line: 3;
+  }
+  .profile-dropdown > :nth-child(n + 5) {
+    --line: 4;
+  }
+}
+@keyframes menu-line {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
+}
+@keyframes menu-avatar {
+  from {
+    scale: 0.4;
+    rotate: -25deg;
   }
 }

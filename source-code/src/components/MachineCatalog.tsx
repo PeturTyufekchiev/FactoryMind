@@ -264,7 +264,8 @@ export function MachineCatalog({
         )}
       </div>
       <footer className="catalog-foot muted">
-        {items.length} изображения · схематични символи, не реални модели на
+        {items.length} {items.length === 1 ? "изображение" : "изображения"} ·
+        схематични символи, не реални модели на
         производители
       </footer>
     </dialog>

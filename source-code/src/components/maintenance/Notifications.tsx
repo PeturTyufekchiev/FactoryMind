@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Bell, Check, Siren } from "lucide-react";
 import { supabase } from "../../lib/auth";
 import { Panel, Note } from "../ui";
+import { Unfold } from "../Unfold";
 import {
   popUps,
   priorities,
@@ -12,7 +13,7 @@ import {
 import type { MaintenanceData } from "../../lib/maintenance";
 import type { Mutate } from "./AssetPassport";
 import { Select, localDate, options } from "./shared";
-import { expandInto, leaveDialog, swipeHandlers } from "../../lib/motion";
+import { leaveDialog, swipeHandlers, usePop } from "../../lib/motion";
 type BellNotice = MaintenanceNotice & {
   notification_reads: { notification_id: string }[];
 };
@@ -28,7 +29,7 @@ const categories: Record<string, string> = {
 /** Where the breakdown of a notice is; its key is "incident:<id>". */
 const incidentAddress = (n: MaintenanceNotice) =>
   `tab=incidents&asset=${n.asset_id}&incident=${n.dedup_key.split(":")[1]}`;
-/** The bell grows into a small window with the newest notices; nobody has to leave the page.
+/** A small window springs out of the bell with the newest notices; nobody has to leave the page.
  * What is new also pops up by itself, on whichever page the person is. */
 export function MaintenanceBell({
   workspace,
@@ -43,8 +44,8 @@ export function MaintenanceBell({
     [waiting, setWaiting] = useState<BellNotice[]>([]),
     [error, setError] = useState("");
   const root = useRef<HTMLDivElement>(null),
-    trigger = useRef<HTMLButtonElement>(null),
-    panel = useRef<HTMLDivElement>(null);
+    trigger = useRef<HTMLButtonElement>(null);
+  const { panel, shown } = usePop<HTMLDivElement>(open, trigger);
   useEffect(() => {
     let active = true;
     setCount(0);
@@ -133,7 +134,7 @@ export function MaintenanceBell({
     return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
   function close() {
-    leaveDialog(panel.current, () => setOpen(false), "scale(0.2)");
+    setOpen(false);
   }
   const putAway = (id: string) =>
     setWaiting((list) => list.filter((n) => n.id !== id));
@@ -180,16 +181,15 @@ export function MaintenanceBell({
           aria-label={`Сервизни известия${count ? `, ${count} непрочетени` : ""}`}
           aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={() =>
-            open ? close() : expandInto("bell-notices", () => setOpen(true))
-          }
+          onClick={() => setOpen(!open)}
         >
           <Bell size={18} />
           {count > 0 && <b>{count > 99 ? "99+" : count}</b>}
         </button>
-        {open && (
+        {shown && (
           <div
             className="profile-dropdown bell-notices"
+            inert={!open}
             role="dialog"
             aria-label="Сервизни известия"
             tabIndex={-1}
@@ -247,7 +247,8 @@ export function MaintenanceBell({
           </div>
         )}
       </div>
-      {popup && (
+      {/* Not over the open list: the same notice is in it. */}
+      {popup && !open && (
         <NoticePopup
           key={popup.id}
           notice={popup}
@@ -382,15 +383,115 @@ export function Notifications({
         (!onlyUnread || !data.reads.some((r) => r.notification_id === n.id)),
     )
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  // Many notices start as a stack: the newest on top, the rest drop in on request.
-  const stacked = !expanded && notices.length > 2;
+  // Many notices are a stack: the newest on top, the rest unfold and fold back on request.
+  const under = notices.length > 2 ? notices.slice(1) : [];
+  const [checking, setChecking] = useState(false);
+  const card = (n: MaintenanceNotice) => {
+    const read = data.reads.some((r) => r.notification_id === n.id),
+      part = data.parts.find((p) => p.id === n.part_id),
+      stock = part ? stockState(part, data.reservations) : null;
+    const markRead = async () => {
+      try {
+        await mutate("mark_maintenance_notification", { p_id: n.id });
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    };
+    return (
+      <article
+        className={`am-notice ${read ? "read" : "swipeable"}`}
+        key={n.id}
+        {...(read ? {} : swipeHandlers(() => void markRead()))}
+      >
+        {!read && (
+          <div className="swipe-under" aria-hidden="true">
+            ✓ Прочетено
+          </div>
+        )}
+        <div className="swipe-body">
+          <span className={`badge priority-${n.priority}`}>
+            {priorities[n.priority] ?? n.priority}
+          </span>
+          <h3>{n.title}</h3>
+          <small>
+            {localDate(n.created_at)} ·{" "}
+            {categories[n.category] ?? n.category}
+          </small>
+          {part && stock && (
+            <p className="micro">
+              {part.catalogue} · свободни {stock.available} ·
+              препоръчана заявка {stock.order} ·{" "}
+              {part.supplier || "Няма доставчик"} · съвместими:{" "}
+              {part.compatible_assets
+                .map(
+                  (id) => data.assets.find((a) => a.id === id)?.name,
+                )
+                .filter(Boolean)
+                .join(", ") || "не са посочени"}
+            </p>
+          )}
+          <div className="button-group">
+            {n.asset_id && n.category === "incident" && (
+              <button
+                className="button primary"
+                onClick={() => onIncident(incidentAddress(n))}
+              >
+                Виж аварията
+              </button>
+            )}
+            {n.asset_id && (
+              <button
+                className="button subtle"
+                onClick={() => onAsset(n.asset_id!)}
+              >
+                Отвори паспорта
+              </button>
+            )}
+            {n.job_id && (
+              <button
+                className="button subtle"
+                onClick={() => onJob(n.job_id!)}
+              >
+                Отвори задачата
+              </button>
+            )}
+            {n.part_id && (
+              <button className="button subtle" onClick={onParts}>
+                Отвори склада
+              </button>
+            )}
+            {editable &&
+              n.asset_id &&
+              ["service", "hours"].includes(n.category) && (
+                <button
+                  className="button primary"
+                  onClick={() => onPreventive(n.asset_id!)}
+                >
+                  Създай профилактика
+                </button>
+              )}
+            {!read && (
+              <button
+                className="button subtle"
+                onClick={() => void markRead()}
+              >
+                Маркирай като прочетено
+              </button>
+            )}
+          </div>
+        </div>
+      </article>
+    );
+  };
   return (
     <Panel title="Център за сервизни известия">
-      <Note tone={data.scheduler ? "info" : "warning"}>
-        {data.scheduler
-          ? "Сървърният график е активен: проверка на всеки 30 минути, независимо дали сайтът е отворен."
-          : "Няма потвърден сървърен график. Бутонът по-долу извършва проверка сега; това не е постоянно сървърно наблюдение."}
-      </Note>
+      {data.scheduler !== null && (
+        <Note tone={data.scheduler ? "info" : "warning"}>
+          {data.scheduler
+            ? "Сроковете се проверяват сами на всеки 30 минути, и когато сайтът е затворен."
+            : "Сроковете не се проверяват сами. Натискайте „Провери сроковете сега“, за да дойдат новите известия."}
+        </Note>
+      )}
       <div className="am-toolbar">
         <Select
           label="Категория известия"
@@ -409,13 +510,18 @@ export function Notifications({
         </label>
         <button
           className="button subtle"
+          disabled={checking}
           onClick={async () => {
+            setChecking(true);
+            setError("");
             try {
               await mutate("refresh_maintenance_alerts", {
                 p_workspace: workspace,
               });
             } catch (e) {
               setError((e as Error).message);
+            } finally {
+              setChecking(false);
             }
           }}
         >
@@ -424,114 +530,21 @@ export function Notifications({
       </div>
       {error && <Note tone="error">{error}</Note>}
       <div className={`am-stack ${expanded ? "expanded" : ""}`}>
-        {(stacked ? notices.slice(0, 1) : notices).map((n) => {
-          const read = data.reads.some((r) => r.notification_id === n.id),
-            part = data.parts.find((p) => p.id === n.part_id),
-            stock = part ? stockState(part, data.reservations) : null;
-          const markRead = async () => {
-            try {
-              await mutate("mark_maintenance_notification", { p_id: n.id });
-            } catch (e) {
-              setError((e as Error).message);
-            }
-          };
-          return (
-            <article
-              className={`am-notice ${read ? "read" : "swipeable"}`}
-              key={n.id}
-              {...(read ? {} : swipeHandlers(() => void markRead()))}
+        {(under.length ? notices.slice(0, 1) : notices).map(card)}
+        {under.length > 0 && (
+          <>
+            <Unfold open={expanded}>{under.map(card)}</Unfold>
+            <button
+              type="button"
+              className="am-stack-more"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
             >
-              {!read && (
-                <div className="swipe-under" aria-hidden="true">
-                  ✓ Прочетено
-                </div>
-              )}
-              <div className="swipe-body">
-                <span className={`badge priority-${n.priority}`}>
-                  {priorities[n.priority] ?? n.priority}
-                </span>
-                <h3>{n.title}</h3>
-                <small>
-                  {localDate(n.created_at)} ·{" "}
-                  {categories[n.category] ?? n.category}
-                </small>
-                {part && stock && (
-                  <p className="micro">
-                    {part.catalogue} · свободни {stock.available} ·
-                    препоръчана заявка {stock.order} ·{" "}
-                    {part.supplier || "Няма доставчик"} · съвместими:{" "}
-                    {part.compatible_assets
-                      .map(
-                        (id) => data.assets.find((a) => a.id === id)?.name,
-                      )
-                      .filter(Boolean)
-                      .join(", ") || "не са посочени"}
-                  </p>
-                )}
-                <div className="button-group">
-                  {n.asset_id && n.category === "incident" && (
-                    <button
-                      className="button primary"
-                      onClick={() => onIncident(incidentAddress(n))}
-                    >
-                      Виж аварията
-                    </button>
-                  )}
-                  {n.asset_id && (
-                    <button
-                      className="button subtle"
-                      onClick={() => onAsset(n.asset_id!)}
-                    >
-                      Отвори паспорта
-                    </button>
-                  )}
-                  {n.job_id && (
-                    <button
-                      className="button subtle"
-                      onClick={() => onJob(n.job_id!)}
-                    >
-                      Отвори задачите
-                    </button>
-                  )}
-                  {n.part_id && (
-                    <button className="button subtle" onClick={onParts}>
-                      Отвори склада
-                    </button>
-                  )}
-                  {editable &&
-                    n.asset_id &&
-                    ["service", "hours"].includes(n.category) && (
-                      <button
-                        className="button primary"
-                        onClick={() => onPreventive(n.asset_id!)}
-                      >
-                        Създай профилактика
-                      </button>
-                    )}
-                  {!read && (
-                    <button
-                      className="button subtle"
-                      onClick={() => void markRead()}
-                    >
-                      Маркирай като прочетено
-                    </button>
-                  )}
-                </div>
-              </div>
-            </article>
-          );
-        })}
-        {stacked && (
-          <button
-            type="button"
-            className="am-stack-more"
-            aria-expanded="false"
-            onClick={() => setExpanded(true)}
-          >
-            <span className="am-stack-edge" aria-hidden="true" />
-            <span className="am-stack-edge" aria-hidden="true" />
-            {`Покажи още ${notices.length - 1} известия`}
-          </button>
+              <span className="am-stack-edge" aria-hidden="true" />
+              <span className="am-stack-edge" aria-hidden="true" />
+              {expanded ? "Събери известията" : `Покажи още ${under.length} известия`}
+            </button>
+          </>
         )}
       </div>
       {!notices.length && (

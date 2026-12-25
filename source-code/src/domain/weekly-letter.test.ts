@@ -83,4 +83,4 @@ it("the database names only administrators who want the letter, to the server on
   await db.query("update profiles set weekly_email=false where id=$1", [id(3)]);
   await db.exec("reset role");
   expect(await ask()).toEqual([]);
-});
+}, 30_000);

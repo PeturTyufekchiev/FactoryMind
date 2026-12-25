@@ -1,4 +1,9 @@
-import { runSimulation, validateConfig, type SimConfig } from "./simulation";
+import {
+  MAX_RATE,
+  runSimulation,
+  validateConfig,
+  type SimConfig,
+} from "./simulation";
 export interface OptimizationOptions {
   objective: "output" | "downtime" | "scrap";
   rateIncrease: number;
@@ -89,7 +94,10 @@ export function optimizeScenarios(
     const config = structuredClone(base);
     for (const l of alternative.changes) {
       if (l.kind === "capacity")
-        config.machines[l.index].rate *= 1 + options.rateIncrease;
+        config.machines[l.index].rate = Math.min(
+          MAX_RATE,
+          config.machines[l.index].rate * (1 + options.rateIncrease),
+        );
       else
         config.machines[l.index].repairMinutes *= 1 - options.repairReduction;
     }

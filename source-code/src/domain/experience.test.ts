@@ -56,6 +56,14 @@ it("gives every ready palette a readable light and dark version", () => {
     );
   }
 });
+it("keeps good, warning and bad readable on every palette, also a dark one under the light theme", () => {
+  for (const p of [...Object.values(palettes), ...Object.values(paletteCounterparts)]) {
+    const tokens = paletteTokens(p);
+    for (const name of ["--good", "--warn", "--bad"] as const)
+      for (const ground of [p.background, p.surface, p.sidebar])
+        expect(contrast(tokens[name], ground)).toBeGreaterThanOrEqual(4.5);
+  }
+});
 it("lets the boot script restore every ready palette", () => {
   const boot = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
   for (const id of Object.keys(palettes)) expect(boot).toContain(`"${id}"`);

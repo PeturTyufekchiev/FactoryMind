@@ -29,16 +29,20 @@ interface Heard {
   at: number;
 }
 
+/** "Престой час и двайсет минути": an hour without a number before it is one. */
+const lone = /^(прест|стоя|спря|спир|около|почти|цял|от$)/;
 function numbers(tokens: string[]): Heard[] {
   const found: Heard[] = [];
   let open: Heard | null = null,
     group = 0, // what is said after the last "хиляди"
-    joins = false; // the next digits continue this number
+    joins = false, // the next digits continue this number
+    half = 0; // what "и половина" adds: 500 after "хиляда", 30 after "час"
   const close = () => {
     if (open) found.push(open);
     open = null;
     group = 0;
     joins = false;
+    half = 0;
   };
   tokens.forEach((token, at) => {
     if (token === "и") return;
@@ -51,10 +55,16 @@ function numbers(tokens: string[]): Heard[] {
       open.value *= 1000;
       group = 0;
       joins = true;
-    } else if (hour && open) {
+      half = 500;
+    } else if (hour && (open || lone.test(tokens[at - 1] ?? ""))) {
+      open ??= { value: 1, at };
       open.value *= 60;
       group = 0;
       joins = true;
+      half = 30;
+    } else if (token === "половина" && open && joins) {
+      open.value += half;
+      close();
     } else if (value === undefined) {
       close();
     } else {
@@ -89,7 +99,6 @@ export function parseSpokenShift(speech: string): SpokenShift {
   const text = speech
     .toLowerCase()
     .replace(/(\d)[\s.,\u00a0](?=\d{3}(?!\d))/g, "$1") // 4 500, 4.500
-    .replace(/(един )?час и половина/g, "90")
     .replace(/половин час/g, "30");
   const tokens = text.match(/\d+|\p{L}+/gu) ?? [];
   const heard = numbers(tokens);
@@ -114,6 +123,16 @@ export function parseSpokenShift(speech: string): SpokenShift {
       ? heard.find((n) => n.at > s.at && n.at < to)
       : heard.filter((n) => n.at < s.at && n.at > from).at(-1);
     if (!number || used.has(number)) return;
+    used.add(number);
+    result[s.name] = number.value;
+  });
+  // "Брак 12 от 4500 произведени" says one name before its number and one after.
+  said.forEach((s, i) => {
+    if (result[s.name] !== undefined) return;
+    const from = said[i - 1]?.at ?? -1,
+      to = said[i + 1]?.at ?? Infinity;
+    const number = heard.find((n) => !used.has(n) && n.at > from && n.at < to);
+    if (!number) return;
     used.add(number);
     result[s.name] = number.value;
   });

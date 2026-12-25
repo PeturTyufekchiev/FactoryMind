@@ -116,7 +116,7 @@ export function BusinessBranding({
             </button>
           </div>
           <p className="micro muted">
-            PNG, JPEG или WebP до 2 MB. Изображението се побира в квадрат, без
+            PNG, JPEG или WebP до 30 MB. Изображението се побира в квадрат, без
             изрязване. Качвайте лого, за което имате право на употреба.
           </p>
         </>

@@ -1,9 +1,15 @@
 import { useState } from "react";
-import { Panel, Note } from "../ui";
-import { assessCondition, type Asset } from "../../domain/maintenance";
+import { Empty, Panel, Note } from "../ui";
+import {
+  assessCondition,
+  metrics,
+  numeric,
+  type Asset,
+  type Observation,
+} from "../../domain/maintenance";
 import type { MaintenanceData } from "../../lib/maintenance";
 import type { Mutate } from "./AssetPassport";
-import { ActionForm, Input, Select, localDate } from "./shared";
+import { ActionForm, Input, Select, localDate, options } from "./shared";
 export function ConditionMonitoring({
   data,
   asset,
@@ -29,6 +35,13 @@ export function ConditionMonitoring({
     speed: "бр./мин.",
   };
   const assessment = asset ? assessCondition(asset, data.observations) : null;
+  const readings = data.observations
+    .filter((o) => o.asset_id === asset?.id)
+    .sort((a, b) => b.measured_at.localeCompare(a.measured_at));
+  const over = (o: Observation) => {
+    const limit = asset && numeric(asset.data, `${o.metric}Limit`);
+    return limit != null && o.unit === units[o.metric] && Number(o.value) >= limit;
+  };
   return (
     <>
       <Panel title="Състояние и превантивна поддръжка">
@@ -78,13 +91,7 @@ export function ConditionMonitoring({
                 label="Измерван показател"
                 value={metric}
                 onChange={setMetric}
-                options={Object.entries({
-                  hours: "Натрупани часове",
-                  temperature: "Температура",
-                  vibration: "Вибрации",
-                  energy: "Енергия",
-                  speed: "Скорост",
-                }).map(([id, name]) => ({ id, name }))}
+                options={options(metrics)}
               />
               <Input
                 label={`Измерена стойност ${units[metric]}`}
@@ -108,33 +115,35 @@ export function ConditionMonitoring({
               />
             </div>
           </ActionForm>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Дата</th>
-                  <th>Показател</th>
-                  <th>Стойност</th>
-                  <th>Източник</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.observations
-                  .filter((o) => o.asset_id === asset.id)
-                  .sort((a, b) => b.measured_at.localeCompare(a.measured_at))
-                  .map((o) => (
+          {readings.length === 0 ? (
+            <p className="muted">Още няма измервания за тази машина.</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Дата</th>
+                    <th>Показател</th>
+                    <th>Стойност</th>
+                    <th>Източник</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {readings.map((o) => (
                     <tr key={o.id}>
                       <td>{localDate(o.measured_at)}</td>
-                      <td>{o.metric}</td>
+                      <td>{metrics[o.metric]}</td>
                       <td>
-                        {o.value} {o.unit}
+                        {o.value} {o.unit}{" "}
+                        {over(o) && <span className="badge red">Достигнат праг</span>}
                       </td>
                       <td>{o.source}</td>
                     </tr>
                   ))}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+          )}
         </Panel>
       )}
     </>
@@ -144,10 +153,12 @@ export function KnowledgeBase({
   data,
   editable,
   mutate,
+  onJobs,
 }: {
   data: MaintenanceData;
   editable: boolean;
   mutate: Mutate;
+  onJobs: () => void;
 }) {
   const [search, setSearch] = useState(""),
     [maker, setMaker] = useState(""),
@@ -155,40 +166,73 @@ export function KnowledgeBase({
     [code, setCode] = useState(""),
     [confirmedOnly, setConfirmedOnly] = useState(false),
     [error, setError] = useState("");
+  async function vote(p_id: string, p_helpful: boolean) {
+    setError("");
+    try {
+      await mutate("vote_repair_knowledge", { p_id, p_helpful });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  // A solution outlives its work order.
+  const jobNumber = (id: string | null) =>
+    data.jobs.find((j) => j.id === id)?.number;
   const records = data.knowledge.filter(
     (k) =>
       (!maker || k.manufacturer === maker) &&
       (!model || k.model.toLowerCase().includes(model.toLowerCase())) &&
       (!code || k.code.toLowerCase().includes(code.toLowerCase())) &&
       (!confirmedOnly || k.confirmed) &&
-      (k.symptoms + " " + k.cause + " " + k.solution + " " + k.category)
+      [k.symptoms, k.cause, k.solution, k.category, k.manufacturer, k.model, k.code]
+        .join(" ")
         .toLowerCase()
-        .includes(search.toLowerCase()),
+        .includes(search.trim().toLowerCase()),
   );
+  const narrowed = [maker, model, code].filter(Boolean).length;
+  if (!data.knowledge.length)
+    return (
+      <Panel title="Вътрешна база знания">
+        <Empty>
+          <p>
+            Тук се събират решенията от ремонтите: какво се е случило, защо и
+            какво е помогнало. Първото се добавя от приключена задача, с „Добави
+            решението в базата знания“.
+          </p>
+          <button className="button subtle" onClick={onJobs}>
+            Към задачите
+          </button>
+        </Empty>
+      </Panel>
+    );
   return (
     <Panel title="Вътрешна база знания">
-      <div className="am-fields">
-        <Input label="Търси в решенията" value={search} onChange={setSearch} />
-        <Select
-          label="Производител в базата знания"
-          value={maker}
-          onChange={setMaker}
-          options={[...new Set(data.knowledge.map((k) => k.manufacturer))].map(
-            (name) => ({ id: name, name: name || "Не е въведен" }),
-          )}
-          empty="Всички"
-        />
-        <Input
-          label="Модел в базата знания"
-          value={model}
-          onChange={setModel}
-        />
-        <Input
-          label="Код за грешка в базата знания"
-          value={code}
-          onChange={setCode}
-        />
-      </div>
+      <Input label="Търси в решенията" value={search} onChange={setSearch} />
+      <details className="knowledge-filters">
+        <summary>
+          Търсене по машина и код{narrowed > 0 && <b>{narrowed}</b>}
+        </summary>
+        <div className="am-fields">
+          <Select
+            label="Производител в базата знания"
+            value={maker}
+            onChange={setMaker}
+            options={[...new Set(data.knowledge.map((k) => k.manufacturer))].map(
+              (name) => ({ id: name, name: name || "Не е въведен" }),
+            )}
+            empty="Всички"
+          />
+          <Input
+            label="Модел в базата знания"
+            value={model}
+            onChange={setModel}
+          />
+          <Input
+            label="Код за грешка в базата знания"
+            value={code}
+            onChange={setCode}
+          />
+        </div>
+      </details>
       <label className="am-consent">
         <input
           type="checkbox"
@@ -204,14 +248,29 @@ export function KnowledgeBase({
             {k.confirmed ? "Потвърден случай" : "Непроверено предложение"}
           </span>
           <h3>
-            {k.manufacturer} {k.model} · {k.code}
+            {[`${k.manufacturer} ${k.model}`.trim(), k.code]
+              .filter(Boolean)
+              .join(" · ") || "Без код"}
           </h3>
           <small>
-            {k.category} · задача {k.job_id}
+            {k.category}
+            {k.category && jobNumber(k.job_id) && " · "}
+            {jobNumber(k.job_id) && <>Задача #{jobNumber(k.job_id)}</>}
           </small>
-          <p>Симптоми: {k.symptoms}</p>
-          <p>Причина: {k.cause}</p>
-          <p>Решение: {k.solution}</p>
+          <dl className="knowledge-case">
+            <div>
+              <dt>Симптоми</dt>
+              <dd>{k.symptoms}</dd>
+            </div>
+            <div>
+              <dt>Причина</dt>
+              <dd>{k.cause}</dd>
+            </div>
+            <div className={k.confirmed ? "answer confirmed" : "answer"}>
+              <dt>Решение</dt>
+              <dd>{k.solution}</dd>
+            </div>
+          </dl>
           <p className="micro">
             Оценки:{" "}
             {
@@ -228,31 +287,13 @@ export function KnowledgeBase({
           <div className="button-group">
             <button
               className="button subtle"
-              onClick={async () => {
-                try {
-                  await mutate("vote_repair_knowledge", {
-                    p_id: k.id,
-                    p_helpful: true,
-                  });
-                } catch (e) {
-                  setError((e as Error).message);
-                }
-              }}
+              onClick={() => void vote(k.id, true)}
             >
               Полезно решение
             </button>
             <button
               className="button subtle"
-              onClick={async () => {
-                try {
-                  await mutate("vote_repair_knowledge", {
-                    p_id: k.id,
-                    p_helpful: false,
-                  });
-                } catch (e) {
-                  setError((e as Error).message);
-                }
-              }}
+              onClick={() => void vote(k.id, false)}
             >
               Нуждае се от уточнение
             </button>
@@ -267,7 +308,7 @@ export function KnowledgeBase({
       ))}
       {!records.length && (
         <p className="muted">
-          Няма съвпадащи записи. Добавянето се предлага след приключен ремонт.
+          Няма решение, което да отговаря на търсенето.
         </p>
       )}
     </Panel>

@@ -2,18 +2,18 @@ import { useContext } from "react";
 import { LocaleContext } from "../i18n/context";
 import { uiText } from "../i18n/translate";
 import type { FieldExample as Example } from "../domain/field-examples";
-export function FieldExample({
-  example,
-  id,
-}: {
-  example: Example;
-  id?: string;
-}) {
+
+/** The example stands in the empty field; "e.g." keeps it from passing for a saved value. */
+export const examplePlaceholder = (example?: Example) =>
+  example && uiText(`напр. ${example.sample}`);
+
+/** What to watch for, under the field. */
+export function FieldHint({ example, id }: { example?: Example; id?: string }) {
   useContext(LocaleContext);
+  if (!example?.hint) return null;
   return (
     <small id={id} className="field-example">
-      <span>Пример:</span> {uiText(example.sample)}
-      {example.hint && <> · {uiText(example.hint)}</>}
+      {uiText(example.hint)}
     </small>
   );
 }

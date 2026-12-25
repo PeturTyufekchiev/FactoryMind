@@ -1,5 +1,14 @@
 import { liteMotionActive } from "./lite-motion";
-import { useEffect, type MouseEvent, type PointerEvent } from "react";
+import { cssBox, pageZoom } from "./page-zoom";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type RefObject,
+} from "react";
 import { flushSync } from "react-dom";
 
 /** Delay between cards that enter together, and how many steps the stagger has. */
@@ -121,9 +130,10 @@ export function pulseConfirm() {
 /** Particles for rare, important completions only (finished training, new workspace, closed repair). */
 export function celebrate() {
   if (prefersReducedMotion()) return;
-  const box = pressed()?.getBoundingClientRect();
-  const x = box ? box.left + box.width / 2 : innerWidth / 2;
-  const y = box ? box.top + box.height / 2 : innerHeight / 2;
+  const el = pressed(),
+    box = el && cssBox(el);
+  const x = box ? box.left + box.width / 2 : innerWidth / pageZoom() / 2;
+  const y = box ? box.top + box.height / 2 : innerHeight / pageZoom() / 2;
   const colors = ["var(--cyan)", "var(--green)", "var(--amber)"];
   for (let i = 0; i < 14; i++) {
     const p = document.createElement("span");
@@ -170,7 +180,7 @@ export function expandInto(
   // Shapes inside an SVG cannot be captured, so a box over the shape stands in for it.
   let named: HTMLElement | SVGElement = source;
   if (!(source instanceof HTMLElement)) {
-    const box = source.getBoundingClientRect();
+    const box = cssBox(source);
     named = document.createElement("div");
     Object.assign(named.style, {
       position: "fixed",
@@ -214,11 +224,66 @@ export function leaveDialog(
   ).onfinish = then;
 }
 
+/** A real spring: it passes the end by a tenth and settles. Browsers without linear() get one soft overshoot. */
+const SPRING =
+  typeof CSS !== "undefined" &&
+  CSS.supports("animation-timing-function", "linear(0,1)")
+    ? "linear(0,0.089,0.29,0.524,0.738,0.906,1.019,1.082,1.106,1.102,1.083,1.058,1.035,1.015,1.001,0.993,0.989,0.989,0.99,0.993,0.996,0.998,1,1.001,1.001,1.001,1.001,1.001,1)"
+    : "cubic-bezier(.34,1.56,.64,1)";
+
+/**
+ * A menu springs out of the control that opens it and goes back into it.
+ * `shown` stays true until it is gone; a press on the way back turns it around.
+ */
+export function usePop<T extends HTMLElement>(
+  open: boolean,
+  trigger: RefObject<HTMLElement | null>,
+) {
+  const panel = useRef<T>(null);
+  const [shown, setShown] = useState(open);
+  if (open && !shown) setShown(true);
+  useLayoutEffect(() => {
+    const el = panel.current,
+      from = trigger.current;
+    if (!el || !from) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (!open) setShown(false);
+      return;
+    }
+    const before = el.getAnimations().length > 0 ? getComputedStyle(el) : null,
+      scale = before?.scale ?? (open ? "0.2" : "1"),
+      opacity = before?.opacity ?? (open ? "0" : "1");
+    for (const run of el.getAnimations()) run.cancel();
+    const a = cssBox(from),
+      b = cssBox(el);
+    el.style.transformOrigin = `${a.x + a.width / 2 - b.x}px ${a.y + a.height / 2 - b.y}px`;
+    const run = open
+      ? el.animate(
+          [
+            { scale, opacity },
+            { opacity: 1, offset: 0.3 },
+            { scale: "1", opacity: 1 },
+          ],
+          { duration: 620, easing: SPRING },
+        )
+      : el.animate(
+          [
+            { scale, opacity },
+            { opacity: 0.9, offset: 0.4 },
+            { scale: "0.2", opacity: 0 },
+          ],
+          { duration: 200, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" },
+        );
+    if (!open) run.onfinish = () => setShown(false);
+  }, [open]);
+  return { panel, shown };
+}
+
 /** Delete collapse: the row folds away and the list closes the gap; resolves when the row can leave the state. */
 export function collapse(row: Element | null | undefined): Promise<void> {
   if (!(row instanceof HTMLElement) || prefersReducedMotion())
     return Promise.resolve();
-  const { height } = row.getBoundingClientRect();
+  const { height } = cssBox(row);
   row.style.overflow = "hidden";
   const fold = row.animate(
     [
@@ -364,8 +429,8 @@ export function flip(
     const a = before.get(el.dataset.flip);
     if (!a) continue;
     const b = el.getBoundingClientRect();
-    const dx = a.left - b.left;
-    const dy = a.top - b.top;
+    const dx = (a.left - b.left) / pageZoom();
+    const dy = (a.top - b.top) / pageZoom();
     if (dx || dy)
       el.animate(
         [{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }],

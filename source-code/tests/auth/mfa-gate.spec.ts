@@ -91,3 +91,88 @@ test("a profile without two-factor sign-in opens its company directly (mocked AP
   await open(page, false);
   await expect(page.getByLabel("Избор на фабрика", { exact: true })).toHaveValue("lumos-led");
 });
+
+test("someone with two-factor sign-in changes the password without losing the confirmed session (mocked API)", async ({
+  page,
+}) => {
+  await open(page, true);
+  await page.getByLabel("Код от 6 цифри").fill("123456");
+  await page.getByRole("button", { name: "Потвърди" }).click();
+  await expect(page.locator(".app-shell")).toBeVisible();
+  await page.route("https://api.pwnedpasswords.com/**", (route) =>
+    route.fulfill({ status: 200, body: "" }),
+  );
+  await page.route("**/auth/v1/token*", (route) =>
+    route.request().postDataJSON().password === "Old-password-1"
+      ? route.fulfill({ json: session("aal1", true) })
+      : route.fulfill({ status: 400, json: { code: "invalid_credentials", message: "Invalid" } }),
+  );
+  // Like the server: with two-factor sign-in on, only a confirmed session changes the password.
+  let changed = false;
+  await page.route("**/auth/v1/user", (route) => {
+    if (route.request().method() !== "PUT")
+      return route.fulfill({ json: session("aal2", true).user });
+    const claims = JSON.parse(
+      Buffer.from(route.request().headers().authorization.split(".")[1], "base64url").toString(),
+    );
+    if (claims.aal !== "aal2")
+      return route.fulfill({
+        status: 401,
+        json: { code: "insufficient_aal", message: "AAL2 session is required" },
+      });
+    changed = true;
+    return route.fulfill({ json: session("aal2", true).user });
+  });
+  await page.goto("/#settings");
+  const form = page.locator("#password-settings");
+  await form.getByLabel("Нова парола", { exact: true }).fill("New-password-42!");
+  await form.getByLabel("Потвърдете новата парола").fill("New-password-42!");
+  await form.getByLabel("Текуща парола").fill("not-this-one");
+  await form.getByRole("button", { name: "Смени паролата" }).click();
+  await expect(form.getByRole("alert")).toContainText("Текущата парола е неправилна");
+  expect(changed).toBe(false);
+  await form.getByLabel("Текуща парола").fill("Old-password-1");
+  await form.getByRole("button", { name: "Смени паролата" }).click();
+  await expect(form.getByRole("status")).toContainText("Паролата е сменена успешно");
+  expect(changed).toBe(true);
+});
+
+test("a forgotten password can be replaced by someone with two-factor sign-in: code first, then the password (mocked API)", async ({
+  page,
+}) => {
+  await open(page, true);
+  await expect(page.getByRole("heading", { name: "Код за вход" })).toBeVisible();
+  await page.route("https://api.pwnedpasswords.com/**", (route) =>
+    route.fulfill({ status: 200, body: "" }),
+  );
+  let changed = false;
+  await page.route("**/auth/v1/user", (route) => {
+    if (route.request().method() !== "PUT")
+      return route.fulfill({ json: session("aal1", true).user });
+    const claims = JSON.parse(
+      Buffer.from(route.request().headers().authorization.split(".")[1], "base64url").toString(),
+    );
+    // Like the server: only a session confirmed with the code may set a password.
+    if (claims.aal !== "aal2")
+      return route.fulfill({
+        status: 401,
+        json: { code: "insufficient_aal", message: "AAL2 session is required" },
+      });
+    changed = true;
+    return route.fulfill({ json: session("aal2", true).user });
+  });
+  // The link in the letter.
+  const link = session("aal1", true);
+  await page.goto("about:blank");
+  await page.goto(
+    `/#access_token=${link.access_token}&refresh_token=${link.refresh_token}&expires_in=3600&expires_at=${link.expires_at}&token_type=bearer&type=recovery`,
+  );
+  await page.getByLabel("Код от 6 цифри").fill("123456");
+  await page.getByRole("button", { name: "Потвърди" }).click();
+  await expect(page.getByRole("heading", { name: "Изберете нова парола" })).toBeVisible();
+  await page.getByLabel("Нова парола", { exact: true }).fill("New-password-42!");
+  await page.getByLabel("Повторете новата парола").fill("New-password-42!");
+  await page.getByRole("button", { name: "Запази новата парола" }).click();
+  await expect(page.locator(".app-shell")).toBeVisible();
+  expect(changed).toBe(true);
+});

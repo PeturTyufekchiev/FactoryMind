@@ -52,6 +52,7 @@ test("editor workflow registers fault, creates task, receives stock and complete
   page,
 }) => {
   const { tables } = await mockMaintenance(page, "editor");
+  await page.getByRole("button", { name: /^Машината/ }).click();
   await page.getByLabel("Сериен номер", { exact: true }).fill("TEST-SERIAL-01");
   await page.getByRole("button", { name: "Запази", exact: true }).click();
   await expect
@@ -369,6 +370,8 @@ test.describe("the section and the address agree", () => {
     expect(tables.asset_observations[0]).toMatchObject({ asset_id: second });
     await bell(page);
     await expect(tab(page, "Известия")).toHaveAttribute("aria-selected", "true");
+    await expect(machine(page)).toHaveCount(0);
+    await tab(page, "Паспорти").click();
     await expect(machine(page)).toHaveValue(second);
   });
   test("Back returns to the section before, then to the page before", async ({
@@ -412,6 +415,8 @@ test.describe("the section and the address agree", () => {
       await measure(page, tables);
       await expect(machine(page)).toHaveValue(second);
       await bell(page);
+      await expect(tab(page, "Известия")).toHaveAttribute("aria-selected", "true");
+      await tab(page, "Състояние").click();
       await expect(machine(page)).toHaveValue(second);
     });
 });
@@ -652,6 +657,22 @@ test.describe("a new notice pops up", () => {
     await page.reload();
     await expect(page.getByRole("button", { name: "Сервизни известия, 2 непрочетени" })).toBeVisible();
     await expect(popup(page)).toHaveCount(0);
+  });
+  test("the bell's open list is not covered by the breakdown that popped up", async ({ page }) => {
+    const store = await mockMaintenance(page);
+    await look(page);
+    breakdown(store, "Спря лентата");
+    await look(page);
+    await expect(popup(page)).toBeVisible();
+    const bell = page.getByRole("button", { name: /^Сервизни известия/ });
+    await bell.click();
+    const list = page.getByRole("dialog", { name: "Сервизни известия" });
+    await expect(list).toContainText("Спря лентата");
+    await expect(popup(page)).toHaveCount(0);
+    // Closed without an answer, the breakdown is back.
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
+    await expect(popup(page)).toContainText("Спря лентата");
   });
   test("each notice opens its own breakdown, once, and never takes the keyboard from the form", async ({ page }) => {
     const store = await mockMaintenance(page);

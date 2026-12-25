@@ -1,22 +1,27 @@
-import { pulseConfirm } from "../lib/motion";
+import { uiLocale, uiText } from "../i18n/translate";
+import { plainMessage } from "../lib/server-messages";
+import { prefersReducedMotion, pulseConfirm } from "../lib/motion";
 import { archiveCsv } from "../domain/dataset-archive";
 import { DataGuide } from "./DataGuide";
 import { DatasetActivation } from "./DatasetActivation";
 import type { OpenBusiness } from "../lib/businesses";
-import { builtinFactories, type FactoryProfile } from "../domain/factories";
+import { builtinFactories, licenseOf, type FactoryProfile } from "../domain/factories";
 import { HistoricalReplay } from "./HistoricalReplay";
 import { FactoryPulse } from "./FactoryPulse";
 import { WeeklySummary } from "./WeeklySummary";
+import { Delta, Verdict } from "./SimulationSummary";
 import { equipmentMode } from "../domain/equipment";
 import type { WantedShift } from "../domain/manual-entry";
 import type { BusinessFiles, FileSlot } from "../domain/onboarding";
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
+import { useMedia } from "../lib/use-media";
 import {
   AreaChart,
   Area,
   BarChart,
   Bar,
   CartesianGrid,
+  Cell,
   XAxis,
   YAxis,
   Tooltip,
@@ -40,8 +45,9 @@ import {
   Database,
   Layers3,
 } from "lucide-react";
-import { metrics, diagnostics, pareto } from "../domain/analytics";
+import { metrics, diagnostics, pareto, sum, unknownLocation } from "../domain/analytics";
 import {
+  csvText,
   parseOee,
   parseDowntime,
   type Shift,
@@ -58,27 +64,36 @@ import {
   Empty,
   number,
   percent,
+  chartAxis as axis,
   chartTheme as c,
   tooltipStyle,
   download,
   DownloadButton,
 } from "./ui";
 import { FactoryLine } from "./FactoryLine";
+import { Unfold } from "./Unfold";
 import { createSimulation } from "../domain/simulation";
 import { can, supabase, type Role } from "../lib/auth";
 import { useFactory } from "../lib/factory-context";
 
 const monthDate = (value: string) =>
-  new Intl.DateTimeFormat("bg-BG", {
+  new Intl.DateTimeFormat(uiLocale(), {
     day: "2-digit",
     month: "short",
     timeZone: "UTC",
   }).format(new Date(value + "T00:00:00Z"));
-const axis = {
-  tick: { fill: c.text, fontSize: 11 },
-  axisLine: false,
-  tickLine: false,
-};
+/** Two shifts of one day are told apart by their letter. */
+const shiftDate = (r: Pick<Shift, "date" | "shift">) =>
+  monthDate(r.date) + (r.shift ? ` · ${r.shift}` : "");
+/** The same in the bubble of a chart. */
+const bubbleDate = (_: unknown, points: readonly { payload?: Shift }[] = []) =>
+  points[0]?.payload ? shiftDate(points[0].payload) : "";
+/** The shift worth looking into; -1 when none is clearly below the others. */
+function weakestShift(shifts: Shift[]) {
+  const mean = metrics(shifts).meanOee ?? 0;
+  const low = shifts.reduce((at, s, i) => (s.oee < shifts[at].oee ? i : at), 0);
+  return shifts.length > 2 && shifts[low].oee < mean - 0.02 ? low : -1;
+}
 export interface HistoricalProps {
   shifts: Shift[];
   stops: Downtime[];
@@ -95,12 +110,13 @@ export function TrendChart({
 }) {
   const data = shifts.map((row) => ({
     date: row.date,
+    shift: row.shift,
     oee: row.oee * 100,
-    availability: row.availability * 100,
-    quality: row.quality * 100,
   }));
   if (!data.length) return <Empty>Няма смени за избрания период.</Empty>;
+  const low = weakestShift(shifts);
   return (
+    <>
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
@@ -122,16 +138,17 @@ export function TrendChart({
             dataKey="date"
             tickFormatter={monthDate}
             minTickGap={50}
+            tickMargin={8}
             {...axis}
           />
           <YAxis unit="%" {...axis} />
           <Tooltip
             contentStyle={tooltipStyle}
             cursor={{ stroke: c.cyan, strokeDasharray: "4 4", strokeOpacity: 0.6 }}
-            labelFormatter={(v) => monthDate(String(v))}
+            labelFormatter={bubbleDate}
             formatter={(value) => [
               `${number(Number(value), 2)}%`,
-              "Записана ефективност",
+              uiText("Записана ефективност"),
             ]}
           />
           <Area
@@ -141,11 +158,28 @@ export function TrendChart({
             stroke={c.cyan}
             strokeWidth={2}
             fill="url(#oeeFill)"
-            activeDot={{ r: 5, stroke: "#0b1120", strokeWidth: 3 }}
+            dot={({ index, cx, cy }) =>
+              index === low ? (
+                <circle key={index} className="trend-low" cx={cx} cy={cy} r={6} />
+              ) : (
+                <g key={index} />
+              )
+            }
+            activeDot={{ r: 5, stroke: "var(--surface)", strokeWidth: 3 }}
           />
         </AreaChart>
       </ResponsiveContainer>
     </div>
+    {low >= 0 && (
+      <p className="trend-low-note">
+        <i aria-hidden="true" />
+        <span>Най-слаба смяна</span>
+        <strong>
+          {shiftDate(shifts[low])} · {percent(shifts[low].oee)}
+        </strong>
+      </p>
+    )}
+    </>
   );
 }
 function Factor({
@@ -257,8 +291,7 @@ export function Overview({
       >
         {open ? "Скрий подробностите" : "Виж подробно"} <ChevronDown size={15} />
       </button>
-      {open && (
-      <>
+      <Unfold open={open}>
       {filters}
       <WeeklySummary shifts={shifts} stops={stops} />
       <div className="kpi-grid overview-kpis">
@@ -330,11 +363,7 @@ export function Overview({
             description="Добри / общо бройки"
           />
           <p className="micro muted factor-note">
-            {factory.id === "heavy-clay"
-              ? "* Единицата на идеалното количество е неясна в README."
-              : factory.source.kind === "synthetic"
-                ? "* Идеалното количество е допускане на демонстрационния генератор."
-                : "* Идеално количество: работното време по номиналната скорост."}{" "}
+            * {idealNote(factory)}{" "}
             <button
               className="inline-link"
               onClick={() => onNavigate("methodology")}
@@ -428,25 +457,38 @@ export function Overview({
         <Database size={13} /> {factory.source.attribution}{" "}
         <span>Измервания ≠ симулационни допускания</span>
       </div>
-      </>
-      )}
+      </Unfold>
     </>
   );
 }
-export function Analytics({ shifts, stops, all }: HistoricalProps) {
+/** What the two periods are compared by. More is better, worse, or says nothing. */
+const compared = [
+  { name: "Смени", key: "count", digits: 0 },
+  { name: "Добри бройки / планиран час", key: "goodPerHour", digits: 1, higher: true },
+  { name: "Непланирани минути / планиран час", key: "unplannedPerHour", digits: 2, higher: false },
+  { name: "Качество", key: "quality", share: true, higher: true },
+  { name: "Средна ефективност", key: "meanOee", share: true, higher: true },
+  { name: "Претеглена ефективност", key: "weightedOee", share: true, higher: true },
+] as const;
+/** Two shares apart, in percentage points as they are shown. */
+const points = (now: number | null, then: number | null) =>
+  Math.round((now ?? 0) * 1000 - (then ?? 0) * 1000) / 10;
+export function Analytics({ shifts, stops, all, onNavigate }: HistoricalProps) {
   const factory = useFactory();
   const m = metrics(shifts);
   const before = metrics(all.before.shifts.data),
     after = metrics(all.after.shifts.data);
+  const both = before.count > 0 && after.count > 0,
+    change = points(after.meanOee, before.meanOee);
   const comparison = [
     {
-      name: factory.datasets.before.label,
+      name: uiText(factory.datasets.before.label),
       oee: (before.meanOee ?? 0) * 100,
       availability: (before.availability ?? 0) * 100,
       quality: (before.quality ?? 0) * 100,
     },
     {
-      name: factory.datasets.after.label,
+      name: uiText(factory.datasets.after.label),
       oee: (after.meanOee ?? 0) * 100,
       availability: (after.availability ?? 0) * 100,
       quality: (after.quality ?? 0) * 100,
@@ -457,7 +499,7 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
       <PageHeading
         eyebrow="ИСТОРИЧЕСКИ ИЗМЕРВАНИЯ"
         title="Производствен анализ"
-        description="Сравнение с ясни знаменатели и проследими източници."
+        description="Колко произвежда фабриката и какво се е променило между периодите."
       />
       <div className="kpi-grid">
         <Kpi label="Средна ефективност" value={percent(m.meanOee)} />
@@ -479,6 +521,24 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
       </Panel>
       <div className="two-columns">
         <Panel title="Сравнение на периодите">
+          {both ? (
+          <>
+          <Verdict
+            way={change}
+            title={
+              change > 0
+                ? "По-висока ефективност"
+                : change < 0
+                  ? "По-ниска ефективност"
+                  : "Еднаква ефективност"
+            }
+          >
+            {change > 0 && "+"}
+            {number(change, 1)} п.п.{" "}
+            <small>
+              {percent(before.meanOee)} → {percent(after.meanOee)}
+            </small>
+          </Verdict>
           <div className="chart-box">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={comparison} barGap={10}>
@@ -506,7 +566,7 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
                 />
                 <Bar
                   isAnimationActive={false}
-                  name="Наличност · отношение на суми"
+                  name="Наличност"
                   dataKey="availability"
                   fill="color-mix(in srgb, var(--cyan) 60%, var(--surface))"
                   radius={[4, 4, 0, 0]}
@@ -514,7 +574,7 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
                 />
                 <Bar
                   isAnimationActive={false}
-                  name="Качество · отношение на суми"
+                  name="Качество"
                   dataKey="quality"
                   fill="color-mix(in srgb, var(--cyan) 30%, var(--surface))"
                   radius={[4, 4, 0, 0]}
@@ -526,60 +586,80 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
           <div className="chart-footer">
             Пълните периоди · различен брой смени и продуктов състав
           </div>
+          </>
+          ) : (
+            <Empty>
+              <p>
+                Още няма с какво да се сравни. Администраторът добавя смени в
+                „Период за сравнение“ и тук се вижда какво се е променило.
+              </p>
+              <button className="button subtle" onClick={() => onNavigate("data")}>
+                Към смените
+              </button>
+            </Empty>
+          )}
         </Panel>
-        <Panel title="Нормализирано сравнение">
+        <Panel title={both ? "Показатели по периоди" : "Показатели за периода"}>
           <div className="table-wrap">
-            <table>
+            <table className="compare-table">
               <thead>
                 <tr>
                   <th>Показател</th>
-                  <th>Преди</th>
-                  <th>След</th>
+                  {both ? (
+                    <>
+                      <th>{factory.datasets.before.label}</th>
+                      <th>{factory.datasets.after.label}</th>
+                      <th>Разлика</th>
+                    </>
+                  ) : (
+                    <th>Стойност</th>
+                  )}
                 </tr>
               </thead>
               <tbody>
-                {[
-                  ["Смени", number(before.count), number(after.count)],
-                  [
-                    "Добри бройки / планиран час",
-                    number(before.goodPerHour, 1),
-                    number(after.goodPerHour, 1),
-                  ],
-                  [
-                    "Непланирани минути / планиран час",
-                    number(before.unplannedPerHour, 2),
-                    number(after.unplannedPerHour, 2),
-                  ],
-                  [
-                    "Качество · Σдобри / Σобщо",
-                    percent(before.quality),
-                    percent(after.quality),
-                  ],
-                  [
-                    "Средна ефективност",
-                    percent(before.meanOee),
-                    percent(after.meanOee),
-                  ],
-                  [
-                    "Претеглена ефективност",
-                    percent(before.weightedOee),
-                    percent(after.weightedOee),
-                  ],
-                ].map((row) => (
-                  <tr key={row[0]}>
-                    {row.map((cell, i) => (
-                      <td key={i}>{cell}</td>
-                    ))}
-                  </tr>
-                ))}
+                {compared.map((row) => {
+                  const show = (m: typeof before) =>
+                    "share" in row
+                      ? percent(m[row.key])
+                      : number(m[row.key], row.digits);
+                  return (
+                    <tr key={row.key}>
+                      <td>{row.name}</td>
+                      <td>{show(before.count ? before : after)}</td>
+                      {both && (
+                        <>
+                          <td>{show(after)}</td>
+                          <td>
+                            {"higher" in row && (
+                              <Delta
+                                value={
+                                  "share" in row
+                                    ? points(after[row.key], before[row.key])
+                                    : Number(
+                                        ((after[row.key] ?? 0) - (before[row.key] ?? 0))
+                                          .toFixed(row.digits),
+                                      )
+                                }
+                                higher={row.higher}
+                                unit={"share" in row ? "п.п." : undefined}
+                              />
+                            )}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
+          {both && (
           <Note>
             {factory.source.kind === "synthetic"
               ? "Разликата е зададена от генератора на демо данни и не доказва реално подобрение на фабрика."
               : "Наблюдаваната разлика не доказва сама по себе си причинен ефект от внедрените подобрения."}
           </Note>
+          )}
         </Panel>
       </div>
       <Panel title="Производство и брак по смени">
@@ -596,8 +676,15 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
               <YAxis {...axis} />
               <Tooltip
                 contentStyle={tooltipStyle}
-                labelFormatter={(v) => monthDate(String(v))}
-                formatter={(v) => `${number(Number(v))} бр.`}
+                labelFormatter={bubbleDate}
+                formatter={(v) => `${number(Number(v))} ${uiText("бр.")}`}
+              />
+              <Legend
+                iconType="circle"
+                itemSorter={null}
+                iconSize={8}
+                wrapperStyle={{ fontSize: 12 }}
+                formatter={(label) => <span className="muted">{label}</span>}
               />
               <Bar
                 isAnimationActive={false}
@@ -611,7 +698,7 @@ export function Analytics({ shifts, stops, all }: HistoricalProps) {
                 dataKey={(r: Shift) => r.totalQuantity - r.goodQuantity}
                 name="Брак"
                 stackId="units"
-                fill={c.amber}
+                fill="var(--bad)"
               />
             </BarChart>
           </ResponsiveContainer>
@@ -654,7 +741,7 @@ function ShiftTable({ shifts }: { shifts: Shift[] }) {
           <tbody>
             {shifts.slice(safePage * 12, safePage * 12 + 12).map((r) => (
               <tr key={r.sourceRow}>
-                <td>{monthDate(r.date)}</td>
+                <td>{shiftDate(r)}</td>
                 <td>{percent(r.oee, 2)}</td>
                 <td>{percent(r.availability, 2)}</td>
                 <td className={r.performance > 1 ? "warning-text" : ""}>
@@ -724,6 +811,25 @@ const diagnosticEquipment: Record<string, string> = {
   "KILN CAR TRANSPORTER (EXIT)": "Транспортьор на вагонетки · изход",
   "LINE 52": "Линия 52",
 };
+/** Where a stop was recorded, by the name that machine has in the factory now. */
+export function stopPlace(factory: FactoryProfile, name: string) {
+  if (!name || name === "-") return unknownLocation;
+  const sourceId = factory.sourceFactoryId ?? factory.id;
+  const stationId =
+    sourceId === "heavy-clay"
+      ? clayStations[name]
+      : builtinFactories
+          .find((item) => item.id === sourceId)
+          ?.baseline.machines.find((machine) => machine.name === name)?.id;
+  return (
+    factory.baseline.machines.find((machine) =>
+      stationId ? machine.id === stationId : machine.name === name,
+    )?.name ??
+    (sourceId === "heavy-clay"
+      ? (diagnosticEquipment[name] ?? locationLabel(name))
+      : name)
+  );
+}
 
 function ParetoTick({
   x = 0,
@@ -734,8 +840,10 @@ function ParetoTick({
   y?: number;
   payload?: { value: string };
 }) {
-  const lines: string[] = [];
-  for (const word of (payload?.value ?? "").split(/\s+/)) {
+  // Cut into lines below, so it is translated here, while it is still whole.
+  const name = uiText(payload?.value ?? ""),
+    lines: string[] = [];
+  for (const word of name.split(/\s+/)) {
     const last = lines[lines.length - 1];
     if (last && last.length + word.length < 19)
       lines[lines.length - 1] += " " + word;
@@ -743,7 +851,7 @@ function ParetoTick({
   }
   return (
     <text x={x} y={y + 12} fill={c.text} fontSize={11} textAnchor="middle">
-      <title>{payload?.value}</title>
+      <title>{name}</title>
       {lines.slice(0, 4).map((line, i) => (
         <tspan key={i} x={x} dy={i ? 13 : 0}>
           {i === 3 && lines.length > 4 ? line + "…" : line}
@@ -761,27 +869,19 @@ export function Diagnostics({ stops, shifts }: HistoricalProps) {
   const ranked = pareto(filtered, by);
   const top = ranked[0];
   const factory = useFactory();
-  const sourceId = factory.sourceFactoryId ?? factory.id;
-  const labelFor = (name: string) => {
-    if (by === "cause") return name;
-    const stationId =
-      sourceId === "heavy-clay"
-        ? clayStations[name]
-        : builtinFactories
-            .find((item) => item.id === sourceId)
-            ?.baseline.machines.find((machine) => machine.name === name)?.id;
-    return (
-      factory.baseline.machines.find((machine) =>
-        stationId ? machine.id === stationId : machine.name === name,
-      )?.name ??
-      (sourceId === "heavy-clay"
-        ? (diagnosticEquipment[name] ?? locationLabel(name))
-        : name)
-    );
-  };
+  const labelFor = (name: string) =>
+    by === "cause" ? name : stopPlace(factory, name);
   const chartData = ranked
     .slice(0, 8)
-    .map((r) => ({ ...r, label: labelFor(r.name) }));
+    .map((r, i) => ({
+      ...r,
+      label: labelFor(r.name),
+      // The few that together make the first 80% are where the work pays off.
+      main: i === 0 || ranked[i - 1].cumulative < 80,
+    }));
+  const main = chartData.filter((r) => r.main);
+  const mainShare = percent((main.at(-1)?.cumulative ?? 0) / 100);
+  const narrow = useMedia("(max-width: 760px)");
   const heading = (
     <PageHeading
       eyebrow="ОТ ПРЕСТОЙ КЪМ ДЕЙСТВИЕ"
@@ -861,69 +961,107 @@ export function Diagnostics({ stops, shifts }: HistoricalProps) {
           </span>
         }
       >
-        <div className="pareto-chart-scroll">
-          <div className="chart-box tall">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ left: 0, right: 0 }}>
-                <CartesianGrid stroke={c.grid} vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  interval={0}
-                  height={62}
-                  axisLine={false}
-                  tickLine={false}
-                  tick={<ParetoTick />}
-                />
-                <YAxis yAxisId="minutes" {...axis} />
-                <YAxis
-                  yAxisId="percent"
-                  orientation="right"
-                  domain={[0, 100]}
-                  unit="%"
-                  {...axis}
-                />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  labelFormatter={(label, items) => {
-                    const original = items?.[0]?.payload?.name;
-                    return original && original !== label
-                      ? `${label} (${original})`
-                      : label;
-                  }}
-                  formatter={(v, name) => [
-                    `${number(Number(v), 1)}${name === "Натрупан дял" ? "%" : " мин."}`,
-                    name,
-                  ]}
-                />
-                <Bar
-                  isAnimationActive={false}
-                  yAxisId="minutes"
-                  dataKey="minutes"
-                  name="Престой"
-                  fill={c.cyan}
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={65}
-                />
-                <Line
-                  isAnimationActive={false}
-                  yAxisId="percent"
-                  dataKey="cumulative"
-                  name="Натрупан дял"
-                  stroke={c.amber}
-                  strokeWidth={2}
-                  dot={{ r: 4 }}
-                />
-                <ReferenceLine
-                  yAxisId="percent"
-                  y={80}
-                  stroke={c.amber}
-                  strokeDasharray="4 4"
-                  label={{ value: "80%", fill: c.amber, fontSize: 11 }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
+        {main.length > 0 && main.length < ranked.length && (
+          <p className="pareto-lead">
+            {main.length === 1
+              ? `Една позиция прави ${mainShare} от времето.`
+              : `${main.length} позиции правят ${mainShare} от времето.`}
+          </p>
+        )}
+        {narrow ? (
+          <ol className="pareto-list">
+            {chartData.map((r) => (
+              <li key={r.name} className={r.main ? "main" : undefined}>
+                <span>{r.label}</span>
+                <strong>{`${number(r.minutes, 1)} мин.`}</strong>
+                <i aria-hidden="true">
+                  <b
+                    style={
+                      {
+                        "--part": `${(r.minutes / (top.minutes || 1)) * 100}%`,
+                      } as CSSProperties
+                    }
+                  />
+                </i>
+                <small>{percent(r.share)}</small>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <div className="pareto-chart-scroll">
+            <div className="chart-box tall">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart
+                  data={chartData}
+                  margin={{ top: 8, left: 0, right: 0 }}
+                >
+                  <CartesianGrid stroke={c.grid} vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    interval={0}
+                    height={62}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={<ParetoTick />}
+                  />
+                  <YAxis yAxisId="minutes" {...axis} />
+                  <YAxis
+                    yAxisId="percent"
+                    orientation="right"
+                    domain={[0, 100]}
+                    unit="%"
+                    {...axis}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    labelFormatter={(label, items) => {
+                      const original = items?.[0]?.payload?.name;
+                      return original && original !== label
+                        ? `${uiText(String(label))} (${original})`
+                        : uiText(String(label));
+                    }}
+                    formatter={(v, name) => [
+                      `${number(Number(v), 1)}${name === uiText("Натрупан дял") ? "%" : ` ${uiText("мин.")}`}`,
+                      name,
+                    ]}
+                  />
+                  <Bar
+                    isAnimationActive={false}
+                    yAxisId="minutes"
+                    dataKey="minutes"
+                    name="Престой"
+                    fill={c.cyan}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={65}
+                  >
+                    {chartData.map((r) => (
+                      <Cell
+                        key={r.name}
+                        className={r.main ? "pareto-main" : "pareto-rest"}
+                      />
+                    ))}
+                  </Bar>
+                  <Line
+                    isAnimationActive={false}
+                    yAxisId="percent"
+                    dataKey="cumulative"
+                    name="Натрупан дял"
+                    stroke={c.amber}
+                    strokeWidth={2}
+                    dot={{ r: 4 }}
+                  />
+                  <ReferenceLine
+                    yAxisId="percent"
+                    y={80}
+                    stroke={c.amber}
+                    strokeDasharray="4 4"
+                    label={{ value: "80%", fill: c.amber, fontSize: 11 }}
+                  />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
           </div>
-        </div>
+        )}
       </Panel>
       <div className="two-columns">
         <Panel title="Какво да проверим първо">
@@ -1074,7 +1212,7 @@ export function DataManager({
     try {
       if (file.size > 15 * 1024 * 1024)
         throw Error("Максималният размер е 15 MB.");
-      const text = await file.text();
+      const text = await csvText(file);
       const parsed = kind === "oee" ? parseOee(text) : parseDowntime(text);
       setPreview({ name: file.name, kind, parsed, text });
     } catch (e) {
@@ -1153,161 +1291,18 @@ export function DataManager({
   ].map((s) => ({
     ...s,
     name: files?.[s.slot]?.name ?? s.path.split("/").pop()!,
-  }));
-  return (
+  })).filter((s) => files?.[s.slot] || s.result.report.records);
+  // A file taken from the history opens above the button that was pressed.
+  const shownPreview = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (preview)
+      shownPreview.current?.scrollIntoView({
+        behavior: prefersReducedMotion() ? "instant" : "smooth",
+        block: "start",
+      });
+  }, [preview]);
+  const rest = (
     <>
-      <PageHeading
-        eyebrow="ВАШИТЕ ДАННИ"
-        title="Смени"
-        description="Въведете смените на място или качете файл. Оригиналите остават непроменени."
-      />
-      <DatasetActivation
-        key={`${owner}:${business?.id}`}
-        business={business}
-        owner={owner}
-        preview={preview}
-        onActivate={onActivate}
-        wanted={wanted}
-      >
-      <DataGuide folded />
-      <div className="two-columns">
-        <Panel title="Проверка на CSV файл">
-          <select
-            aria-label="Схема на CSV"
-            value={kind}
-            onChange={(e) => {
-              setKind(e.target.value as "oee" | "downtime");
-              setPreview(null);
-            }}
-          >
-            <option value="oee">Производствени смени · ефективност</option>
-            <option value="downtime">Събития за престой</option>
-          </select>
-          <label className="upload-zone">
-            <UploadCloud size={32} />
-            <strong>Изберете CSV за проверка</strong>
-            <span>UTF-8 · до 15 MB · оригинални схеми</span>
-            <input type="file" accept=".csv,text/csv" onChange={pick} />
-          </label>
-          <p className="micro muted">
-            Проверката се извършва локално в браузъра. Записването в базата
-            изисква администраторски профил.
-          </p>
-        </Panel>
-        <Panel title="Произход на избраните данни">
-          <div className="source-card">
-            <div className="source-icon">
-              <Database size={24} />
-            </div>
-            <div>
-              <h3>{factory.name}</h3>
-              <p>{factory.sector}</p>
-              <span
-                className={`badge ${factory.source.kind === "synthetic" ? "amber" : "success"}`}
-              >
-                <ShieldCheck size={12} />
-                {factory.source.kind === "synthetic"
-                  ? "СИНТЕТИЧНИ"
-                  : factory.source.license}
-              </span>
-            </div>
-          </div>
-          <p className="muted">{factory.source.attribution}</p>
-          {factory.source.url && (
-            <a
-              className="button subtle"
-              href={factory.source.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Източник <ExternalLink size={14} />
-            </a>
-          )}
-          {factory.id === "heavy-clay" ? (
-            <a
-              className="text-button"
-              href="/reports/phase-1.html"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Пълен отчет от Етап 1 <ArrowUpRight size={14} />
-            </a>
-          ) : factory.id === "lumos-led" ? (
-            <>
-              <a
-                className="button subtle"
-                href="/data/lumos-led/factory.lumos-led.json"
-                download
-              >
-                Профил на LED линията · JSON
-              </a>
-              <a
-                className="text-button"
-                href="/data/lumos-led/README.txt"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Произход и допускания <ExternalLink size={14} />
-              </a>
-            </>
-          ) : null}
-        </Panel>
-      </div>
-      {error && <Note tone="error">{error}</Note>}
-      {message && <Note>{message}</Note>}
-      {preview && (
-        <Panel
-          title={`Преглед · ${preview.name}`}
-          action={
-            <DownloadButton
-              label="Отчет за проверката"
-              filename="factorymind-import-quality.json"
-              data={preview.parsed.report}
-            />
-          }
-        >
-          {preview.parsed.report.sourceKind === "synthetic" && (
-            <Note tone="warning">
-              Този файл съдържа синтетични демонстрационни записи.
-            </Note>
-          )}
-          <QualitySummary report={preview.parsed.report} />
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  {Object.keys(preview.parsed.data[0] ?? {}).map((k) => (
-                    <th key={k}>{k}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {preview.parsed.data.slice(0, 5).map((r, i) => (
-                  <tr key={i}>
-                    {Object.values(r).map((v, j) => (
-                      <td key={j}>{String(v)}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <button
-            className="button primary"
-            disabled={
-              !can(role, "import") ||
-              busy ||
-              !!preview.parsed.report.rejected ||
-              !preview.parsed.data.length
-            }
-            onClick={commit}
-          >
-            <Database size={15} />
-            {busy ? "Записване…" : "Запиши нова версия в базата"}
-          </button>
-        </Panel>
-      )}
-      </DatasetActivation>
       <Panel
         title="Набори на избраната фабрика"
         action={
@@ -1321,6 +1316,9 @@ export function DataManager({
           />
         }
       >
+        {!sources.length ? (
+          <Empty>Още няма въведени смени и качени файлове.</Empty>
+        ) : (
         <div className="table-wrap">
           <table>
             <thead>
@@ -1379,6 +1377,7 @@ export function DataManager({
             </tbody>
           </table>
         </div>
+        )}
       </Panel>
       <ImportHistory
         role={role}
@@ -1394,6 +1393,165 @@ export function DataManager({
           });
         }}
       />
+    </>
+  );
+  return (
+    <>
+      <PageHeading
+        eyebrow="ВАШИТЕ ДАННИ"
+        title="Смени"
+        description="Въведете смените на място или качете файл. Оригиналите остават непроменени."
+      />
+      <DatasetActivation
+        key={`${owner}:${business?.id}`}
+        business={business}
+        owner={owner}
+        preview={preview}
+        onActivate={onActivate}
+        wanted={wanted}
+        rest={rest}
+      >
+      <DataGuide folded />
+      <div className="two-columns">
+        <Panel title="Проверка на CSV файл">
+          <select
+            aria-label="Схема на CSV"
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value as "oee" | "downtime");
+              setPreview(null);
+            }}
+          >
+            <option value="oee">Производствени смени · ефективност</option>
+            <option value="downtime">Събития за престой</option>
+          </select>
+          <label className="upload-zone">
+            <UploadCloud size={32} />
+            <strong>Изберете CSV за проверка</strong>
+            <span>Или го пуснете тук. UTF-8, до 15 MB.</span>
+            <input type="file" accept=".csv,text/csv" onChange={pick} />
+          </label>
+          <p className="micro muted">
+            Проверката се извършва локално в браузъра. Записването в базата
+            изисква администраторски профил.
+          </p>
+        </Panel>
+        <Panel title="Произход на избраните данни">
+          <div className="source-card">
+            <div className="source-icon">
+              <Database size={24} />
+            </div>
+            <div>
+              <h3>{factory.name}</h3>
+              <p>{factory.sector}</p>
+              <span
+                className={`badge ${factory.source.kind === "synthetic" ? "amber" : "success"}`}
+              >
+                <ShieldCheck size={12} />
+                {factory.source.kind === "synthetic"
+                  ? "СИНТЕТИЧНИ"
+                  : licenseOf(factory)}
+              </span>
+            </div>
+          </div>
+          <p className="muted">{factory.source.attribution}</p>
+          {factory.source.url && (
+            <a
+              className="button subtle"
+              href={factory.source.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Източник <ExternalLink size={14} />
+            </a>
+          )}
+          {factory.id === "heavy-clay" ? (
+            <a
+              className="text-button"
+              href="/reports/phase-1.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Пълен отчет от Етап 1 <ArrowUpRight size={14} />
+            </a>
+          ) : factory.id === "lumos-led" ? (
+            <>
+              <a
+                className="button subtle"
+                href="/data/lumos-led/factory.lumos-led.json"
+                download
+              >
+                Профил на LED линията · JSON
+              </a>
+              <a
+                className="text-button"
+                href="/data/lumos-led/README.txt"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Произход и допускания <ExternalLink size={14} />
+              </a>
+            </>
+          ) : null}
+        </Panel>
+      </div>
+      {error && <Note tone="error">{error}</Note>}
+      {message && <Note>{message}</Note>}
+      {preview && (
+        <div className="csv-preview" ref={shownPreview}>
+        <Panel
+          title={`Преглед · ${preview.name}`}
+          action={
+            <DownloadButton
+              label="Отчет за проверката"
+              filename="factorymind-import-quality.json"
+              data={preview.parsed.report}
+            />
+          }
+        >
+          {preview.parsed.report.sourceKind === "synthetic" && (
+            <Note tone="warning">
+              Този файл съдържа синтетични демонстрационни записи.
+            </Note>
+          )}
+          <QualitySummary report={preview.parsed.report} />
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {Object.keys(preview.parsed.data[0] ?? {}).map((k) => (
+                    <th key={k}>{k}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {preview.parsed.data.slice(0, 5).map((r, i) => (
+                  <tr key={i}>
+                    {Object.values(r).map((v, j) => (
+                      <td key={j}>{String(v)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button
+            className="button primary"
+            disabled={
+              !can(role, "import") ||
+              busy ||
+              !!preview.parsed.report.rejected ||
+              !preview.parsed.data.length
+            }
+            onClick={commit}
+          >
+            <Database size={15} />
+            {busy ? "Записване…" : "Запиши нова версия в базата"}
+          </button>
+        </Panel>
+        </div>
+      )}
+      </DatasetActivation>
     </>
   );
 }
@@ -1434,7 +1592,7 @@ function ImportHistory({
       .order("created_at", { ascending: false })
       .limit(30);
     if (error) {
-      setStatus(error.message);
+      setStatus(plainMessage(error.message));
       return;
     }
     setRecords(
@@ -1442,7 +1600,9 @@ function ImportHistory({
         (r) => r.quality_report?.factoryProfileId === factory.id,
       ),
     );
-    setStatus(data?.length ? "" : "Няма импорти в свързаната база.");
+    setStatus(
+      data?.length ? "Последните импорти:" : "Няма импорти в свързаната база.",
+    );
   }
   async function restore(record: (typeof records)[number]) {
     if (!supabase || busy) return;
@@ -1472,7 +1632,7 @@ function ImportHistory({
         "Архивът е зареден за проверка. Активирането е отделно действие.",
       );
     } catch (e) {
-      setStatus((e as Error).message);
+      setStatus(plainMessage((e as Error).message));
     } finally {
       setBusy(false);
     }
@@ -1503,7 +1663,12 @@ function ImportHistory({
           {records.map((record) => (
             <div className="am-record" key={record.id}>
               <strong>{record.name}</strong>
-              <p>{record.created_at}</p>
+              <p>
+                {new Date(record.created_at).toLocaleString(uiLocale(), {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </p>
               <button
                 className="button subtle"
                 disabled={busy}
@@ -1566,8 +1731,59 @@ function QualitySummary({ report }: { report: QualityReport }) {
     </>
   );
 }
-export function Methodology({ all }: { all: Historical }) {
+/** What the ideal quantity is, which depends on where the records come from. */
+const idealNote = (factory: FactoryProfile) =>
+  factory.id === "heavy-clay"
+    ? "Единицата на идеалното количество е неясна в README."
+    : factory.source.kind === "synthetic"
+      ? "Идеалното количество е допускане на демонстрационния генератор."
+      : "Идеално количество: работното време по номиналната скорост.";
+
+/** The line of the fraction is the measure: as long as the whole, filled as far as the part. */
+function Ratio({
+  label,
+  value,
+  part,
+  whole,
+}: {
+  label: string;
+  value: number | null;
+  part: string;
+  whole: string;
+}) {
+  return (
+    <div className="ratio">
+      <dt>{label}</dt>
+      <dd>
+        <strong>{percent(value)}</strong>
+        <span>{part}</span>
+        <i
+          aria-hidden="true"
+          style={{ "--part": Math.min(1, Math.max(0, value ?? 0)) } as CSSProperties}
+        />
+        <span>{whole}</span>
+      </dd>
+    </div>
+  );
+}
+
+function MethodPart({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2>{title}</h2>
+      <div>{children}</div>
+    </section>
+  );
+}
+
+export function Methodology({ shifts, all }: { shifts: Shift[]; all: Historical }) {
   const factory = useFactory();
+  const m = metrics(shifts),
+    ideal = sum(shifts, (r) => r.idealQuantity),
+    each = shifts.map((r) => r.oee),
+    dates = shifts.map((r) => r.date).sort();
+  const files = [all.before.shifts, all.after.shifts, all.before.stops, all.after.stops],
+    found = (key: "duplicates" | "rejected") => sum(files, (f) => f.report[key]);
   return (
     <>
       <PageHeading
@@ -1575,63 +1791,106 @@ export function Methodology({ all }: { all: Historical }) {
         title="Методология и доверие"
         description="Какво измерваме, какво допускаме и как да проверите всеки резултат."
       />
-      <div className="methodology-grid">
-        <Panel title="01 · Исторически показатели">
-          <p>
-            Ефективност (OEE) = наличност × производителност × качество. Източникът
-            съдържа ефективността на всяка смяна. Таблото показва средната ѝ стойност;
-            анализът отделно показва средна, претеглена по планирано време.
-          </p>
-          <div className="formula">
-            Σ(ефективностᵢ × планирано времеᵢ) / Σпланирано времеᵢ
-          </div>
-          <p>
-            Наличност = Σ(добро + бавно производствено време) / Σпланирано
-            време. Качество = Σдобри / Σобщо бройки. Производителност-кандидат =
-            Σобщо / Σидеално количество.{" "}
-            {factory.id === "heavy-clay"
-              ? "Последната единица е противоречива в README."
-              : "При синтетичния LED пример идеалният капацитет е зададено допускане."}
-          </p>
-          <Note tone="warning">
-            Произведението на трите отношения на суми не се представя като
-            доказана обща физическа ефективност. Стойностите над 100% не се коригират.
-          </Note>
+      {shifts.length > 0 && (
+        <Panel
+          title="Вашите числа"
+          action={
+            <span className="muted nowrap">
+              {[...new Set([dates[0], dates[dates.length - 1]])]
+                .map(monthDate)
+                .join(" – ")}
+            </span>
+          }
+        >
+          <dl className="ratios">
+            <Ratio
+              label="Наличност"
+              value={m.availability}
+              part={`${number(m.operating / 60)} мин. работа`}
+              whole={`от ${number(m.planned / 60)} мин. планирано време`}
+            />
+            <Ratio
+              label="Производителност"
+              value={m.performance}
+              part={`${number(m.total)} бр. произведени`}
+              // Without a unit where the source does not say it.
+              whole={
+                factory.id === "heavy-clay"
+                  ? `от ${number(ideal)} възможни`
+                  : `от ${number(ideal)} бр. възможни`
+              }
+            />
+            <Ratio
+              label="Качество"
+              value={m.quality}
+              part={`${number(m.good)} бр. добри`}
+              whole={`от ${number(m.total)} бр. произведени`}
+            />
+          </dl>
+          <dl className="averages">
+            <div>
+              <dt>Средна ефективност</dt>
+              <dd>
+                <strong>{percent(m.meanOee)}</strong>
+                <span>
+                  {shifts.length === 1
+                    ? "от една смяна"
+                    : `средното на ${shifts.length} смени, от ${percent(Math.min(...each))} до ${percent(Math.max(...each))}`}
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>Претеглена ефективност</dt>
+              <dd>
+                <strong>{percent(m.weightedOee)}</strong>
+                <span>същите смени, но по-дългата тежи повече</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Добри / планиран час</dt>
+              <dd>
+                <strong>{number(m.goodPerHour, 1)}</strong>
+                <span>{`${number(m.good)} добри за ${number(m.planned / 3600)} планирани часа`}</span>
+              </dd>
+            </div>
+          </dl>
+          <p className="micro muted">{idealNote(factory)}</p>
         </Panel>
-        <Panel title="02 · Състояние на данните">
+      )}
+      <Panel className="method">
+        <MethodPart title="Ефективност">
           <p>
-            {factory.source.label}. Записи за смени:{" "}
-            {all.before.shifts.data.length} и {all.after.shifts.data.length}.
-            Събития за престой: {all.before.stops.data.length} и{" "}
-            {all.after.stops.data.length}.
+            Ефективността (OEE) на една смяна = наличност × производителност ×
+            качество. От качен файл се взема записаната в него стойност; ако не
+            отговаря на тази сметка, редът се маркира. Обзорът показва средното
+            от всички смени.
           </p>
           <p>
-            Дубликати в четирите файла:{" "}
-            {[
-              all.before.shifts,
-              all.after.shifts,
-              all.before.stops,
-              all.after.stops,
-            ].reduce((n, p) => n + p.report.duplicates, 0)}
-            . Отхвърлени записи:{" "}
-            {[
-              all.before.shifts,
-              all.after.shifts,
-              all.before.stops,
-              all.after.stops,
-            ].reduce((n, p) => n + p.report.rejected, 0)}
-            .
+            Трите общи числа, умножени помежду си, дават друг резултат, затова не
+            ги показваме като обща ефективност. Стойности над 100% не се
+            поправят.
           </p>
-          {factory.source.kind === "synthetic" ? (
+        </MethodPart>
+        <MethodPart title="Данните">
+          <ul>
+            {(["before", "after"] as const)
+              .filter((k) => all[k].shifts.data.length || all[k].stops.data.length)
+              .map((k) => (
+                <li key={k}>
+                  <b>{factory.datasets[k].label}</b>
+                  {`: смени ${all[k].shifts.data.length}, престои ${all[k].stops.data.length}`}
+                </li>
+              ))}
+          </ul>
+          <p>
+            Повторени редове: {found("duplicates")}. Отхвърлени записи:{" "}
+            {found("rejected")}. Необичайните стойности се запазват и маркират.
+          </p>
+          {factory.source.kind === "synthetic" && (
             <Note tone="warning">
               Всички записи са генерирани за демонстрация. Не са реални
               измервания на {factory.name}; не са доказателство за ефективност.
             </Note>
-          ) : (
-            <p>
-              Необичайните стойности се запазват и маркират. За оригиналните
-              данни вижте одита от Етап 1.
-            </p>
           )}
           {factory.id === "heavy-clay" && (
             <a
@@ -1643,8 +1902,8 @@ export function Methodology({ all }: { all: Historical }) {
               Пълен възпроизводим одит <ExternalLink size={14} />
             </a>
           )}
-        </Panel>
-        <Panel title="03 · Симулационен алгоритъм">
+        </MethodPart>
+        <MethodPart title="Симулаторът">
           <p>
             Фиксирана стъпка от една секунда. Машините се обновяват от края към
             началото, така че единица преминава най-много един етап за секунда.
@@ -1667,8 +1926,8 @@ export function Methodology({ all }: { all: Historical }) {
             физическата стъпка. Време с поне една спряна машина е „засегнато
             време“, а не доказан престой на цялата линия.
           </p>
-        </Panel>
-        <Panel title="04 · Допускания и граници">
+        </MethodPart>
+        <MethodPart title="Какво не знаем">
           <p>{factory.assumptions}</p>
           <p>
             Моделът не е калибриран или валидиран спрямо независим фабричен
@@ -1681,8 +1940,8 @@ export function Methodology({ all }: { all: Historical }) {
             варианти; глобална оптималност и статистическа значимост не са
             доказани.
           </p>
-        </Panel>
-        <Panel title="05 · Финансови оценки">
+        </MethodPart>
+        <MethodPart title="Парите">
           <p>
             Маржът на добра бройка е принос след променливи разходи. Месечна
             полза = разлика в приноса на час × работни часове. Нетна полза =
@@ -1695,10 +1954,10 @@ export function Methodology({ all }: { all: Historical }) {
             срок. Оценката за възможностна загуба не е допълнителен приход и не
             се добавя повторно към ползата.
           </p>
-        </Panel>
-        <Panel title="06 · Авторство и лиценз">
+        </MethodPart>
+        <MethodPart title="Авторство и лиценз">
           <p>
-            {factory.source.attribution} Лиценз: {factory.source.license}.
+            {factory.source.attribution} Лиценз: {licenseOf(factory)}.
             Източниковите файлове се запазват; нормализацията е отделна
             обработка.
           </p>
@@ -1712,8 +1971,8 @@ export function Methodology({ all }: { all: Historical }) {
               Източник <ExternalLink size={14} />
             </a>
           )}
-        </Panel>
-      </div>
+        </MethodPart>
+      </Panel>
     </>
   );
 }

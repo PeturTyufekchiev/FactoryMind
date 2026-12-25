@@ -116,7 +116,7 @@ export function MaintenanceCalendar({
         urgent: ["high", "critical"].includes(j.priority),
         late: Date.parse(j.due_at!) < Date.now(),
       }));
-    for (const a of data.assets) {
+    for (const a of data.assets.filter((a) => a.active)) {
       for (const [key, type] of [
         ["nextService", "preventive"],
         ["warrantyEnd", "warranty"],
@@ -319,7 +319,7 @@ export function MaintenanceCalendar({
             value={machine}
             onChange={setMachine}
             options={data.assets.map((a) => ({ id: a.id, name: a.name }))}
-            empty="Всички машини"
+            empty="Всички"
           />
           <Select
             label="Служител в календара"
@@ -329,7 +329,7 @@ export function MaintenanceCalendar({
               id: m.user_id,
               name: m.display_name,
             }))}
-            empty="Всички служители"
+            empty="Всички"
           />
         </div>
         <div className="calendar-kinds" role="group" aria-label="Вид събитие">

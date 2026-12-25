@@ -139,19 +139,37 @@ for (const mobile of [false, true])
     await expect(
       page.getByRole("heading", { name: "От първи вход до първи извод." }),
     ).toBeVisible();
-    await expect(page.locator(".training-lesson")).toHaveCount(10);
+    await expect(page.locator(".training-lesson")).toHaveCount(11);
     await page
       .getByRole("button", { name: "Започни обучението", exact: true })
       .click();
     const coach = page.getByRole("complementary", {
       name: "Водач за обучение",
     });
+    /** The place the step is about is on the screen and not under the guide's card. */
+    const shown = () =>
+      expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const place = document.querySelector(".training-target")?.getBoundingClientRect(),
+                card = document.querySelector(".training-coach")!.getBoundingClientRect();
+              if (!place) return "no place";
+              if (place.right <= 0 || place.bottom <= 0 || place.top >= innerHeight) return "off the screen";
+              const under = place.top + 20 > card.top && place.left + 20 > card.left - 20;
+              return under ? "under the card" : "seen";
+            }),
+          { message: "the place of the step", timeout: 8000 },
+        )
+        .toBe("seen");
     await expect(coach).toContainText("Изберете правилната фабрика");
     await expect(page).toHaveURL(/#overview$/);
+    await shown();
     await coach
       .getByRole("button", { name: "Следваща стъпка", exact: true })
       .click();
-    await expect(coach).toContainText("Прочетете производственото табло");
+    await expect(coach).toContainText("Въведете смяна");
+    await expect(page.locator("#shift-entry")).toHaveClass(/training-target/);
     await coach
       .getByRole("button", { name: "Продължи обучението по-късно" })
       .click();
@@ -160,11 +178,14 @@ for (const mobile of [false, true])
     await page
       .getByRole("button", { name: "Продължи обучението", exact: true })
       .click();
-    await expect(coach).toContainText("СТЪПКА 2 / 10");
-    for (let i = 0; i < 8; i++)
+    await expect(coach).toContainText("СТЪПКА 2 / 11");
+    for (let i = 0; i < 9; i++) {
+      await shown();
       await coach
         .getByRole("button", { name: "Следваща стъпка", exact: true })
         .click();
+    }
+    await shown();
     await expect(coach).toContainText("Обяснете резултата");
     await coach.getByRole("button", { name: "Завърши", exact: true }).click();
     await expect(
@@ -174,6 +195,25 @@ for (const mobile of [false, true])
     await expect(
       page.getByRole("button", { name: "Повтори обучението", exact: true }),
     ).toBeVisible();
+    // Reading one lesson again does not take the finished training away.
+    await page.locator(".training-lesson").nth(2).click();
+    await coach
+      .getByRole("button", { name: "Продължи обучението по-късно" })
+      .click();
+    await page.goto("/#training");
+    await expect(
+      page.getByRole("button", { name: "Повтори обучението", exact: true }),
+    ).toBeVisible();
+    // What was read is kept by name: with another role the new lessons are not marked as read.
+    await expect(page.locator(".training-course li.done")).toHaveCount(11);
+    await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((k) => k.startsWith("factorymind.training.v1."))!;
+      const saved = JSON.parse(localStorage.getItem(key)!);
+      localStorage.setItem(key, JSON.stringify({ ...saved, complete: false, index: 99, lesson: "replay", done: ["workspace", "overview"] }));
+    });
+    await page.reload();
+    await expect(page.locator(".training-course li.done")).toHaveCount(2);
+    await expect(page.locator(".training-lesson[aria-current]")).toContainText("Върнете се към записано събитие");
     await expect
       .poll(() =>
         page.evaluate(

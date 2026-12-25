@@ -1,5 +1,5 @@
 import { unlock } from "../../lib/achievements";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { PageHeading } from "../HistoricalPages";
 import { Panel, Note } from "../ui";
@@ -14,6 +14,8 @@ import { MaintenanceCalendar } from "./Calendar";
 import { Notifications } from "./Notifications";
 import { ConditionMonitoring, KnowledgeBase } from "./ConditionKnowledge";
 import { MaintenanceCosts } from "./Costs";
+import { ServiceStatus } from "./ServiceStatus";
+import { prefersReducedMotion } from "../../lib/motion";
 const tabs = [
   ["assets", "Паспорти"],
   ["incidents", "Аварии и диагностика"],
@@ -29,9 +31,17 @@ const tabs = [
 function address() {
   const p = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
   return {
-    tab: p.get("tab") ?? "assets",
+    tab: tabs.find(([id]) => id === p.get("tab"))?.[0] ?? "assets",
     machine: p.get("asset") ?? p.get("machine") ?? "",
   };
+}
+/** With many machines, and on every phone, the passport opens below what is on the screen. */
+function showPassport() {
+  const panel = document.getElementById("asset-passport");
+  if (panel && panel.getBoundingClientRect().top > window.innerHeight * 0.5)
+    panel.scrollIntoView({
+      behavior: prefersReducedMotion() ? "instant" : "smooth",
+    });
 }
 export function MaintenancePage({
   business,
@@ -89,56 +99,90 @@ export function MaintenancePage({
     setSelected(id);
     window.location.hash = `maintenance?${new URLSearchParams({ tab: next, ...(id && { asset: id }) })}`;
   }
+  const tabBar = useRef<HTMLDivElement>(null);
+  // The line under the sections slides to the open one, and a phone brings that one into sight.
+  useLayoutEffect(() => {
+    const bar = tabBar.current,
+      open = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!bar || !open) return;
+    const place = () => {
+      bar.style.setProperty("--tab-x", `${open.offsetLeft}px`);
+      bar.style.setProperty("--tab-w", `${open.offsetWidth}px`);
+    };
+    place();
+    bar.scrollTo({
+      left: open.offsetLeft - (bar.clientWidth - open.offsetWidth) / 2,
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+    const resized = new ResizeObserver(place);
+    resized.observe(open);
+    return () => resized.disconnect();
+  }, [tab, cloud]);
+  // The way to begin stands on top only while there is nothing to look after yet.
+  const starting =
+    cloud && store.loaded && !data.jobs.length && !data.incidents.length;
+  const guide = (
+    <details className="am-onboarding">
+      <summary>Как да започна с оборудването и сервиза?</summary>
+      <ol>
+        <li>
+          Изберете фирмата и машината. Паспортите се създават автоматично от
+          запазения Layout Editor.
+        </li>
+        <li>
+          Admin или Editor попълва идентификацията, сервизните интервали и PDF
+          документацията. Неизвестните стойности се оставят празни.
+        </li>
+        <li>
+          При реален проблем регистрирайте авария. Прегледайте източниците в
+          диагностиката; отговорен техник проверява предложенията.
+        </li>
+        <li>
+          Editor или Admin създава задача, избира отговорник и срок. В склада
+          се въвеждат и резервират необходимите части.
+        </li>
+        <li>
+          След проверен ремонт въведете реално използваните количества, труда,
+          причината и решението. Приключването изписва частите веднъж и
+          обновява историята.
+        </li>
+        <li>
+          Проверявайте календара и камбанката. Admin допълва действителните
+          разходи и финансовите допускания; непопълнените суми не се приемат
+          за нула.
+        </li>
+      </ol>
+      <p>
+        Примерите под полетата показват формат за попълване. Те не са записани
+        измервания, цени или препоръки за вашата машина.
+      </p>
+      <p>
+        Вашата роля:{" "}
+        {admin
+          ? "Администратор — технически операции, финанси и настройки на известията."
+          : editable
+            ? "Редактор — паспорти, документи, задачи, склад и потвърдени технически решения."
+            : "Оператор — технически преглед, регистриране на аварии и измервания."}
+      </p>
+    </details>
+  );
   return (
     <>
       <PageHeading
         eyebrow="МАШИНИ И ПОДДРЪЖКА"
         title="Сервиз"
         description="Реални технически записи, сервизна история и склад. Отделени от учебната симулация."
+        action={
+          cloud && (
+            <button
+              className={`button subtle am-refresh ${store.loading ? "busy" : ""}`}
+              onClick={() => void store.reload()}
+            >
+              <RefreshCw size={15} /> Обнови
+            </button>
+          )
+        }
       />
-      <Note>
-        Примерите под полетата показват формат за попълване. Те не са записани
-        измервания, цени или препоръки за вашата машина.
-      </Note>
-      <details className="am-onboarding">
-        <summary>Как да започна с оборудването и сервиза?</summary>
-        <ol>
-          <li>
-            Изберете фирмата и машината. Паспортите се създават автоматично от
-            запазения Layout Editor.
-          </li>
-          <li>
-            Admin или Editor попълва идентификацията, сервизните интервали и PDF
-            документацията. Неизвестните стойности се оставят празни.
-          </li>
-          <li>
-            При реален проблем регистрирайте авария. Прегледайте източниците в
-            диагностиката; отговорен техник проверява предложенията.
-          </li>
-          <li>
-            Editor или Admin създава задача, избира отговорник и срок. В склада
-            се въвеждат и резервират необходимите части.
-          </li>
-          <li>
-            След проверен ремонт въведете реално използваните количества, труда,
-            причината и решението. Приключването изписва частите веднъж и
-            обновява историята.
-          </li>
-          <li>
-            Проверявайте календара и камбанката. Admin допълва действителните
-            разходи и финансовите допускания; непопълнените суми не се приемат
-            за нула.
-          </li>
-        </ol>
-        <p>
-          Вашата роля:{" "}
-          {admin
-            ? "Администратор — технически операции, финанси и настройки на известията."
-            : editable
-              ? "Редактор — паспорти, документи, задачи, склад и потвърдени технически решения."
-              : "Оператор — технически преглед, регистриране на аварии и измервания."}
-        </p>
-      </details>
       {!cloud ? (
         <Note>
           Изберете облачна фирмена фабрика и влезте с нейния профил. Тук не се
@@ -146,33 +190,25 @@ export function MaintenancePage({
         </Note>
       ) : (
         <>
-          <div className="am-summary">
-            <div>
-              <span>Активни паспорти</span>
-              <strong>{data.assets.filter((a) => a.active).length}</strong>
-            </div>
-            <div>
-              <span>Незавършени задачи</span>
-              <strong>
-                {
-                  data.jobs.filter(
-                    (j) => !["completed", "cancelled"].includes(j.status),
-                  ).length
-                }
-              </strong>
-            </div>
-            <div>
-              <span>Регистрирани аварии</span>
-              <strong>{data.incidents.length}</strong>
-            </div>
-            <button
-              className="button subtle"
-              onClick={() => void store.reload()}
-            >
-              <RefreshCw size={15} /> Обнови
-            </button>
-          </div>
-          <div className="am-tabs" role="tablist" aria-label="Сервизни модули">
+          <ServiceStatus
+            data={data}
+            loaded={store.loaded}
+            failed={!!store.error}
+            onOpen={(next) => {
+              go(next);
+              setPreventive("");
+              tabBar.current?.scrollIntoView({
+                behavior: prefersReducedMotion() ? "auto" : "smooth",
+              });
+            }}
+          />
+          {starting && guide}
+          <div
+            className="am-tabs"
+            role="tablist"
+            aria-label="Сервизни модули"
+            ref={tabBar}
+          >
             {tabs
               .filter(([id]) => id !== "costs" || admin)
               .map(([id, label]) => (
@@ -196,13 +232,18 @@ export function MaintenancePage({
               Записът е приет, но списъците не се обновиха. Натиснете „Обнови“.
             </Note>
           )}
-          {store.loading && (
-            <p role="status" className="muted">
-              Зареждане на сервизните записи…
-            </p>
+          {/* An empty list on the way is not "none": the sections wait for the records. */}
+          {!store.loaded && !store.error && (
+            <div className="panel am-waiting" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
           )}
-          {!store.error && (
+          {store.loaded && (
             <>
+              {/* Only where the section is about one machine. */}
+              {["assets", "incidents", "condition", "costs"].includes(tab) && (
               <div className="am-toolbar">
                 <label>
                   Избрана машина
@@ -211,6 +252,7 @@ export function MaintenancePage({
                     value={asset?.id ?? ""}
                     onChange={(e) => go(tab, e.target.value)}
                   >
+                    {!asset && <option value="">Няма избрана машина</option>}
                     {data.assets.map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.name}
@@ -220,13 +262,14 @@ export function MaintenancePage({
                   </select>
                 </label>
               </div>
+              )}
               {tab === "assets" && (
                 <>
                   <Panel title="Регистър на машините">
                     <div className="am-toolbar">
                       <input
                         aria-label="Търси паспорт"
-                        placeholder="Например: MCH-001 или модел на машина"
+                        placeholder="Име, производител или модел"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                       />
@@ -246,21 +289,24 @@ export function MaintenancePage({
                           <button
                             className={`asset-card ${asset?.id === a.id ? "selected" : ""}`}
                             key={a.id}
-                            onClick={() => go(tab, a.id)}
+                            aria-pressed={asset?.id === a.id}
+                            onClick={() => {
+                              go(tab, a.id);
+                              requestAnimationFrame(showPassport);
+                            }}
                           >
+                            <span>
+                              <strong>{a.name}</strong>
+                              <small>
+                                {a.manufacturer || "Базова машина"} {a.model}
+                                {!a.active && " · Архив"}
+                              </small>
+                            </span>
                             <span
                               className={`asset-condition risk-${state.risk}`}
                             >
                               {state.label}
                             </span>
-                            <h3>{a.name}</h3>
-                            <p>
-                              {a.manufacturer || "Базова машина"} {a.model}
-                            </p>
-                            <small>
-                              {a.id.slice(0, 8)} ·{" "}
-                              {a.active ? "В линията" : "Архив"}
-                            </small>
                           </button>
                         );
                       })}
@@ -375,6 +421,7 @@ export function MaintenancePage({
               {tab === "knowledge" && (
                 <KnowledgeBase
                   data={data}
+                  onJobs={() => go("jobs")}
                   editable={editable}
                   mutate={store.mutate}
                 />
@@ -414,6 +461,7 @@ export function MaintenancePage({
           )}
         </>
       )}
+      {!starting && guide}
     </>
   );
 }

@@ -64,6 +64,13 @@ test("a new company goes from the overview to a saved shift by keyboard, and the
   expect(oee(row)).toHaveLength(1);
 
   await expect(speed).toHaveValue("400");
+  // The next card is tomorrow's: it waits, but it cannot be saved today.
+  await page.getByLabel("Произведени общо · смяна 1").fill("100");
+  await expect(page.getByText("Тази дата още не е дошла.").first()).toBeVisible();
+  await save.click();
+  await expect(page.getByText("Тази дата още не е дошла.").first()).toBeVisible();
+  expect(oee(row)).toHaveLength(1);
+  await page.getByLabel("Произведени общо · смяна 1").fill("");
   await page.reload();
   await expect(speed).toHaveValue("400");
   // After days off a shift starts from any page: one button, today's date, the cursor in the missing number, save in sight.
@@ -82,6 +89,35 @@ test("a new company goes from the overview to a saved shift by keyboard, and the
   await save.click();
   await expect(page.getByText("Добавени смени: 1.")).toBeVisible();
   expect(oee(row)).toHaveLength(2);
+});
+
+test("a company without shifts sees no files it never had, and every lesson still points at something", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await newCompany(page);
+  await page.goto("/#data");
+  await expect(page.getByText("Набори на избраната фабрика")).toHaveCount(0);
+  await page.getByRole("button", { name: /Качи CSV набор/ }).click();
+  await expect(page.getByText("Още няма въведени смени и качени файлове.")).toBeVisible();
+  await expect(page.getByText(/empty-(oee|downtime)/)).toHaveCount(0);
+  // The whole box is the button, and it says which file was taken.
+  const slot = page.locator(".setup-upload").first();
+  await expect(slot).toContainText("Избери CSV UTF-8");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), slot.locator("input").click()]);
+  await chooser.setFiles({ name: "ноември.csv", mimeType: "text/csv", buffer: Buffer.from("x") });
+  await expect(slot).toContainText("ноември.csv");
+
+  await page.goto("/#training");
+  await expect(page.locator(".training-lesson")).toHaveCount(15);
+  await page.getByRole("button", { name: "Започни обучението", exact: true }).click();
+  const coach = page.getByRole("complementary", { name: "Водач за обучение" });
+  for (let step = 1; step <= 15; step++) {
+    await expect(coach).toContainText(`СТЪПКА ${step} / 15`);
+    await expect(page.locator(".training-target"), `step ${step}`).toHaveCount(1);
+    await coach.getByRole("button", { name: step < 15 ? "Следваща стъпка" : "Завърши", exact: true }).click();
+  }
+  await expect(page.getByRole("heading", { name: "Първото обучение е завършено." })).toBeVisible();
 });
 
 test("a table copied from Excel is read on paste, and a comparison shift is added alone", async ({
@@ -137,6 +173,70 @@ test("signing up starts as a new company, so nobody is left waiting for an invit
   await expect(page.getByLabel("Име на фирмата", { exact: true })).toBeVisible();
 });
 
+test("the owner of a stopped company is told so, and is not given the form for a new one", async ({ page }) => {
+  await mockOperator(page, "administrator");
+  for (const [name, json] of [
+    ["my_business_access", []],
+    ["am_platform_owner", false],
+    ["my_workspace_application", [
+      { workspace_id: crypto.randomUUID(), name: "Стъкло АД", status: "suspended", note: "Неплатен период.", submitted_at: new Date().toISOString() },
+    ]],
+  ] as const)
+    await page.route(`**/rest/v1/rpc/${name}*`, (route) => route.fulfill({ json }));
+  await page.route("**/rest/v1/business_workspaces*", (route) => companies(route, []));
+  let sent = 0;
+  await page.route("**/rest/v1/rpc/create_owned_workspace*", (route) => {
+    sent++;
+    return route.fulfill({ json: crypto.randomUUID() });
+  });
+  await page.reload();
+  await expect(page.getByText("Достъпът до „Стъкло АД“ е спрян. Неплатен период. Машините, смените и сервизната история са запазени.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "factorymind11@gmail.com" })).toBeVisible();
+  await expect(page.getByLabel("Име на фирмата")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Създай моята фирма" })).toHaveCount(0);
+  // Another company's code still works from here.
+  await page
+    .getByRole("group", { name: "Как искате да започнете?" })
+    .getByRole("radio", { name: "Изпращам заявка до съществуваща фабрика" })
+    .check();
+  await expect(page.getByLabel("Код от администратора на фабриката")).toBeVisible();
+  expect(sent).toBe(0);
+});
+
+test("the code given at sign-up is sent by itself, and every answer to it is told", async ({ page }) => {
+  await newCompany(page);
+  let answer = "pending",
+    asked = 0;
+  await page.route("**/rest/v1/rpc/my_business_access*", (route) => route.fulfill({ json: [] }));
+  await page.route("**/rest/v1/business_workspaces*", (route) => companies(route, []));
+  await page.route("**/rest/v1/rpc/am_platform_owner*", (route) => route.fulfill({ json: false }));
+  await page.route("**/rest/v1/rpc/my_workspace_application*", (route) => route.fulfill({ json: [] }));
+  await page.route("**/rest/v1/rpc/request_business_join*", (route) => {
+    asked++;
+    expect(route.request().postDataJSON()).toEqual({ p_workspace: workspace });
+    return route.fulfill({ json: answer });
+  });
+  await page.addInitScript((code) => {
+    const key = "sb-idlrxntzoposgxkbuknl-auth-token",
+      session = JSON.parse(localStorage.getItem(key)!);
+    Object.assign(session.user.user_metadata, { workspace_intent: "join", workspace_code: code });
+    localStorage.setItem(key, JSON.stringify(session));
+  }, workspace);
+  await page.reload();
+  await expect(page.getByText("Заявката е изпратена. Администраторът на фабриката я преглежда в секция „Екип“.")).toBeVisible();
+  expect(asked).toBe(1);
+  answer = "declined";
+  await page.reload();
+  await expect(page.getByText("Заявката е отказана. Свържете се с администратора за покана.")).toBeVisible();
+  // Approved once, but the company is stopped: said once, not reloaded for ever.
+  answer = "approved";
+  asked = 0;
+  await page.reload();
+  await expect(page.getByText(/^Заявката ви е одобрена, но в момента нямате достъп/)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(asked).toBe(2);
+});
+
 test("shifts typed while the company waits for approval are ready to add after it", async ({
   page,
 }) => {
@@ -181,6 +281,10 @@ test("shifts typed while the company waits for approval are ready to add after i
   await page.reload();
   await page.getByLabel("Име на фирмата").fill("Стъкло АД");
   await page.getByLabel("Основен продукт").fill("Буркани");
+  // Still without access: said, and nothing typed is lost.
+  await page.getByRole("button", { name: "Провери за достъп" }).click();
+  await expect(page.getByText("Още нямате достъп.", { exact: false })).toBeVisible();
+  await expect(page.getByLabel("Основен продукт")).toHaveValue("Буркани");
   await page.getByRole("button", { name: "Създай моята фирма" }).click();
   await expect(page.getByText("Фирмата ви чака одобрение")).toBeVisible();
   expect(sent).toMatchObject({ product: "Буркани", sector: "Производство", lineName: "Линия · Буркани" });

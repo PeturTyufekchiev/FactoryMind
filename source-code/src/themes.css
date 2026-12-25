@@ -83,7 +83,6 @@
     .kpi,
     .workspace,
     .portfolio-card,
-    .training-lesson,
     .training-coach,
     .profile-dropdown,
     .business-wizard,
@@ -195,9 +194,6 @@
 }
 :root[data-design]:not([data-design="command"]) .recharts-text {
   fill: var(--muted);
-}
-:root[data-design]:not([data-design="command"]) .recharts-area-curve {
-  stroke: var(--cyan);
 }
 :root[data-design]:not([data-design="command"]) .recharts-default-tooltip {
   background: var(--surface) !important;

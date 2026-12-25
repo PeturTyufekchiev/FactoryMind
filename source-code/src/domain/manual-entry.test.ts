@@ -33,6 +33,13 @@ const sample: ManualShift = {
 };
 
 describe("manual entry", () => {
+  it("takes today's shift and stop, but not tomorrow's", () => {
+    const day = (n: number) => today(new Date(Date.now() + n * 86_400_000));
+    expect(evaluateShift({ ...sample, date: day(0) }).errors.date).toBeUndefined();
+    expect(evaluateShift({ ...sample, date: day(1) }).errors.date).toBe("Тази дата още не е дошла.");
+    expect(evaluateStop({ ...emptyStop("Тухла"), date: day(0) }).errors.date).toBeUndefined();
+    expect(evaluateStop({ ...emptyStop("Тухла"), date: day(1) }).errors.date).toBe("Тази дата още не е дошла.");
+  });
   it("turns a typed shift into a file the importer accepts", () => {
     const parsed = parseOee(shiftsCsv([sample]));
     expect(parsed.data).toHaveLength(1);
@@ -104,6 +111,25 @@ describe("adding typed shifts to a factory's data", () => {
     expect(again.text).toBe(once.text);
     expect(shiftsAlreadyOn(existing, ["2026-12-09"]).get("2026-12-09")).toBe(1);
   });
+
+  it("keeps shift B when it made exactly as much as shift A", () => {
+    const a = { ...sample, shift: "A" as const },
+      b = { ...sample, shift: "B" as const },
+      nextDay = { date: "2026-12-11" };
+    const saved = shiftsCsv([a]);
+    const names = (text: string) => savedShifts(text).map((s) => s.name).sort();
+    const later = mergeRows(saved, "oee", shiftsCsv([b]));
+    expect([later.added, later.skipped]).toEqual([1, 0]);
+    expect(names(later.text)).toEqual(["Смяна A", "Смяна B"]);
+    const together = mergeRows(saved, "oee", shiftsCsv([{ ...a, ...nextDay }, { ...b, ...nextDay }]));
+    expect([together.added, together.skipped]).toEqual([2, 0]);
+    // The same shift, once from an operator's phone and once from the administrator.
+    const fromPhone = saved.replace("Смяна A", "Смяна A · Иван");
+    expect(mergeRows(fromPhone, "oee", saved)).toMatchObject({ added: 0, skipped: 1 });
+    // An uploaded file does not say which shift it was: equal numbers are the same one.
+    const unnamed = saved.replace(",ShiftName", "").replace(",Смяна A", "");
+    expect(mergeRows(unnamed, "oee", saved)).toMatchObject({ added: 0, skipped: 1 });
+  });
 });
 
 describe("shift names and pasted rows", () => {
@@ -132,6 +158,18 @@ describe("shift names and pasted rows", () => {
     expect(shifts[0]).toMatchObject({ date: "2026-12-10", shift: "B", total: 172800, good: null, unplannedStopMinutes: 45 });
     expect(shifts[1]).toMatchObject({ shift: "A", speed: 400.5, good: 179000 });
     expect(errors).toEqual([expect.stringMatching(/Ред 4/)]);
+  });
+
+  it("finds the header under blank rows, and never drops a row without a word", () => {
+    const header = "Произведени\tДата\tСкорост\tПланирано\n";
+    const read = parsePastedShifts(`\n\t\t\t\n${header}1000\t10.12.2026\t3\t480\n`);
+    expect(read.errors).toEqual([]);
+    expect(read.shifts).toEqual([expect.objectContaining({ date: "2026-12-10", total: 1000, speed: 3 })]);
+    const undated = parsePastedShifts("\tA\t480\t3\t1000\n10.12.2026\tB\t480\t3\t900");
+    expect(undated.shifts).toHaveLength(1);
+    expect(undated.errors).toEqual([expect.stringMatching(/Ред 1/)]);
+    expect(parsePastedShifts("вчера\tA\t480\t3\t1000").errors).toHaveLength(1);
+    expect(parsePastedShifts("Кога\tКоя\n10.12.2026\tB\t480\t3\t900")).toMatchObject({ errors: [], shifts: [{ total: 900 }] });
   });
 });
 

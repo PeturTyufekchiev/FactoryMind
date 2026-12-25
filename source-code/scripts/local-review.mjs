@@ -205,8 +205,13 @@ function filters(url, values, up) {
     }
     const [column, path] = key.split("->>");
     const target = path ? `${name(column)}->>${`'${name(path.toLowerCase()) && path}'`}` : `${name(column)}::text`;
-    const [, op, value] = /^(eq|in)\.(.*)$/s.exec(raw) ?? [];
+    const [, op, value] = /^(eq|in|gt)\.(.*)$/s.exec(raw) ?? [];
     if (!op) throw Error(`Unsupported filter: ${key}=${raw}`);
+    if (op === "gt") {
+      values.push(value);
+      list.push(`${name(column)}>$${values.length}`);
+      continue;
+    }
     values.push(op === "eq" ? value : value.slice(1, -1).split(",").map((v) => v.replace(/^"|"$/g, "")));
     list.push(op === "eq" ? `${target}=$${values.length}` : `${target}=any($${values.length}::text[])`);
   }

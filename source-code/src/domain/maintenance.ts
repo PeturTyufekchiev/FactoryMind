@@ -78,7 +78,7 @@ export interface Observation {
 export interface Knowledge {
   id: string;
   workspace_id: string;
-  job_id: string;
+  job_id: string | null;
   manufacturer: string;
   model: string;
   code: string;
@@ -88,6 +88,7 @@ export interface Knowledge {
   solution: string;
   confirmed: boolean;
   confirmed_at: string | null;
+  created_at: string;
 }
 export interface MaintenanceNotice {
   id: string;
@@ -139,6 +140,7 @@ export interface Purchase {
   expected_at: string | null;
   status: string;
   note: string;
+  created_at: string;
 }
 export const statuses: Record<string, string> = {
   new: "Нова",
@@ -160,6 +162,20 @@ export const jobTypes: Record<string, string> = {
   preventive: "Профилактика",
   inspection: "Проверка",
 };
+export const metrics: Record<string, string> = {
+  hours: "Натрупани часове",
+  temperature: "Температура",
+  vibration: "Вибрации",
+  energy: "Енергия",
+  speed: "Скорост",
+};
+export const purchaseStatuses: Record<string, string> = {
+  requested: "Заявена",
+  approved: "Одобрена",
+  ordered: "Поръчана от служител",
+  received: "Доставена",
+  cancelled: "Отменена",
+};
 export function numeric(data: AssetData, key: string) {
   const value = data[key];
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -167,11 +183,12 @@ export function numeric(data: AssetData, key: string) {
 export function text(data: AssetData, key: string) {
   return typeof data[key] === "string" ? (data[key] as string) : "";
 }
+/** Whole days from today on the user's own clock. */
 export function daysUntil(value: string, now = new Date()) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   return Math.ceil(
     (Date.parse(value + "T00:00:00Z") -
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) /
+      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) /
       86400000,
   );
 }
@@ -196,10 +213,11 @@ export function stockState(part: Part, reservations: Reservation[]) {
   };
 }
 export function serviceDueDate(asset: Asset) {
-  const explicit = text(asset.data, "nextService");
-  if (explicit) return explicit;
-  const last = text(asset.data, "lastServiceDate"),
-    interval = numeric(asset.data, "serviceDays");
+  const explicit = text(asset.data, "nextService"),
+    last = text(asset.data, "lastServiceDate");
+  // A date the last service has already passed was served by it.
+  if (explicit && explicit > last) return explicit;
+  const interval = numeric(asset.data, "serviceDays");
   if (!last || interval === null || interval <= 0) return "";
   const date = new Date(last + "T00:00:00Z");
   date.setUTCDate(date.getUTCDate() + interval);
@@ -210,9 +228,11 @@ export function assessCondition(
   observations: Observation[],
   now = new Date(),
 ) {
-  let risk = -1;
+  let risk = -1,
+    cause = "";
   const reasons: string[] = [];
   const escalate = (level: number, reason: string) => {
+    if (level > risk) cause = reason;
     risk = Math.max(risk, level);
     reasons.push(reason);
   };
@@ -246,26 +266,26 @@ export function assessCondition(
     if (limit === null || !observation) continue;
     if (observation.unit !== (metric === "temperature" ? "°C" : "mm/s")) {
       reasons.push(
-        `${metric}: несъвместима единица, измерването не се сравнява с прага`,
+        `${metrics[metric]}: несъвместима единица, измерването не се сравнява с прага`,
       );
       continue;
     }
     const age = now.getTime() - Date.parse(observation.measured_at);
     if (age > 7 * 86400000 || age < 0) {
-      reasons.push(`${metric}: липсва актуално измерване в последните 7 дни`);
+      reasons.push(`${metrics[metric]}: липсва актуално измерване в последните 7 дни`);
       continue;
     }
     if (Number(observation.value) >= limit)
       escalate(
         3,
-        `${metric}: въведеният праг е достигнат (${observation.value} ${observation.unit}; източник: ${observation.source})`,
+        `${metrics[metric]}: въведеният праг е достигнат (${observation.value} ${observation.unit}; източник: ${observation.source})`,
       );
     else if (Number(observation.value) >= limit * 0.9)
       escalate(
         2,
-        `${metric}: над 90% от въведения праг — предупредително правило`,
+        `${metrics[metric]}: над 90% от въведения праг — предупредително правило`,
       );
-    else escalate(0, `${metric}: под въведения праг според последния запис`);
+    else escalate(0, `${metrics[metric]}: под въведения праг според последния запис`);
   }
   return {
     risk,
@@ -277,6 +297,51 @@ export function assessCondition(
       "Необходима техническа проверка",
     ][risk + 1],
     reasons,
+    /** The reason behind the risk; the others may all be good news. */
+    cause,
+  };
+}
+/** What waits for someone in the workshop. */
+export function waitingService(
+  data: {
+    assets: Asset[];
+    incidents: Incident[];
+    jobs: WorkOrder[];
+    parts: Part[];
+    reservations: Reservation[];
+    observations: Observation[];
+  },
+  now = new Date(),
+) {
+  const open = data.jobs.filter(
+    (j) => !["completed", "cancelled"].includes(j.status),
+  );
+  const due = open
+    .filter((j) => j.due_at)
+    .sort((a, b) => Date.parse(a.due_at!) - Date.parse(b.due_at!));
+  return {
+    // A breakdown ends with its repair. One that nobody made a task for cannot be
+    // closed in the app, so after two weeks it is history and stops calling.
+    breakdowns: data.incidents
+      .filter((i) => {
+        const repairs = data.jobs.filter((j) => j.incident_id === i.id);
+        if (repairs.some((j) => j.status === "completed")) return false;
+        return (
+          repairs.some((j) => open.includes(j)) ||
+          now.getTime() - Date.parse(i.occurred_at) < 14 * 86400000
+        );
+      })
+      .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
+    overdue: due.filter((j) => Date.parse(j.due_at!) < now.getTime()),
+    checks: data.assets
+      .filter((a) => a.active)
+      .map((asset) => ({ asset, ...assessCondition(asset, data.observations, now) }))
+      .filter((c) => c.risk === 3),
+    stock: data.parts
+      .map((part) => ({ part, status: stockState(part, data.reservations).status }))
+      .filter((s) => ["Изчерпана", "Критична"].includes(s.status)),
+    open,
+    next: due.find((j) => Date.parse(j.due_at!) >= now.getTime()),
   };
 }
 export function similarKnowledge(
