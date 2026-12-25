@@ -94,6 +94,8 @@ test("an approved proposal reaches the form, so the next save does not undo it",
     status: "pending",
     proposed: { name, product: "Стъклени буркани", sector, lineName, about },
   });
+  // The page asked for the proposals before this one was there.
+  await page.reload();
   await openSettings(page, "factory");
   await expect(page.getByText(/^Няма предложения\./)).toHaveCount(0);
   await press(page, "Обнови предложенията");
@@ -318,4 +320,43 @@ test("an older database without the editor's list costs nothing but the list", a
   await expect(page.getByRole("button", { name: "Изпрати предложение" })).toBeVisible();
   await expect(page.getByText("не се заредиха")).toHaveCount(0);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
+test("an administrator stops the Monday letter, and a refused choice goes back", async ({ page }) => {
+  await company(page);
+  const saved: unknown[] = [];
+  let on = true, refuse = false;
+  await page.route("**/rest/v1/profiles*", async (r) => {
+    if (r.request().method() === "PATCH") {
+      if (refuse) return r.fulfill({ status: 500, json: { message: "refused" } });
+      const body = r.request().postDataJSON();
+      saved.push(body);
+      on = body.weekly_email;
+      return r.fulfill({ status: 204, body: "" });
+    }
+    if (r.request().url().includes("weekly_email")) return r.fulfill({ json: { weekly_email: on } });
+    return r.fallback();
+  });
+  await page.goto("/#settings");
+  const letter = page.getByRole("switch", { name: "Седмично писмо" });
+  await expect(letter).toBeChecked();
+  await letter.click();
+  await expect(letter).not.toBeChecked();
+  await expect.poll(() => saved).toEqual([{ weekly_email: false }]);
+  await page.reload();
+  await expect(letter).not.toBeChecked();
+  refuse = true;
+  await letter.click();
+  await expect(page.getByText("Изборът не се запази. Опитайте отново.")).toBeVisible();
+  await expect(letter).not.toBeChecked();
+});
+
+test("an editor is not offered the administrators' letter", async ({ page }) => {
+  await company(page, "editor");
+  await page.route("**/rest/v1/profiles*", (r) =>
+    r.request().url().includes("weekly_email") ? r.fulfill({ json: { weekly_email: true } }) : r.fallback(),
+  );
+  await page.goto("/#settings");
+  await expect(page.locator("#profile-settings")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Седмично писмо" })).toHaveCount(0);
 });

@@ -3,9 +3,7 @@ import { Mail } from "lucide-react";
 import { supabase } from "../lib/auth";
 import { Note } from "./ui";
 
-/** Set to true when the letter really goes out (supabase/admin/schedule_weekly_letter.sql); until then nobody is promised one. */
-export const LETTER_SENT: boolean = false;
-/** An administrator's own choice about the Monday letter. */
+/** An administrator's own choice about the Monday letter (supabase/admin/schedule_weekly_letter.sql). */
 export function WeeklyEmailSwitch({ userId }: { userId: string }) {
   const [on, setOn] = useState<boolean | null>(null),
     [error, setError] = useState("");

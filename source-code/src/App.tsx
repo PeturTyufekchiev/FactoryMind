@@ -147,7 +147,7 @@ import { PortfolioOverview } from "./components/PortfolioOverview";
 import { BusinessWizard } from "./components/BusinessWizard";
 import { BusinessTeam } from "./components/BusinessTeam";
 import { MissingShifts, ShiftEntry } from "./components/ShiftEntry";
-import { LETTER_SENT, WeeklyEmailSwitch } from "./components/WeeklyEmailSwitch";
+import { WeeklyEmailSwitch } from "./components/WeeklyEmailSwitch";
 import { ShiftQr } from "./components/ShiftQr";
 import { missingShifts, type WantedShift } from "./domain/manual-entry";
 import {
@@ -1862,7 +1862,7 @@ function Settings({
           )}
         </Panel>
       </div>
-      {LETTER_SENT && user && business?.role === "administrator" && (
+      {user && business?.role === "administrator" && (
         <WeeklyEmailSwitch userId={user.id} />
       )}
       <Appearance

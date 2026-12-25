@@ -7,6 +7,7 @@ export default defineConfig({
     outDir: "supabase/functions/weekly-letter",
     emptyOutDir: false,
     minify: false,
+    rolldownOptions: { external: ["papaparse"] }, // The server takes it by the address in deno.json.
     lib: { entry: "src/domain/weekly-letter.ts", formats: ["es"], fileName: () => "letter.js" },
   },
 });
