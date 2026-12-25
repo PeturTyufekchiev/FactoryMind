@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { SimConfig, SimState } from "../domain/simulation";
-import { lineGeometry } from "../domain/layout";
+import { lineGeometry, machineVisualOptions, visualOf } from "../domain/layout";
 import { useFactory } from "../lib/factory-context";
 import { states, useBeltActivity, useDownTotals } from "./FactoryLine";
 import { unlock } from "../lib/achievements";
 import { prefersReducedMotion } from "../lib/motion";
 import { pageZoom } from "../lib/page-zoom";
-import { visualOf } from "../domain/layout";
 import { SceneModels } from "./SceneModels";
 import {
   downProgress,
   downRemaining,
   formatCountdown,
 } from "../domain/repair-progress";
+const kinds = new Map<string, string>(machineVisualOptions);
 export function FactoryScene3D({
   config,
   state,
@@ -47,7 +47,7 @@ export function FactoryScene3D({
   function resetCamera() {
     setRotation(0);
     setTilt(52);
-    setZoom(0.8);
+    setZoom(0.9);
     setPan({ x: 0, y: 0 });
   }
   const [width, setWidth] = useState(0);
@@ -84,7 +84,7 @@ export function FactoryScene3D({
     );
   const [rotation, setRotation] = useState(0),
     [tilt, setTilt] = useState(52),
-    [zoom, setZoom] = useState(0.8);
+    [zoom, setZoom] = useState(0.9);
   // On a phone the line stays readable and is panned instead of shrunk.
   const fit =
     Math.min(1, Math.max(740, width) / geometry.width, 550 / geometry.height) *
@@ -102,7 +102,7 @@ export function FactoryScene3D({
   return (
     <div className="scene3d">
       <div className="scene3d-controls">
-        <div className="segmented" aria-label="Режим на 3D камерата">
+        <div className="segmented" role="group" aria-label="Режим на 3D камерата">
           <button
             aria-pressed={cameraMode === "pan"}
             className={cameraMode === "pan" ? "active" : ""}
@@ -248,142 +248,149 @@ export function FactoryScene3D({
           }
         }}
       >
-        <div className={`scene3d-ground ${modelsReady ? "bare" : ""}`} style={layer}>
-          <div className="scene3d-floor" />
-          {geometry.positions.slice(0, -1).map((p, i) => {
-            const b = geometry.positions[i + 1],
-              length = Math.hypot(b.x - p.x, b.y - p.y);
-            const feeding = belts[i] ?? false,
-              angle = Math.atan2(b.y - p.y, b.x - p.x);
-            return (
-              <div
-                className={`scene3d-belt ${animate && feeding ? "moving" : ""} ${feeding ? "" : "stopped"}`}
-                key={"belt" + i}
-                style={{ left: p.x, top: p.y, width: length, transform: `rotate(${angle}rad)` }}
-              >
-                {feeding && <i />}
-              </div>
-            );
-          })}
-        </div>
-        <SceneModels
-          onReady={() => setModelsReady(true)}
-          view={{
-            machines: geometry.positions.map((p, i) => ({
-              id: config.machines[i].id,
-              visual: visualOf(config.machines[i], i),
-              x: p.x,
-              y: p.y,
-              color: states[state.machines[i].state].color,
-              running: moving && working[i],
-              selected: selected === i,
-            })),
-            belts: geometry.positions.slice(0, -1).map((from, i) => ({
-              from,
-              to: geometry.positions[i + 1],
-              loaded: belts[i] ?? false,
-              running: moving && (belts[i] ?? false),
-            })),
-            width: geometry.width,
-            height: geometry.height,
-            pan,
-            scale: fit,
-            tilt,
-            rotation,
-          }}
-        />
-        <div
-          className={`scene3d-world ${modelsReady ? "with-models" : ""}`}
-          style={layer}
-        >
-          {geometry.positions.slice(0, -1).map((p, i) => {
-            const b = geometry.positions[i + 1],
-              { buffer, transport } = config.machines[i];
-            // Beside a belt that runs away from the viewer, floating over one that crosses.
-            const away = Math.abs(Math.sin(Math.atan2(b.y - p.y, b.x - p.x) + (rotation * Math.PI) / 180)) > 0.7;
-            return (
-              <span
-                className="scene3d-count"
-                key={"count" + i}
-                style={{
-                  left: (p.x + b.x) / 2,
-                  top: (p.y + b.y) / 2,
-                  transform: `translate(-50%, -50%) translateZ(${away ? 8 : 62}px) rotate(var(--turn)) translate(${away ? "48px, 18px" : "0, 0"})`,
-                }}
-              >
-                {state.buffers[i] + (state.transit?.[i]?.inFlight ?? 0)} / {buffer}
-                {transport && <> · {transport.lengthMeters} м</>}
-              </span>
-            );
-          })}
-          {geometry.positions.map((p, i) => {
-            const machine = config.machines[i],
-              runtime = state.machines[i],
-              status = states[runtime.state],
-              left = downRemaining(runtime);
-            return (
-              <button
-                key={machine.id}
-                className={`scene3d-machine ${selected === i ? "selected" : ""} ${runtime.state}`}
-                data-visual={machine.visual}
-                onClick={() => onSelect(i)}
-                aria-pressed={selected === i}
-                aria-label={`${machine.name} · ${status.label}`}
-                style={
-                  {
-                    left: p.x,
-                    top: p.y,
-                    "--machine-color": status.color,
-                  } as CSSProperties
-                }
-              >
-                <span className="scene3d-front">
-                  <b>{String(i + 1).padStart(2, "0")}</b>
-                  <i />
-                  <small>{machine.model || machine.visual}</small>
+        <div className="scene3d-stage">
+          <div className={`scene3d-ground ${modelsReady ? "bare" : ""}`} style={layer}>
+            <div className="scene3d-floor" />
+            {geometry.positions.slice(0, -1).map((p, i) => {
+              const b = geometry.positions[i + 1],
+                length = Math.hypot(b.x - p.x, b.y - p.y);
+              const feeding = belts[i] ?? false,
+                angle = Math.atan2(b.y - p.y, b.x - p.x);
+              return (
+                <div
+                  className={`scene3d-belt ${animate && feeding ? "moving" : ""} ${feeding ? "" : "stopped"}`}
+                  key={"belt" + i}
+                  style={{ left: p.x, top: p.y, width: length, transform: `rotate(${angle}rad)` }}
+                >
+                  {feeding && <i />}
+                </div>
+              );
+            })}
+          </div>
+          <SceneModels
+            onReady={() => setModelsReady(true)}
+            view={{
+              machines: geometry.positions.map((p, i) => ({
+                id: config.machines[i].id,
+                visual: visualOf(config.machines[i], i),
+                x: p.x,
+                y: p.y,
+                color: states[state.machines[i].state].color,
+                running: moving && working[i],
+                selected: selected === i,
+              })),
+              belts: geometry.positions.slice(0, -1).map((from, i) => ({
+                from,
+                to: geometry.positions[i + 1],
+                loaded: belts[i] ?? false,
+                running: moving && (belts[i] ?? false),
+              })),
+              width: geometry.width,
+              height: geometry.height,
+              pan,
+              scale: fit,
+              tilt,
+              rotation,
+            }}
+          />
+          <div
+            className={`scene3d-world ${modelsReady ? "with-models" : ""}`}
+            style={layer}
+          >
+            {geometry.positions.slice(0, -1).map((p, i) => {
+              const b = geometry.positions[i + 1],
+                { buffer, transport } = config.machines[i];
+              // Beside a belt that runs away from the viewer, floating over one that crosses.
+              const away = Math.abs(Math.sin(Math.atan2(b.y - p.y, b.x - p.x) + (rotation * Math.PI) / 180)) > 0.7;
+              return (
+                <span
+                  className="scene3d-count"
+                  key={"count" + i}
+                  style={{
+                    left: (p.x + b.x) / 2,
+                    top: (p.y + b.y) / 2,
+                    transform: `translate(-50%, -50%) translateZ(${away ? 8 : 62}px) rotate(var(--turn)) translate(${away ? "48px, 18px" : "0, 0"})`,
+                  }}
+                >
+                  {state.buffers[i] + (state.transit?.[i]?.inFlight ?? 0)} / {buffer}
+                  {transport && <> · {transport.lengthMeters} м</>}
                 </span>
-                <span className="scene3d-back" />
-                <span className="scene3d-left" />
-                <span className="scene3d-right" />
-                <span className="scene3d-top">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                {runtime.state === "breakdown" && (
-                  <b className="scene3d-sparks" aria-hidden="true">
+              );
+            })}
+            {geometry.positions.map((p, i) => {
+              const machine = config.machines[i],
+                runtime = state.machines[i],
+                status = states[runtime.state],
+                left = downRemaining(runtime);
+              return (
+                <button
+                  key={machine.id}
+                  className={`scene3d-machine ${selected === i ? "selected" : ""} ${runtime.state}`}
+                  data-visual={machine.visual}
+                  onClick={() => onSelect(i)}
+                  aria-pressed={selected === i}
+                  aria-label={`${machine.name} · ${status.label}`}
+                  style={
+                    {
+                      left: p.x,
+                      top: p.y,
+                      "--machine-color": status.color,
+                    } as CSSProperties
+                  }
+                >
+                  <span className="scene3d-front">
+                    <b>{String(i + 1).padStart(2, "0")}</b>
+                    <i />
+                    <small>{machine.model || kinds.get(visualOf(machine, i))}</small>
+                  </span>
+                  <span className="scene3d-back" />
+                  <span className="scene3d-left" />
+                  <span className="scene3d-right" />
+                  <span className="scene3d-top">
                     <i />
                     <i />
                     <i />
-                    <i />
-                    <i />
-                  </b>
-                )}
-                <span className="scene3d-label">
-                  <strong>{machine.name}</strong>
-                  <small>
-                    {status.label} · {runtime.processed} бр.
-                  </small>
-                  {left !== null && (
-                    <span className="scene3d-repair">
-                      <span
-                        style={{
-                          width: `${downProgress(left, downTotals[i]) * 100}%`,
-                        }}
-                      />
-                      <em>
-                        {runtime.state === "breakdown" ? "Ремонт" : "Сервиз"}{" "}
-                        {formatCountdown(left)}
-                      </em>
-                    </span>
+                  </span>
+                  {runtime.state === "breakdown" && (
+                    <b className="scene3d-sparks" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                    </b>
                   )}
-                </span>
-              </button>
-            );
-          })}
+                  <span className="scene3d-label">
+                    <strong>{machine.name}</strong>
+                    <small>
+                      {status.label} · {runtime.processed} бр.
+                    </small>
+                    {left !== null && (
+                      <span className="scene3d-repair">
+                        <span
+                          style={{
+                            width: `${downProgress(left, downTotals[i]) * 100}%`,
+                          }}
+                        />
+                        <em>
+                          {runtime.state === "breakdown" ? "Ремонт" : "Сервиз"}{" "}
+                          {formatCountdown(left)}
+                        </em>
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
-      <p className="micro muted">
+      <p className="micro muted scene3d-touch-hint">
+        Влачете с един пръст, за да преместите линията, и раздалечете два, за да
+        приближите. В режим „Завъртане“ влаченето върти. Натиснете машина за
+        подробности.
+      </p>
+      <p className="micro muted scene3d-key-hint">
         Влачете за преместване; Shift или режим Завъртане завърта камерата.
         Тъчпадът премества, а щипване или Ctrl + скрол приближава. Стрелките
         местят след фокус върху изгледа; Home връща камерата. Натиснете машина

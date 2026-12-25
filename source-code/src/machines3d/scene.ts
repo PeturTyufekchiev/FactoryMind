@@ -6,7 +6,7 @@ import { disposeMachine, EXPOSURE, light, shadowFloor, SUN } from "./studio";
 
 /** Side of a machine's plate on the factory floor, in the floor's pixels. */
 const PLATE_PX = 116;
-/** Must match `perspective` of .scene3d-viewport. */
+/** Must match `perspective` of .scene3d-stage. */
 const PERSPECTIVE = 1200;
 
 export interface SceneMachine {

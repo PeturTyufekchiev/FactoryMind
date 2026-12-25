@@ -197,6 +197,15 @@
   .machine-folder-content {
     padding: 14px 0 4px;
   }
+  /* The opened form takes the whole card, also the place under the handle. */
+  .machine-folder-row > .machine-disclosure > .disclosure-motion {
+    margin-left: -27px;
+  }
+  /* One frame around the documents is enough. */
+  .machine-folder-content .fold :is(.machine-manuals, .machine-resources) {
+    border: 0;
+    padding: 4px;
+  }
   .machine-folder-toggle strong {
     font-size: 13px;
   }
@@ -518,7 +527,32 @@ td a[download] {
 .workspace-onboarding > .brand {
   margin-bottom: 24px;
 }
-.scene3d-viewport + .micro {
+/* Safari draws its own list, half as tall as the fields beside it. With this arrow it is the same everywhere. */
+:root[data-design] select {
+  appearance: none;
+  padding-right: 32px;
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--text) 50%);
+  background-position:
+    right 16px center,
+    right 11px center;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+}
+/* An iPhone adds the padding of a date field to its width, so it stood out of its card. */
+@supports (-webkit-touch-callout: none) {
+  input:is([type="date"], [type="datetime-local"], [type="time"]) {
+    appearance: none;
+    min-height: 44px;
+    text-align: left;
+  }
+  input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+.scene3d-viewport ~ .micro {
   margin-top: 12px;
 }
 .stat-row + .button-group {

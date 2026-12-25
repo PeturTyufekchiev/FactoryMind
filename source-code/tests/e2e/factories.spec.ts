@@ -1,9 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 async function menu(page: Page) {
   // Until the app has drawn itself, the menu button does not exist yet.
-  await page.getByRole("navigation").waitFor();
+  await page.locator(".topbar").waitFor();
   const toggle = page.getByRole("button", { name: "Отвори менюто" });
   if (await toggle.isVisible()) await toggle.click();
+  await page.getByRole("navigation").waitFor();
 }
 async function navigate(page: Page, name: string) {
   await menu(page);

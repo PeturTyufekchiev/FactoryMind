@@ -338,15 +338,20 @@ export function Numeric({
 }
 export function download(
   filename: string,
-  text: string,
+  content: BlobPart,
   type = "application/json",
 ) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+  // An iPhone opens a PDF over the app, and what was typed is lost; a plain file it saves.
+  const shown = /^(application\/pdf|image\/)/.test(type);
+  const url = URL.createObjectURL(
+    new Blob([content], { type: shown ? "application/octet-stream" : type }),
+  );
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Safari on a phone asks first and reads the file only after the answer.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 export function DownloadButton({
   label = "Изтегли",

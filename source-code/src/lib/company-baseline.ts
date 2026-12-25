@@ -32,6 +32,15 @@ export interface BaselineProposal {
   createdAt: string;
 }
 
+/** What the signed-in editor sent, and what became of it. */
+export interface MyBaselineProposal {
+  id: string;
+  status: "pending" | "approved" | "declined";
+  original: SimConfig;
+  proposed: SimConfig;
+  createdAt: string;
+}
+
 /** What the app passes to the pages for the active company's baseline. */
 export interface CompanyBaseline {
   workspaceId: string;
@@ -42,6 +51,7 @@ export interface CompanyBaseline {
   isSet: boolean;
   history: BaselineChange[];
   proposals: BaselineProposal[];
+  mine: MyBaselineProposal[];
   /** The history or the proposals did not load, so an empty list proves nothing. */
   failed: boolean;
   save: (next: SimConfig, source: "lab" | "settings") => Promise<void>;
@@ -73,6 +83,7 @@ export function useCompanyBaseline(
 ): CompanyBaseline | null {
   const [history, setHistory] = useState<BaselineChange[]>([]);
   const [proposals, setProposals] = useState<BaselineProposal[]>([]);
+  const [mine, setMine] = useState<MyBaselineProposal[]>([]);
   const [localSet, setLocalSet] = useState(false);
   const [failed, setFailed] = useState(false);
   const cloud = business?.storage === "cloud" && !!supabase;
@@ -100,6 +111,17 @@ export function useCompanyBaseline(
           createdAt: String(row.created_at),
         })),
       );
+    if (role === "editor") {
+      // A refusal here is a database from before 202612250004: the list is just not shown.
+      const { data } = await supabase
+        .from("company_baseline_proposals")
+        .select("id,status,original,proposed,created_at")
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (Array.isArray(data))
+        setMine(data.map(({ created_at, ...row }) => ({ ...row, createdAt: created_at })) as MyBaselineProposal[]);
+    }
     if (role !== "administrator") {
       setProposals([]);
       return;
@@ -124,6 +146,7 @@ export function useCompanyBaseline(
   useEffect(() => {
     setHistory([]);
     setProposals([]);
+    setMine([]);
     void load();
   }, [load]);
 
@@ -164,6 +187,7 @@ export function useCompanyBaseline(
       p_note: note.trim(),
     });
     if (error) throw await refused(error);
+    await load();
   }
 
   async function review(proposalId: string, approve: boolean) {
@@ -186,6 +210,7 @@ export function useCompanyBaseline(
     isSet: cloud ? failed || history.length > 0 : localSet,
     history,
     proposals,
+    mine,
     failed,
     save,
     propose,

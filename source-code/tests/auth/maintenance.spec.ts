@@ -804,3 +804,15 @@ test.describe("an action reads again only what it changed", () => {
     await expect(page.getByRole("button", { name: /#1 · Проверка/ })).toBeVisible();
   });
 });
+
+test("a page that no longer exists after a new version says so and keeps the menu", async ({ page }) => {
+  await mockMaintenance(page, "editor");
+  await page.route(/assets\/MaintenancePage-.*\.js/, (r) => r.fulfill({ status: 404, body: "" }));
+  await page.goto("/?old#overview");
+  await page.getByRole("navigation", { name: "Основна навигация" }).getByRole("button", { name: "Сервиз" }).click();
+  await expect(page.getByRole("heading", { name: "Страницата не се зареди" })).toBeVisible();
+  await expect(page.locator(".topbar")).toBeVisible();
+  await page.unroute(/assets\/MaintenancePage-.*\.js/);
+  await page.getByRole("button", { name: "Презареди", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Сервиз." })).toBeVisible();
+});

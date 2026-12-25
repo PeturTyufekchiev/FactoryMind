@@ -12,6 +12,7 @@ import "@fontsource/inter/cyrillic-500.css";
 import "@fontsource/inter/cyrillic-600.css";
 import "@fontsource/inter/cyrillic-700.css";
 import App from "./App";
+import { PageGuard } from "./components/PageGuard";
 import "./styles.css";
 import "./design.css";
 import "./themes.css";
@@ -35,7 +36,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <LocaleProvider>
       <InteractionMotion />
       <Cookies />
-      <App />
+      <PageGuard>
+        <App />
+      </PageGuard>
     </LocaleProvider>
   </React.StrictMode>,
 );

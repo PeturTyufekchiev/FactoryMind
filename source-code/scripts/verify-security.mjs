@@ -111,5 +111,87 @@ await as(boss, "aal2");
 assert.equal(await add(second, "maria@example.invalid", "operator"), "member_added");
 await as(maria);
 assert.equal(await roleIn(second), "operator");
+// Someone taken out of the company: no access, no way back by an old approval or invitation, no open task left in their name.
+const remove = (w, id) => db.query("select remove_business_member($1,$2)", [w, id]);
+await as(maria);
+await assert.rejects(remove(w, elena), /administrator required/);
+await as(boss, "aal2");
+await assert.rejects(remove(w, boss), /yourself or the workspace owner/);
+await as(ivan);
+await assert.rejects(remove(w, boss), /yourself or the workspace owner/);
+await as(boss, "aal2");
+const machine = await value("select id from asset_passports where workspace_id=$1 limit 1", [w]);
+const task = (title) => value("select save_work_order($1,$2)", [w, JSON.stringify({ asset_id: machine, title, type: "preventive", priority: "medium", status: "planned", assignee_id: elena })]);
+const [open, done] = [await task("open"), await task("done")];
+await db.exec("reset role");
+await db.query("update work_orders set status='completed' where id=$1", [done]);
+await as(boss, "aal2");
+await remove(w, elena);
+assert.deepEqual((await rows("select assignee_id from work_orders where id=any($1) order by title desc", [[open, done]])).map((r) => r.assignee_id), [null, elena]);
+await assert.rejects(remove(w, elena), /Direct member not found/);
+await as(elena);
+assert.equal(await roleIn(w), undefined);
+assert.equal((await rows("select id from business_workspaces")).length, 0);
+assert.equal((await rows("select * from my_role_notices()")).length, 0);
+assert.equal(await join(w), "pending");
+
+// "No" takes the invitation back with it, and an invitation can be withdrawn before it is used.
+await as(boss, "aal2");
+assert.equal(await add(w, "elena@example.invalid", "editor"), "pending_registration");
+await db.query("select review_business_join_request($1,$2,false)", [w, elena]);
+await as(elena);
+assert.equal(await join(w), "declined");
+await as(boss, "aal2");
+const late = await user("late@example.invalid");
+await as(boss, "aal2");
+assert.equal(await add(w, "late@example.invalid", "administrator"), "pending_registration");
+await as(maria);
+await assert.rejects(db.query("select cancel_business_invite($1,'late@example.invalid')", [w]), /administrator required/);
+await as(boss, "aal2");
+await db.query("select cancel_business_invite($1,' Late@example.invalid')", [w]);
+await assert.rejects(db.query("select cancel_business_invite($1,'late@example.invalid')", [w]), /Invitation not found/);
+await as(late);
+assert.equal(await join(w), "pending");
+assert.equal(await roleIn(w), undefined);
+
+// The editor who proposed hears the answer once; nobody else does.
+const answers = () => rows("select id,kind,approved from my_proposal_answers()");
+const propose = async (seconds) => {
+  await as(maria);
+  const { profile: now, revision } = (await rows("select profile,revision from business_workspaces where id=$1", [w]))[0];
+  await db.query("select submit_company_baseline($1,$2,$3,'')", [w, JSON.stringify({ ...now.baseline, durationMinutes: seconds }), revision]);
+  return value("select id from company_baseline_proposals where status='pending'");
+};
+const first = await propose(41);
+assert.equal((await answers()).length, 0);
+await as(ivan);
+assert.equal((await rows("select id from company_baseline_proposals")).length, 0);
+await db.query("select review_company_baseline($1,$2,true)", [w, first]);
+const refused = await propose(42);
+await as(ivan);
+await db.query("select review_company_baseline($1,$2,false)", [w, refused]);
+assert.equal((await answers()).length, 0);
+await db.query("select acknowledge_proposal_answer($1)", [first]);
+await as(maria);
+assert.deepEqual(await answers(), [{ id: first, kind: "baseline", approved: true }, { id: refused, kind: "baseline", approved: false }]);
+await db.query("select acknowledge_proposal_answer($1)", [first]);
+assert.deepEqual((await answers()).map((a) => a.id), [refused]);
+await as(boss, "aal2");
+await remove(w, maria);
+await as(maria);
+assert.equal((await answers()).length, 0);
+// An administrator who is out reads nothing of the company, even if the old profile-wide role still says administrator.
+await db.exec("reset role");
+await db.query("update profiles set role='administrator' where id=$1", [ivan]);
+await as(boss, "aal2");
+await remove(w, ivan);
+await as(ivan);
+assert.equal(await roleIn(w), undefined);
+for (const table of ["business_workspaces", "business_members", "business_invites", "asset_passports", "work_orders", "company_baseline_proposals", "factory_profile_proposals"])
+  assert.equal((await rows(`select * from ${table}`)).length, 0, `${table} open to a removed administrator`);
+await assert.rejects(add(w, "x@example.invalid", "operator"), /administrator required/);
+await db.exec("reset role; set role anon");
+for (const call of ["remove_business_member(null,null)", "cancel_business_invite(null,null)", "my_proposal_answers()", "acknowledge_proposal_answer(null)"])
+  await assert.rejects(db.query(`select ${call}`), /permission denied/);
 console.log("Two-factor and invitation rules hold on local PostgreSQL.");
 await db.close();

@@ -27,7 +27,7 @@ export function useBusinessBranding(
     if (active.current !== requestScope) return;
     if (issue) {
       setError(
-        "Фирменото лого не се зареди. Проверете връзката и миграцията за лога.",
+        "Логото на фирмата не се зареди. Проверете връзката и презаредете страницата.",
       );
       return;
     }
@@ -76,7 +76,7 @@ export function useBusinessBranding(
       if (error)
         throw Error(
           error.code === "PGRST202"
-            ? "Липсва миграцията за фирмени лога."
+            ? "Логото не може да се запази в момента. Опитайте по-късно."
             : error.message,
         );
     } else

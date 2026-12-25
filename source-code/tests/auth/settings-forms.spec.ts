@@ -280,3 +280,42 @@ test("a baseline history that does not load says so, and the second try brings i
   await expect(page.locator(".baseline-item")).toContainText("Иван Редакторов");
   await expect(told).toHaveCount(0);
 });
+
+test("an editor sees their own baseline proposal waiting, and then the answer", async ({ page }) => {
+  await company(page, "editor");
+  const mine: Record<string, unknown>[] = [];
+  await page.route("**/rest/v1/company_baseline_proposals*", (r) => r.fulfill({ json: mine }));
+  await page.route("**/rest/v1/rpc/submit_company_baseline", (r) => {
+    const { p_baseline } = r.request().postDataJSON();
+    mine.unshift({ id: "b-1", status: "pending", original: clayFactory.baseline, proposed: p_baseline, created_at: "2026-12-25T08:00:00Z" });
+    return r.fulfill({ status: 204, body: "" });
+  });
+  await openSettings(page, "line");
+  const list = page.locator(".panel", { hasText: "Моите предложения за базата" });
+  await expect(list).toHaveCount(0);
+  await page.getByLabel("Планирано време", { exact: true }).fill("333");
+  await press(page, "Изпрати предложение");
+  await expect(list.locator(".baseline-item")).toContainText("Чака одобрение");
+  await expect(list).toContainText("333");
+  mine[0].status = "declined";
+  await page.goto("/#overview");
+  await expect(page.locator(".settings-tabs")).toHaveCount(0);
+  await page.goto("/#settings");
+  await openSettings(page, "line");
+  await expect(list.locator(".baseline-item")).toContainText("Отказано");
+});
+
+test("an older database without the editor's list costs nothing but the list", async ({ page }) => {
+  await company(page, "editor");
+  await page.route("**/rest/v1/company_baseline_proposals*", (r) =>
+    r.fulfill({ status: 403, json: { code: "42501", message: "permission denied for table company_baseline_proposals" } }),
+  );
+  await page.route("**/rest/v1/rpc/my_proposal_answers", (r) =>
+    r.fulfill({ status: 404, json: { code: "PGRST202", message: "Could not find the function" } }),
+  );
+  await page.reload();
+  await openSettings(page, "line");
+  await expect(page.getByRole("button", { name: "Изпрати предложение" })).toBeVisible();
+  await expect(page.getByText("не се заредиха")).toHaveCount(0);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});

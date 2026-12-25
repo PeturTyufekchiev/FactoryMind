@@ -19,7 +19,6 @@
   height: 520px;
   position: relative;
   overflow: hidden;
-  perspective: 1200px;
   background: radial-gradient(
     ellipse at center,
     var(--surface3),
@@ -28,6 +27,12 @@
   border-radius: 16px;
   touch-action: pan-y;
   cursor: grab;
+}
+/* On its own layer: Safari drops the perspective of an element that also clips round corners. */
+.scene3d-stage {
+  position: absolute;
+  inset: 0;
+  perspective: 1200px;
 }
 .scene3d-models {
   position: absolute;
@@ -212,10 +217,34 @@
   font-size: 13px;
 }
 .scene3d-label small {
-  font-size: 10px;
+  font-size: 12px;
   display: block;
   margin-top: 5px;
-  color: var(--machine-color);
+  color: var(--text);
+}
+/* The colour of the state is a dot beside its name, so the name itself is always readable. */
+.scene3d-label small::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--machine-color);
+}
+:root[data-theme="light"] .scene3d-label small::before {
+  background: color-mix(in srgb, var(--machine-color) 60%, black);
+}
+.scene3d-touch-hint {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .scene3d-touch-hint {
+    display: block;
+  }
+  .scene3d-key-hint {
+    display: none;
+  }
 }
 .scene3d-machine.selected .scene3d-top {
   outline: 4px solid var(--cyan);

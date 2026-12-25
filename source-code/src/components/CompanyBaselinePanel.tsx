@@ -188,7 +188,11 @@ export function CompanyBaselinePanel({
         </div>
       )}
       {action.message && <Note>{action.message}</Note>}
-      {action.error && <Note tone="error">{action.error}</Note>}
+      {action.error && (
+        <div role="alert">
+          <Note tone="error">{action.error}</Note>
+        </div>
+      )}
     </Panel>
   );
 }
@@ -211,7 +215,7 @@ export function BaselineReminder({
         <span>
           Ако тези стойности отговарят на нормалната работа на линията,
           запазете ги като опорна точка. Всички следващи сравнения ще тръгват
-          от тях. Можете и да ги въведете ръчно в Настройки → Фабрика.
+          от тях. Можете и да ги въведете ръчно в Настройки → Линия.
         </span>
       </div>
       <div className="button-group">
@@ -234,7 +238,7 @@ export const MACHINE_FIELDS = [
 ] as const;
 
 /**
- * In Settings → Factory: the administrator types the company's baseline
+ * In Settings → Line: the administrator types the company's baseline
  * numbers directly, an editor sends them as a proposal, everyone else reads.
  */
 export function CompanyBaselineForm({
@@ -385,7 +389,11 @@ export function CompanyBaselineForm({
         </div>
       )}
       {action.message && <Note>{action.message}</Note>}
-      {action.error && <Note tone="error">{action.error}</Note>}
+      {action.error && (
+        <div role="alert">
+          <Note tone="error">{action.error}</Note>
+        </div>
+      )}
     </Panel>
   );
 }
@@ -454,7 +462,38 @@ export function BaselineProposals({ company }: { company: CompanyBaseline }) {
           </article>
         ))}
       </div>
-      {error && <Note tone="error">{error}</Note>}
+      {error && (
+        <div role="alert">
+          <Note tone="error">{error}</Note>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+const STATUS_LABEL = {
+  pending: "Чака одобрение",
+  approved: "Одобрено",
+  declined: "Отказано",
+} as const;
+
+/** For editors: what became of the numbers they sent. */
+export function MyBaselineProposals({ company }: { company: CompanyBaseline }) {
+  useEffect(() => void company.refresh(), []);
+  if (!company.canPropose || !company.mine.length) return null;
+  return (
+    <Panel title="Моите предложения за базата" action={<Send size={18} />}>
+      <div className="baseline-list">
+        {company.mine.map((row, index) => (
+          <details key={row.id} className="baseline-item" open={index === 0}>
+            <summary>
+              <strong>{STATUS_LABEL[row.status]}</strong>
+              <span className="muted">{when(row.createdAt)}</span>
+            </summary>
+            <Differences items={baselineDifferences(row.original, row.proposed)} />
+          </details>
+        ))}
+      </div>
     </Panel>
   );
 }

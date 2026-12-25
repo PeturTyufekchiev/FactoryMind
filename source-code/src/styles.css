@@ -1760,18 +1760,12 @@ select {
   padding-inline: 14px;
   font-size: 16px;
 }
-/* Long selector: the theme rule for fields would otherwise wipe the arrow. */
+/* Long selector: stronger than the shared rule for lists in polish.css. */
 :root[data-design] .login-page .login-form form select {
-  appearance: none;
   padding-right: 42px;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--text) 50%),
-    linear-gradient(-45deg, transparent 50%, var(--text) 50%);
   background-position:
     right 20px center,
     right 15px center;
-  background-repeat: no-repeat;
-  background-size: 5px 5px;
 }
 /* A saved email and password keep the colours of the page, not the browser's. */
 .login-form input:autofill {
@@ -2160,11 +2154,16 @@ select {
   }
   .sidebar {
     transform: translateX(-100%);
+    /* Closed, it is also out of reach of the keyboard and of screen readers. */
+    visibility: hidden;
     width: 238px;
-    transition: transform 0.2s;
+    transition:
+      transform 0.2s,
+      visibility 0.2s;
   }
   .sidebar.open {
     transform: translateX(0);
+    visibility: visible;
   }
   .sidebar-backdrop {
     display: block;
@@ -4241,6 +4240,15 @@ body {
 .portfolio-access {
   font-size: 11px;
   color: var(--muted);
+}
+.portfolio-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cyan);
 }
 .portfolio-card > strong {
   display: block;

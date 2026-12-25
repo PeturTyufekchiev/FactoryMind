@@ -81,10 +81,15 @@ test("the notice names the machine that just stopped, not one already standing",
 
 test("changing the factory while the simulator is open keeps the page", async ({ page }) => {
   await page.goto("/#simulator");
+  await stands(page);
   const values = await factorySelect(page).locator("option").evaluateAll((o) =>
     o.map((x) => (x as HTMLOptionElement).value),
   );
+  expect(values.length).toBeGreaterThan(1);
+  // On a phone the choice of factory is inside the menu, which closes after each choice.
+  const menu = page.getByRole("button", { name: "Отвори менюто" });
   for (const value of [...values, ...values].filter((v) => !v.startsWith("__"))) {
+    if (await menu.isVisible()) await menu.click();
     await factorySelect(page).selectOption(value);
     await stands(page);
   }

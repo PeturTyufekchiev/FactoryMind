@@ -141,6 +141,7 @@ export function FactoryLine({
             <g
               key={i}
               data-testid="flow-connection"
+              aria-hidden="true"
               className={feeding ? undefined : "belt-stopped"}
             >
               {/* Shadow, steel frame with its front side, rubber, seams that show it moving. */}
@@ -358,7 +359,7 @@ export function FactoryLine({
                 textAnchor="middle"
                 fontFamily="Inter, sans-serif"
               >
-                <tspan fill={status.color}>● </tspan>
+                <tspan className="line-state" style={{ "--state": status.color } as CSSProperties}>● </tspan>
                 {status.label}
               </text>
               {!compact && (

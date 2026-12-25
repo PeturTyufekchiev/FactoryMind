@@ -1,11 +1,12 @@
 import { collapse, pulseConfirm } from "../lib/motion";
-import { confirmTranslated } from "../i18n/translate";
+import { confirmTranslated, uiLocale } from "../i18n/translate";
 import { extractPdfPages } from "../lib/pdf";
 import { plainMessage } from "../lib/server-messages";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Upload, Download } from "lucide-react";
 import { supabase } from "../lib/auth";
 import { readManual } from "../domain/equipment";
+import { download as saveFile } from "./ui";
 const categories: [string, string][] = [
   ["operating", "Експлоатация"],
   ["service", "Сервиз"],
@@ -40,7 +41,8 @@ export function MachineManuals({
   manufacturer: string;
   model: string;
 }) {
-  const [items, setItems] = useState<Manual[]>([]),
+  // Undefined until the answer comes: nobody is told there is no manual before that.
+  const [items, setItems] = useState<Manual[]>(),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
@@ -49,11 +51,10 @@ export function MachineManuals({
     [version, setVersion] = useState(""),
     [docDate, setDocDate] = useState(""),
     [search, setSearch] = useState(""),
-    [preview, setPreview] = useState("");
+    [preview, setPreview] = useState({ id: "", url: "" });
   const generation = useRef(0);
   async function load() {
     const current = ++generation.current;
-    setItems([]);
     if (!workspace || !supabase) return;
     const { data, error } = await supabase
       .from("machine_manuals")
@@ -65,7 +66,7 @@ export function MachineManuals({
     if (current !== generation.current) return;
     if (error)
       setError(
-        "Библиотеката не се зареди. Проверете връзката и миграцията за ръководства.",
+        "Ръководствата не се заредиха. Проверете връзката и презаредете страницата.",
       );
     else {
       setItems(data ?? []);
@@ -74,11 +75,12 @@ export function MachineManuals({
   }
   useEffect(
     () => () => {
-      if (preview) URL.revokeObjectURL(preview);
+      if (preview.url) URL.revokeObjectURL(preview.url);
     },
     [preview],
   );
   useEffect(() => {
+    setItems(undefined);
     void load();
     return () => {
       generation.current++;
@@ -114,14 +116,14 @@ export function MachineManuals({
         p_pages: pages,
       });
       await load();
-      if (metadata.error)
-        setError("PDF е качен, но метаданните не са записани.");
-      else {
-        // They describe this document, not the next one.
-        setCategory("");
-        setVersion("");
-        setDocDate("");
+      if (metadata.error) {
+        setError("Файлът е качен, но категорията, версията и датата не са записани. Попълнете ги и натиснете „Обнови описанието“.");
+        return;
       }
+      // They describe this document, not the next one.
+      setCategory("");
+      setVersion("");
+      setDocDate("");
       pulseConfirm();
       setMessage(
         "Ръководството е запазено за екипа. Качването не доказва, че документът съответства на машината.",
@@ -161,8 +163,8 @@ export function MachineManuals({
       await load();
       setMessage(
         pages.some((p) => p.text.trim())
-          ? "Текстът и избраните метаданни са обновени."
-          : "Няма извлечен текст. Сканиран PDF изисква OCR, който не е включен.",
+          ? "Описанието и текстът за търсене са обновени."
+          : "Описанието е обновено. Този PDF е сканиран като снимка, затова търсенето няма да намира думи в него.",
       );
     } catch (issue) {
       setError(plainMessage((issue as Error).message));
@@ -181,23 +183,17 @@ export function MachineManuals({
         .single();
       if (error) throw Error("Документът не може да се изтегли.");
       const bytes = Uint8Array.from(atob(data.content), (c) => c.charCodeAt(0));
-      const url = URL.createObjectURL(
-        new Blob([bytes], { type: "application/pdf" }),
-      );
-      if (view) {
-        setPreview(url);
-        return;
-      }
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = item.title;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (view)
+        setPreview({
+          id: item.id,
+          url: URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })),
+        });
+      else saveFile(item.title, bytes, "application/pdf");
     } catch (issue) {
       setError(plainMessage((issue as Error).message));
     }
   }
-  const found = items.filter((item) =>
+  const found = (items ?? []).filter((item) =>
     (item.title + " " + (item.pages ?? []).map((p) => p.text).join(" "))
       .toLowerCase()
       .includes(search.toLowerCase()),
@@ -216,13 +212,13 @@ export function MachineManuals({
         </p>
       ) : (
         <>
-          {items.length === 0 && !error && (
+          {items?.length === 0 && (
             <small className="manual-empty">
               Няма качено ръководство. При точен модел добавете документа от
               производителя.
             </small>
           )}
-          {items.length > 0 && (
+          {!!items?.length && (
             <input
               className="manual-search"
               aria-label={`Търсене в документация ${machine}`}
@@ -231,12 +227,13 @@ export function MachineManuals({
               onChange={(e) => setSearch(e.target.value)}
             />
           )}
-          {items.length > 0 && !found.length && (
+          {!!items?.length && !found.length && (
             <p className="muted">Няма съвпадение в документите.</p>
           )}
           {found
             .map((item) => (
-              <div className="manual-row" key={item.id}>
+              <Fragment key={item.id}>
+              <div className="manual-row">
                 <span>
                   <b>{item.title}</b>
                   <small>
@@ -244,7 +241,9 @@ export function MachineManuals({
                       "Експлоатация"}{" "}
                     ·{" "}
                     {item.version || "Без версия"} ·{" "}
-                    {item.document_date || "Без дата"}
+                    {item.document_date
+                      ? new Date(`${item.document_date}T00:00:00`).toLocaleDateString(uiLocale())
+                      : "Без дата"}
                   </small>
                   {search &&
                     (item.pages ?? [])
@@ -295,9 +294,14 @@ export function MachineManuals({
                 </button>
                 <button
                   className="button subtle"
-                  onClick={() => download(item, true)}
+                  aria-expanded={preview.id === item.id}
+                  onClick={() =>
+                    preview.id === item.id
+                      ? setPreview({ id: "", url: "" })
+                      : void download(item, true)
+                  }
                 >
-                  Преглед PDF
+                  {preview.id === item.id ? "Затвори PDF" : "Преглед PDF"}
                 </button>
                 {editable && (
                   <button
@@ -305,7 +309,7 @@ export function MachineManuals({
                     disabled={busy}
                     onClick={() => void indexDocument(item)}
                   >
-                    Обнови метаданни / текст
+                    Обнови описанието
                   </button>
                 )}
                 {editable && (
@@ -321,6 +325,8 @@ export function MachineManuals({
                       )
                         return;
                       setBusy(true);
+                      setError("");
+                      setMessage("");
                       const { error } = await supabase!.rpc(
                         "remove_machine_manual",
                         { p_id: item.id },
@@ -337,6 +343,15 @@ export function MachineManuals({
                   </button>
                 )}
               </div>
+              {preview.id === item.id && (
+                <div className="pdf-preview">
+                  <a className="button subtle" href={preview.url} target="_blank">
+                    Отвори в нов раздел
+                  </a>
+                  <iframe src={preview.url} title="Технически документ" />
+                </div>
+              )}
+              </Fragment>
             ))}
           {editable && (
             <div className="manual-metadata">
@@ -392,14 +407,6 @@ export function MachineManuals({
             </label>
           )}
         </>
-      )}
-      {preview && (
-        <div className="pdf-preview">
-          <button className="button subtle" onClick={() => setPreview("")}>
-            Затвори PDF
-          </button>
-          <iframe src={preview} title="Технически документ" />
-        </div>
       )}
       {error && (
         <p role="alert" className="error-text">

@@ -793,6 +793,24 @@
 .line-name.selected {
   fill: var(--cyan);
 }
+/* The state colours are made for the dark line; on a light page they are only a hint of a colour. */
+.line-state,
+.state-dot {
+  --state-ink: var(--state);
+}
+:root[data-theme="light"] :is(.line-state, .state-dot) {
+  --state-ink: color-mix(in srgb, var(--state) 60%, black);
+}
+.line-state {
+  fill: var(--state-ink);
+}
+.state-dot {
+  background: var(--state-ink);
+}
+.factory-legend .state-dot {
+  width: 7px;
+  height: 7px;
+}
 .line-selection {
   stroke: var(--cyan);
   fill: color-mix(in srgb, var(--cyan) 5%, transparent);
@@ -3620,6 +3638,7 @@ html.lite-motion .achievement-toast.leaving {
 .role-notice h2 { margin: 0 0 10px; font-size: 22px; }
 .role-notice h3 { margin: 18px 0 8px; font-size: 14px; color: var(--muted); }
 .role-notice p { margin: 0; line-height: 1.55; }
+.role-notice p + p { margin-top: 10px; }
 .role-notice-list {
   display: grid;
   gap: 6px;

@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mail, Plus, RefreshCw } from "lucide-react";
 import { roleRank } from "../domain/roles";
 import { uiText } from "../i18n/translate";
 import { supabase, roleLabels, type Role } from "../lib/auth";
 import type { Business } from "../lib/businesses";
 import { expandInto } from "../lib/motion";
+import { plainMessage } from "../lib/server-messages";
 import {
   AccessRing,
   CopyButton,
@@ -18,8 +19,10 @@ import { Panel, Note } from "./ui";
 const refusals: Record<string, string> = {
   "Cannot change own role or the workspace owner":
     "Вашата роля и ролята на собственика не се сменят оттук.",
+  "Cannot remove yourself or the workspace owner":
+    "Собственикът и вашият собствен профил не се премахват оттук.",
   "Portfolio roles are managed separately":
-    "Този човек има достъп до всички фабрики на собственика. Ролята му не се сменя оттук.",
+    "Този човек има достъп до всички фабрики на собственика. Достъпът му не се променя оттук.",
 };
 const nameOf = (m: { display_name: string }) => m.display_name || "Член на екипа";
 
@@ -96,20 +99,24 @@ export function BusinessTeam({
     [openId, setOpenId] = useState(""),
     // "new" is the empty form; an invite shows the text to send.
     [invite, setInvite] = useState<"new" | { email: string; role: Role }>(),
+    [owner, setOwner] = useState(""),
     [pending, setPending] = useState<{ email: string; role: Role }[]>([]),
     [message, setMessage] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [loaded, setLoaded] = useState(false);
+  const removed = useRef(false);
   async function load() {
     if (!supabase || business.storage !== "cloud") return;
-    const [m, p] = await Promise.all([
+    const [m, p, w] = await Promise.all([
       supabase.rpc("list_business_members", { p_workspace: business.id }),
       supabase
         .from("business_invites")
         .select("email,role")
         .eq("workspace_id", business.id),
+      supabase.from("business_workspaces").select("owner_id").eq("id", business.id),
     ]);
+    setOwner(w.data?.[0]?.owner_id ?? "");
     if (m.error || p.error) setError("Екипът не се зареди.");
     else {
       setMembers(m.data ?? []);
@@ -185,6 +192,37 @@ export function BusinessTeam({
     } finally {
       setBusy(false);
     }
+  }
+  /** The list is read again once the window has closed, so the window does not vanish with the person. */
+  async function remove(id: string) {
+    if (!supabase || busy) return false;
+    setBusy(true);
+    clear();
+    const { error } = await supabase.rpc("remove_business_member", {
+      p_workspace: business.id,
+      p_user: id,
+    });
+    setBusy(false);
+    if (error) setError(refusals[error.message] ?? plainMessage(error.message));
+    else {
+      removed.current = true;
+      setMessage("Човекът вече няма достъп до фабриката.");
+    }
+    return !error;
+  }
+  async function cancelInvite(email: string) {
+    if (!supabase || busy) return false;
+    setBusy(true);
+    clear();
+    const { error } = await supabase.rpc("cancel_business_invite", {
+      p_workspace: business.id,
+      p_email: email,
+    });
+    await load();
+    setBusy(false);
+    if (error) setError(plainMessage(error.message));
+    else setMessage("Поканата е отменена.");
+    return !error;
   }
   const people = [...members].sort(
     (a, b) =>
@@ -284,7 +322,11 @@ export function BusinessTeam({
                   </AccessRing>
                   <strong>{nameOf(m)}</strong>
                   <small>{roleLabels[m.role]}</small>
-                  {m.user_id === userId && <small className="team-you">Вие</small>}
+                  {m.user_id === userId ? (
+                    <small className="team-you">Вие</small>
+                  ) : (
+                    m.user_id === owner && <small className="team-you">Собственик</small>
+                  )}
                 </button>
               </li>
             ))}
@@ -344,12 +386,16 @@ export function BusinessTeam({
           photo={photos[opened.user_id]}
           role={opened.role}
           self={opened.user_id === userId}
+          owner={opened.user_id === owner}
           busy={busy}
           error={error}
           onRole={(next) => change("role", opened.user_id, next)}
+          onRemove={() => remove(opened.user_id)}
           onClose={() => {
             setError("");
             setOpenId("");
+            if (removed.current) void load();
+            removed.current = false;
           }}
         />
       )}
@@ -360,6 +406,7 @@ export function BusinessTeam({
           busy={busy}
           error={error}
           onAdd={add}
+          onCancel={cancelInvite}
           onClose={() => {
             setError("");
             setInvite(undefined);

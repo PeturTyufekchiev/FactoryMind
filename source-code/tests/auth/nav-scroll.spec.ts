@@ -91,3 +91,28 @@ test("the top bar stays inside the screen, also beside the open menu", async ({ 
       .toBe(true);
   }
 });
+
+test("a closed menu on a phone cannot be reached, an open one can", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockOperator(page, "administrator");
+  await page.goto("/#overview");
+  const nav = page.getByRole("navigation", { name: "Основна навигация" });
+  const open = page.getByRole("button", { name: "Отвори менюто", exact: true });
+  await expect(open).toBeVisible();
+  await expect(nav).toHaveCount(0);
+  await open.click();
+  await expect(nav.getByRole("button", { name: "Екип" })).toBeVisible();
+  await page.getByRole("button", { name: "Затвори менюто", exact: true }).click({ position: { x: 370, y: 400 } });
+  await expect(nav).toHaveCount(0);
+});
+
+test("a list has the height and the arrow of the app in every browser", async ({ page }) => {
+  await mockOperator(page, "administrator");
+  await page.goto("/#settings");
+  const list = page.getByLabel("Език на интерфейса", { exact: true });
+  for (const theme of ["Светла", "Тъмна"]) {
+    await page.getByRole("button", { name: theme, exact: true }).click();
+    await expect(list).toHaveCSS("appearance", "none");
+    await expect(list).toHaveCSS("background-image", /linear-gradient/);
+  }
+});

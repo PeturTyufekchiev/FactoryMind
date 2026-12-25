@@ -1,6 +1,7 @@
 import { expandInto } from "../lib/motion";
 import {
   ArrowUpRight,
+  Check,
   Factory,
   Boxes,
   Lightbulb,
@@ -64,7 +65,13 @@ export function PortfolioOverview({
                   <Icon size={22} />
                 </span>
                 <span className="portfolio-access">{roleLabels[b.role]}</span>
-                <ArrowUpRight size={17} />
+                {b.profile.id === active ? (
+                  <span className="portfolio-open">
+                    <Check size={14} /> Отворена
+                  </span>
+                ) : (
+                  <ArrowUpRight size={17} />
+                )}
               </div>
               <strong>{b.profile.name}</strong>
               <p>{b.profile.product}</p>
@@ -76,7 +83,8 @@ export function PortfolioOverview({
               <footer>
                 <span>
                   <Layers3 size={12} />
-                  {b.profile.baseline.machines.length} станции
+                  {b.profile.baseline.machines.length}{" "}
+                  {b.profile.baseline.machines.length === 1 ? "станция" : "станции"}
                 </span>
                 <span>
                   {b.profile.source.kind === "synthetic"

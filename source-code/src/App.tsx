@@ -11,6 +11,7 @@ import {
   BaselineHistory,
   BaselineProposals,
   CompanyBaselineForm,
+  MyBaselineProposals,
 } from "./components/CompanyBaselinePanel";
 import {
   useCompanyBaseline,
@@ -35,6 +36,7 @@ import { LocaleContext } from "./i18n/locale";
 import { uiLocale } from "./i18n/translate";
 import { LanguageSelect } from "./i18n/locale";
 import { lazy, Suspense } from "react";
+import { PageGuard } from "./components/PageGuard";
 const MaintenancePage = lazy(() =>
   import("./components/maintenance/MaintenancePage").then((module) => ({
     default: module.MaintenancePage,
@@ -1471,7 +1473,7 @@ export default function App() {
                   <PageHeading
                     eyebrow="ХОРА И ДОСТЪП"
                     title="Екип"
-                    description="Натиснете човек, за да видите какво може и да смените ролята му."
+                    description="Натиснете човек, за да видите какво може, да смените ролята му или да спрете достъпа му."
                   />
                   <BusinessTeam
                     key={activeBusiness.id}
@@ -1486,11 +1488,13 @@ export default function App() {
                 </Panel>
               )
             ) : page === "maintenance" ? (
-              <Suspense
-                fallback={<p role="status">Зареждане на сервизните записи…</p>}
-              >
-                <MaintenancePage business={activeBusiness} userId={user?.id} />
-              </Suspense>
+              <PageGuard>
+                <Suspense
+                  fallback={<p role="status">Зареждане на сервизните записи…</p>}
+                >
+                  <MaintenancePage business={activeBusiness} userId={user?.id} />
+                </Suspense>
+              </PageGuard>
             ) : page === "data" &&
               openBusiness &&
               accessRole !== "administrator" ? (
@@ -1781,7 +1785,9 @@ function Settings({
       <div data-settings-tab="me" hidden={tab !== "me"}>
       <div className="two-columns">
         <Panel title="Визуална среда">
-          <Field label="Тема">
+          {/* Not a label: it would name the first button after the second. */}
+          <div className="field" role="group" aria-label="Тема">
+            <span>Тема</span>
             <div className="segmented">
               <button
                 className={theme === "dark" ? "active" : ""}
@@ -1809,7 +1815,7 @@ function Settings({
                 палитри.
               </small>
             )}
-          </Field>
+          </div>
           <Field label="Език на интерфейса">
             <LanguageSelect />
           </Field>
@@ -1928,6 +1934,7 @@ function Settings({
       {companyBaseline && (
         <>
           <BaselineProposals company={companyBaseline} />
+          <MyBaselineProposals company={companyBaseline} />
           <CompanyBaselineForm
             company={companyBaseline}
             person={user?.id}

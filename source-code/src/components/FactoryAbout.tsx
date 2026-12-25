@@ -131,7 +131,7 @@ export function FactoryAboutFields({
         <Collapsible
           title="Допълнително · по желание"
           count={later.length}
-          hint="Може да ги попълните и по-късно от „Настройки → За фабриката“."
+          hint="Може да ги попълните и по-късно от „Настройки → Фабрика“."
         >
           <div className="about-grid">{later.map(field)}</div>
         </Collapsible>
@@ -359,7 +359,11 @@ export function FactoryAbout({
         </p>
       )}
       {message && <p role="status">{message}</p>}
-      {error && <Note tone="error">{error}</Note>}
+      {error && (
+        <div role="alert">
+          <Note tone="error">{error}</Note>
+        </div>
+      )}
     </Panel>
   );
 }

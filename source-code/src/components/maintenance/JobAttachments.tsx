@@ -4,7 +4,7 @@ import { plainMessage } from "../../lib/server-messages";
 import { readManual } from "../../domain/equipment";
 import { readLogo } from "../../domain/branding";
 import type { Mutate } from "./AssetPassport";
-import { Note } from "../ui";
+import { Note, download } from "../ui";
 export function JobAttachments({
   job,
   editable,
@@ -46,17 +46,11 @@ export function JobAttachments({
                 .eq("id", item.id)
                 .single();
               if (error) throw error;
-              const url = URL.createObjectURL(
-                new Blob(
-                  [Uint8Array.from(atob(data.content), (c) => c.charCodeAt(0))],
-                  { type: item.mime },
-                ),
+              download(
+                item.title,
+                Uint8Array.from(atob(data.content), (c) => c.charCodeAt(0)),
+                item.mime,
               );
-              const link = document.createElement("a");
-              link.href = url;
-              link.download = item.title;
-              link.click();
-              setTimeout(() => URL.revokeObjectURL(url), 1000);
             } catch (e) {
               setError((e as Error).message);
             }

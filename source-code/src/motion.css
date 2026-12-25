@@ -599,6 +599,19 @@ html.lite-motion .swap-icon > svg {
 .member-confirm > [role="alert"] + .glass-hold {
   margin-top: 12px;
 }
+.member-confirm > .button {
+  width: 100%;
+  margin-top: 10px;
+  justify-content: center;
+}
+/* Quiet under the main button: it only opens the way out, or takes back a letter. */
+.member-remove {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  justify-content: center;
+  color: var(--bad);
+}
 @media (max-width: 560px) {
   .member-dialog {
     --pad: 20px;

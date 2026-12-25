@@ -115,7 +115,8 @@
 }
 :root[data-design]:not([data-design="command"])
   :is(input, select, .factory-select select) {
-  background: var(--bg);
+  /* Only the colour: the arrow of a list is a background image. */
+  background-color: var(--bg);
   color: var(--text);
   border-color: var(--border);
 }

@@ -725,6 +725,12 @@
   margin-top: 12px;
   border-radius: 10px;
 }
+/* Inside a page a phone shows only the first sheet, cut off, or nothing; its own viewer shows them all. */
+@media (hover: none) and (pointer: coarse) {
+  .pdf-preview iframe {
+    display: none;
+  }
+}
 .am-form fieldset {
   border: 1px solid var(--border);
   border-radius: 10px;

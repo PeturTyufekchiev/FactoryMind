@@ -35,6 +35,7 @@ import {
   useRef,
   useState,
   type RefObject,
+  type CSSProperties,
 } from "react";
 import {
   Play,
@@ -609,7 +610,7 @@ export function Simulator({
               title={stateGuidance[key as keyof typeof stateGuidance].cause}
               onClick={() => setGuidance(key as keyof typeof stateGuidance)}
             >
-              <i style={{ background: value.color }} />
+              <i className="state-dot" style={{ "--state": value.color } as CSSProperties} />
               {value.label}
             </button>
           ))}
@@ -657,7 +658,7 @@ export function Simulator({
           eyebrow={`МАШИНА ${String(selected + 1).padStart(2, "0")}`}
           action={
             <span className="badge">
-              <span className="small-dot" style={{ background: status.color }} />
+              <span className="small-dot state-dot" style={{ "--state": status.color } as CSSProperties} />
               {status.label}
             </span>
           }

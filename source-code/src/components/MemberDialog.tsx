@@ -7,7 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Check, Copy, Dot, LoaderCircle, Minus, Plus, UserPlus, X } from "lucide-react";
+import { Check, Copy, Dot, LoaderCircle, Minus, Plus, UserMinus, UserPlus, X } from "lucide-react";
 import { roleAbilities, roleRank } from "../domain/roles";
 import { roleLabels, type Role } from "../lib/auth";
 import { leaveDialog, prefersReducedMotion } from "../lib/motion";
@@ -226,29 +226,37 @@ function TeamDialog({
   );
 }
 
-/** One team member: who they are, what they may do, and what another role would change. */
+/** One team member: who they are, what they may do, what another role would change, and the way out. */
 export function MemberDialog({
   name,
   photo,
   role,
   self,
+  owner,
   busy,
   error,
   onRole,
+  onRemove,
   onClose,
 }: {
   name: string;
   photo?: string;
   role: Role;
   self: boolean;
+  owner: boolean;
   busy: boolean;
   error: string;
   /** Resolves to true once the role is saved. */
   onRole: (role: Role) => Promise<boolean>;
+  /** Resolves to true once the person is out. */
+  onRemove: () => Promise<boolean>;
   onClose: () => void;
 }) {
   const [next, setNext] = useState(role),
-    [saved, setSaved] = useState(false);
+    [saved, setSaved] = useState(false),
+    [leaving, setLeaving] = useState(false),
+    [gone, setGone] = useState(false);
+  const fixed = self || owner;
   const [root, leave] = useLeave(onClose);
   return (
     <TeamDialog root={root} label={name} className="member-dialog" onClose={leave}>
@@ -259,19 +267,74 @@ export function MemberDialog({
         <div>
           <h2>{name}</h2>
           <p className="muted">
-            {next === role
+            {next === role || leaving
               ? roleLabels[role]
               : `${roleLabels[role]} → ${roleLabels[next]}`}
           </p>
         </div>
       </div>
-      {self ? (
-        <p>Това сте вие. Вашата роля може да смени друг администратор.</p>
+      {leaving ? (
+        <>
+          <h3>Премахване от фабриката</h3>
+          <ul className="role-notice-list">
+            <li>
+              <Minus size={14} /> Достъпът спира веднага.
+            </li>
+            <li>
+              <Minus size={14} /> Незавършените задачи на този човек остават без отговорник.
+            </li>
+            <li>
+              <Check size={14} /> Въведените смени, завършените ремонти и споделените сценарии остават.
+            </li>
+            <li>
+              <Check size={14} /> Може да поканите този човек отново.
+            </li>
+          </ul>
+        </>
       ) : (
-        <RolePicker value={next} disabled={busy || saved} onChange={setNext} />
+        <>
+          {self ? (
+            <p>
+              {owner
+                ? "Това сте вие. Собственикът винаги е администратор."
+                : "Това сте вие. Вашата роля може да смени друг администратор."}
+            </p>
+          ) : owner ? (
+            <p>Собственикът на фабриката винаги е администратор.</p>
+          ) : (
+            <RolePicker value={next} disabled={busy || saved} onChange={setNext} />
+          )}
+          <Abilities from={role} to={next} />
+        </>
       )}
-      <Abilities from={role} to={next} />
-      {!self && (
+      {!fixed && leaving && (
+        <div className="member-confirm">
+          <Refusal text={error} />
+          <GlassHold
+            key="remove"
+            title="Премахване"
+            label="Задръжте за премахване"
+            doneLabel="Готово"
+            question="Да премахна ли този човек от фабриката?"
+            disabled={false}
+            onConfirm={async () => {
+              const ok = await onRemove();
+              setGone(ok);
+              return ok;
+            }}
+            onDone={leave}
+          />
+          <button
+            type="button"
+            className="button subtle"
+            disabled={busy || gone}
+            onClick={() => setLeaving(false)}
+          >
+            Назад
+          </button>
+        </div>
+      )}
+      {!fixed && !leaving && (
         <div className="member-confirm">
           <Refusal text={error} />
           <GlassHold
@@ -291,6 +354,14 @@ export function MemberDialog({
             }}
             onDone={leave}
           />
+          <button
+            type="button"
+            className="text-button member-remove"
+            disabled={busy || saved}
+            onClick={() => setLeaving(true)}
+          >
+            <UserMinus size={15} /> Премахни от фабриката
+          </button>
         </div>
       )}
     </TeamDialog>
@@ -304,6 +375,7 @@ export function InviteDialog({
   busy,
   error,
   onAdd,
+  onCancel,
   onClose,
 }: {
   invited?: { email: string; role: Role };
@@ -312,6 +384,8 @@ export function InviteDialog({
   error: string;
   /** Resolves to true when the person already has an account and is in. */
   onAdd: (email: string, role: Role) => Promise<boolean>;
+  /** Resolves to true when the invitation is withdrawn. */
+  onCancel: (email: string) => Promise<boolean>;
   onClose: () => void;
 }) {
   const [email, setEmail] = useState(""),
@@ -329,6 +403,14 @@ export function InviteDialog({
         <CopyButton text={message} className="primary">
           Копирай поканата
         </CopyButton>
+        <button
+          type="button"
+          className="text-button member-remove"
+          disabled={busy}
+          onClick={() => void onCancel(invited.email).then((gone) => gone && leave())}
+        >
+          <X size={15} /> Отмени поканата
+        </button>
       </TeamDialog>
     );
   return (

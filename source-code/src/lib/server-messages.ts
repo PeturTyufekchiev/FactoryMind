@@ -43,6 +43,7 @@ const messages: [string, string][] = [
   ["Invalid factory code", "Няма фабрика с този код. Проверете го с администратора."],
   ["Invalid email", "Проверете имейла и ролята."],
   ["Direct member not found", "Този човек вече не е в екипа."],
+  ["Invitation not found", "Тази покана вече е използвана или отменена."],
   ["last administrator", "Фабриката трябва да има поне един администратор."],
   ["Note too long", "Бележката е твърде дълга."],
   ["Confirmation mismatch", "Текстът за потвърждение не съвпада."],

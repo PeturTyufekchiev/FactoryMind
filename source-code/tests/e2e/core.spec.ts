@@ -2,9 +2,10 @@ import { fileURLToPath } from "node:url";
 import { test, expect } from "@playwright/test";
 async function navigate(page: import("@playwright/test").Page, name: string) {
   // Until the app has drawn itself, the menu button does not exist yet.
-  await page.getByRole("navigation").waitFor();
+  await page.locator(".topbar").waitFor();
   const menu = page.getByRole("button", { name: "Отвори менюто" });
   if (await menu.isVisible()) await menu.click();
+  await page.getByRole("navigation").waitFor();
   const nav = page.getByRole("navigation");
   const item = nav.getByRole("button", { name, exact: true });
   // All but the daily pages wait behind "Още".
@@ -145,7 +146,7 @@ test("admin functions are unavailable in reference mode and layout fits viewport
 }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation");
-  await nav.waitFor();
+  await page.locator(".topbar").waitFor();
   const toggle = page.getByRole("button", { name: "Отвори менюто" });
   if (await toggle.isVisible()) await toggle.click();
   const analysis = nav.getByRole("button", {

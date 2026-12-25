@@ -171,6 +171,9 @@ test("overview operator reads all three owned factories and cannot edit their li
     name: "Общ преглед на нашите фабрики",
   });
   await expect(overview.locator(".portfolio-card")).toHaveCount(3);
+  // Exactly one card is the open one, and it says so in words.
+  await expect(overview.locator(".portfolio-card.selected")).toHaveCount(1);
+  await expect(overview.locator(".portfolio-card", { hasText: "Отворена" })).toHaveCount(1);
   await overview.getByRole("button", { name: /Първа фабрика/ }).click();
   await expect(
     page.getByLabel("Избор на фабрика", { exact: true }),
